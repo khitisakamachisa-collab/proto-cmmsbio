@@ -1,0 +1,15 @@
+{
+  "entity": "equipo",
+  "code": "E0001",
+  "folder": "E0001_Ventilador_Mecanico",
+  "relative_path": "uploads/EQUIPOS/E0001_Ventilador_Mecanico",
+  "created_at": "2026-12-06T00:00:00",
+  "documents": [
+    "DOC/manual_usuario.pdf",
+    "DOC/manual_tecnico.pdf"
+  ],
+  "calibration": [
+    "CALIBRACION/certificado_2026.pdf"
+  ],
+  "notes": "Metadatos de ejemplo. Las rutas son relativas a la raíz del proyecto y no se reutilizan prefijos."
+}

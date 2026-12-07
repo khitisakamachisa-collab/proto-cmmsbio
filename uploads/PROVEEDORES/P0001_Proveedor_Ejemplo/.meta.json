@@ -1,0 +1,10 @@
+{
+  "entity": "proveedor",
+  "code": "P0001",
+  "folder": "P0001_Proveedor_Ejemplo",
+  "relative_path": "uploads/PROVEEDORES/P0001_Proveedor_Ejemplo",
+  "created_at": "2026-12-06T00:00:00",
+  "documents": [],
+  "calibration": [],
+  "notes": "Metadatos de ejemplo. Las rutas son relativas a la raíz del proyecto y no se reutilizan prefijos."
+}

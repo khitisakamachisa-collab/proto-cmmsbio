@@ -1,0 +1,738 @@
+/* =========================================================
+   CMMS Biomédico · Catálogo de repuestos
+   Lógica principal: estado, tabla, filtros, diccionario,
+   movimientos de stock, detalle y utilidades.
+   ========================================================= */
+
+const REP_LS_KEY = "cmms_biomedico_repuestos_v1";
+const REP_MOV_KEY = "cmms_biomedico_repuestos_movimientos_v1";
+const REP_SIDEBAR_KEY = "cmms_biomedico_sidebar_v1";
+const REP_FX_RATE = 6.96; /* Referencia USD → BOB usada solo para el resumen del MVP */
+
+function repMsym(name) {
+  return '<span class="ic material-symbols-rounded" aria-hidden="true">' + name + "</span>";
+}
+
+const REP_ICONS = {
+  grid: repMsym("grid_view"),
+  box: repMsym("inventory_2"),
+  book: repMsym("menu_book"),
+  swap: repMsym("swap_vert"),
+  plus: repMsym("add"),
+  search: repMsym("search"),
+  x: repMsym("close"),
+  refresh: repMsym("refresh"),
+  eye: repMsym("visibility"),
+  pencil: repMsym("edit"),
+  trash: repMsym("delete"),
+  check: repMsym("check_circle"),
+  alert: repMsym("warning"),
+  money: repMsym("payments"),
+  expiry: repMsym("event_busy"),
+  upload: repMsym("upload"),
+  download: repMsym("download"),
+  filter: repMsym("filter_alt"),
+  chart: repMsym("monitoring"),
+  stock: repMsym("warehouse"),
+  adjust: repMsym("sync_alt"),
+  supplier: repMsym("local_shipping"),
+  arrowDown: repMsym("south_west"),
+  arrowUp: repMsym("north_east"),
+  arrowRight: repMsym("arrow_forward"),
+  panelLeft: repMsym("chevron_left"),
+  panelRight: repMsym("chevron_right"),
+  link: repMsym("open_in_new")
+};
+
+let repuestos = [];
+let movimientos = [];
+let repFilters = { q: "", categoria: "", stock: "", proveedor: "" };
+let repCurrentView = "catalogo";
+let repDetailId = null;
+let repConfirmAction = null;
+let repToastTimer = null;
+let repDictGroup = "todos";
+let repDictQuery = "";
+let repMovFilters = { q: "", tipo: "" };
+let repStockRecordId = null;
+
+/* ---------- Utilidades ---------- */
+function esc(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function uuid() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+function nowStamp() {
+  const d = new Date();
+  const p = function (n) { return String(n).padStart(2, "0"); };
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" +
+    p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+}
+function isTrue(v) { return v === true || v === "true"; }
+function fmtDate(v) {
+  const m = String(v || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? m[3] + "/" + m[2] + "/" + m[1] : String(v || "");
+}
+function fmtDateTime(v) {
+  const m = String(v || "").match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+  return m ? m[3] + "/" + m[2] + "/" + m[1] + " " + m[4] + ":" + m[5] : fmtDate(v);
+}
+function repFieldKind(f) {
+  if (REP_READONLY.has(f.campo)) return "readonly";
+  if (REP_ENUMS[f.campo]) return "enum";
+  if (REP_BOOLS.has(f.campo)) return "bool";
+  if (REP_DATES.has(f.campo)) return "date";
+  if (REP_NUMBERS.has(f.campo)) return "number";
+  if (REP_TEXTAREAS.has(f.campo)) return "textarea";
+  return "text";
+}
+function repTypeLabel(t) {
+  if (!t) return "";
+  if (t.indexOf("VARCHAR") === 0) return "texto";
+  if (t === "TEXT") return "texto largo";
+  if (t === "BOOLEAN") return "booleano";
+  if (t === "DATE") return "fecha";
+  if (t === "TIMESTAMP") return "fecha/hora";
+  if (t === "INTEGER") return "entero";
+  if (t.indexOf("DECIMAL") === 0) return "decimal";
+  if (t === "UUID") return "UUID";
+  if (t === "JSON") return "lista";
+  return t.toLowerCase();
+}
+function repObligBadge(v) {
+  if (v === "si") return '<span class="mini-badge req">Obligatorio</span>';
+  if (v === "recomendado") return '<span class="mini-badge rec">Recomendado</span>';
+  return '<span class="mini-badge opt">Opcional</span>';
+}
+function repMoney(value, currency) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return esc(value);
+  const cur = currency ? String(currency) + " " : "";
+  return esc(cur + n.toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+}
+function repCompactMoney(n) {
+  if (!Number.isFinite(n)) return "—";
+  if (n >= 1000000) return (n / 1000000).toLocaleString("es-BO", { maximumFractionDigits: 1 }) + " M";
+  if (n >= 1000) return (n / 1000).toLocaleString("es-BO", { maximumFractionDigits: 1 }) + " mil";
+  return n.toLocaleString("es-BO", { maximumFractionDigits: 0 });
+}
+function repSupplier(id) {
+  return REP_SUPPLIERS.find(function (s) { return s.id === id; }) || null;
+}
+function repSupplierName(id) {
+  const s = repSupplier(id);
+  return s ? s.nombre : (id ? "Proveedor no registrado" : "");
+}
+function repUserName(id) {
+  return REP_USERS[id] || (id ? "Usuario del sistema" : "");
+}
+function repEquipList(record) {
+  const raw = record.equipos_compatibles;
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw.map(String);
+  const s = String(raw).trim();
+  if (s.charAt(0) === "[") {
+    try {
+      const arr = JSON.parse(s);
+      if (Array.isArray(arr)) return arr.map(String);
+    } catch (e) { /* texto libre */ }
+  }
+  return s.split(/[,;|]/).map(function (x) { return x.trim(); }).filter(Boolean);
+}
+function repEquipLabel(code) {
+  const eq = REP_KNOWN_EQUIPOS.find(function (e) { return e.codigo === code; });
+  return eq ? eq.nombre : "";
+}
+function repDaysTo(dateStr) {
+  const m = String(dateStr || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return null;
+  const target = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Math.round((target.getTime() - today.getTime()) / 86400000);
+}
+function repStockState(record) {
+  const a = Number(record.stock_actual) || 0;
+  const min = Number(record.stock_minimo) || 0;
+  const max = Number(record.stock_maximo) || 0;
+  if (a <= 0) return { id: "sin", label: "Sin stock", cls: "b-danger" };
+  if (a < min) return { id: "critico", label: "Crítico", cls: "b-danger" };
+  if (a === min) return { id: "bajo", label: "Bajo", cls: "b-warn" };
+  if (max && a > max) return { id: "exceso", label: "Exceso", cls: "b-blue" };
+  return { id: "normal", label: "Normal", cls: "b-ok" };
+}
+function repStockBadge(record) {
+  const st = repStockState(record);
+  return '<span class="badge ' + st.cls + '"><i></i>' + st.label + "</span>";
+}
+function repExpiryState(record) {
+  const d = record.fecha_vencimiento;
+  if (!d) return null;
+  const days = repDaysTo(d);
+  if (days == null) return null;
+  if (days < 0) return { id: "vencido", label: "Vencido", cls: "b-danger", days: days };
+  if (days <= 90) return { id: "porvencer", label: "Por vencer", cls: "b-warn", days: days };
+  return { id: "vigente", label: "Vigente", cls: "b-ok", days: days };
+}
+function repExpiryBadge(record) {
+  const st = repExpiryState(record);
+  if (!st) return '<span class="no">—</span>';
+  return '<span class="badge ' + st.cls + '"><i></i>' + st.label + "</span>";
+}
+function repStockBar(record, big) {
+  const a = Number(record.stock_actual) || 0;
+  const min = Number(record.stock_minimo) || 0;
+  const max = Number(record.stock_maximo) || 0;
+  const ref = max || Math.max(min * 3, a, 1);
+  const pct = Math.max(0, Math.min(100, Math.round((a / ref) * 100)));
+  const st = repStockState(record);
+  return '<div class="stock-bar' + (big ? " big" : "") + ' st-' + st.id + '"><span style="width:' + pct + '%"></span></div>';
+}
+
+/* ---------- Persistencia ---------- */
+function repLoad() {
+  let loaded = false;
+  try {
+    const raw = localStorage.getItem(REP_LS_KEY);
+    if (raw !== null) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        repuestos = parsed;
+        loaded = true;
+      }
+    }
+  } catch (e) { /* almacenamiento no disponible */ }
+  if (!loaded) {
+    repuestos = repSeed();
+    repSave();
+  }
+
+  let loadedMovs = false;
+  try {
+    const rawMov = localStorage.getItem(REP_MOV_KEY);
+    if (rawMov !== null) {
+      const parsedMov = JSON.parse(rawMov);
+      if (Array.isArray(parsedMov)) {
+        movimientos = parsedMov;
+        loadedMovs = true;
+      }
+    }
+  } catch (e) { /* almacenamiento no disponible */ }
+  if (!loadedMovs) {
+    movimientos = repSeedMovs();
+    repSaveMovs();
+  }
+}
+function repSave() {
+  try { localStorage.setItem(REP_LS_KEY, JSON.stringify(repuestos)); } catch (e) { /* modo solo lectura */ }
+}
+function repSaveMovs() {
+  try { localStorage.setItem(REP_MOV_KEY, JSON.stringify(movimientos)); } catch (e) { /* modo solo lectura */ }
+}
+function repAddMovement(record, tipo, cantidad, before, after, motivo) {
+  movimientos.unshift({
+    id: uuid(),
+    repuesto_id: record.id_repuesto,
+    codigo_interno: record.codigo_interno,
+    nombre: record.nombre,
+    tipo: tipo,
+    cantidad: cantidad,
+    stock_antes: before,
+    stock_despues: after,
+    motivo: motivo || "",
+    at: nowStamp(),
+    by: REP_ADMIN_ID
+  });
+  repSaveMovs();
+}
+function repRefreshDetailIfOpen(id) {
+  if (repDetailId !== id) return;
+  const overlay = document.getElementById("detailOverlay");
+  if (overlay && overlay.classList.contains("open")) repOpenDetail(id);
+}
+
+/* ---------- Filtros ---------- */
+function repGetFiltered() {
+  const q = repFilters.q.trim().toLowerCase();
+  return repuestos.filter(function (r) {
+    if (repFilters.categoria && r.categoria !== repFilters.categoria) return false;
+    if (repFilters.stock && repStockState(r).id !== repFilters.stock) return false;
+    if (repFilters.proveedor) {
+      if (r.proveedor_id !== repFilters.proveedor && r.proveedor_alternativo_id !== repFilters.proveedor) return false;
+    }
+    if (q) {
+      const hay = [
+        r.nombre, r.codigo_interno, r.codigo_fabricante, r.descripcion, r.categoria,
+        r.subcategoria, r.marca_aplica, r.ubicacion_almacen, r.lote,
+        repEquipList(r).join(" "), repSupplierName(r.proveedor_id),
+        repSupplierName(r.proveedor_alternativo_id)
+      ].join(" ").toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  });
+}
+function repFillSelect(el, values, label) {
+  if (!el) return;
+  el.innerHTML = '<option value="">' + esc(label) + "</option>" +
+    values.map(function (v) { return '<option value="' + esc(v) + '">' + esc(v) + "</option>"; }).join("");
+}
+function repFillStockSelect(el) {
+  if (!el) return;
+  const opts = [
+    ["sin", "Sin stock"], ["critico", "Crítico"], ["bajo", "Bajo"],
+    ["normal", "Normal"], ["exceso", "Exceso"]
+  ];
+  el.innerHTML = '<option value="">Todo el stock</option>' +
+    opts.map(function (o) { return '<option value="' + o[0] + '">' + o[1] + "</option>"; }).join("");
+}
+function repFillSupplierSelect(el) {
+  if (!el) return;
+  el.innerHTML = '<option value="">Todos los proveedores</option>' +
+    REP_SUPPLIERS.map(function (s) {
+      return '<option value="' + esc(s.id) + '">' + esc(s.nombre) + "</option>";
+    }).join("");
+}
+
+/* ---------- Render catálogo ---------- */
+function repRenderStats() {
+  const total = repuestos.length;
+  const reposicion = repuestos.filter(function (r) {
+    return (Number(r.stock_actual) || 0) <= (Number(r.stock_minimo) || 0);
+  }).length;
+  const valor = repuestos.reduce(function (sum, r) {
+    const n = Number(r.costo_unitario) || 0;
+    const q = Number(r.stock_actual) || 0;
+    return sum + n * q * (r.moneda === "USD" ? REP_FX_RATE : 1);
+  }, 0);
+  const usdCount = repuestos.filter(function (r) { return r.moneda === "USD"; }).length;
+  const vencimientos = repuestos.filter(function (r) {
+    const st = repExpiryState(r);
+    return st && st.days <= 90;
+  }).length;
+
+  document.getElementById("repStats").innerHTML =
+    '<div class="stat"><div class="stat-top"><span>Total de repuestos</span><span class="stat-icon">' + REP_ICONS.box + '</span></div><div class="stat-value">' + total + '</div><div class="stat-sub">referencias en el almacén</div></div>' +
+    '<div class="stat"><div class="stat-top"><span>Requieren reposición</span><span class="stat-icon">' + REP_ICONS.alert + '</span></div><div class="stat-value">' + reposicion + '</div><div class="stat-sub">stock actual ≤ punto de reorden</div></div>' +
+    '<div class="stat"><div class="stat-top"><span>Valor del inventario</span><span class="stat-icon">' + REP_ICONS.money + '</span></div><div class="stat-value">BOB ' + repCompactMoney(valor) + '</div><div class="stat-sub">' + (usdCount ? usdCount + " ítem(s) en USD convertidos a " + REP_FX_RATE : "costo × stock actual") + '</div></div>' +
+    '<div class="stat"><div class="stat-top"><span>Vencen en 90 días</span><span class="stat-icon">' + REP_ICONS.expiry + '</span></div><div class="stat-value">' + vencimientos + '</div><div class="stat-sub">insumos vencidos o por vencer</div></div>';
+}
+
+function repRenderTable() {
+  const list = repGetFiltered();
+  const count = document.getElementById("repResultCount");
+  if (count) count.textContent = list.length + " de " + repuestos.length + " repuestos";
+
+  if (!list.length) {
+    document.getElementById("repuestosBody").innerHTML =
+      '<tr><td colspan="8"><div class="empty"><span class="ic">' + REP_ICONS.filter + '</span><h3>No hay repuestos que coincidan</h3><p>Ajusta la búsqueda o los filtros, o crea un repuesto nuevo.</p></div></td></tr>';
+    return;
+  }
+
+  document.getElementById("repuestosBody").innerHTML = list.map(function (r) {
+    const st = repStockState(r);
+    const equipos = repEquipList(r);
+    const eqSub = equipos.length
+      ? equipos.map(function (c) { return repEquipLabel(c) ? c + " · " + repEquipLabel(c) : c; }).join(" · ")
+      : "Sin equipos asignados";
+    const exp = repExpiryState(r);
+    const expCell = exp
+      ? '<div class="cell-main">' + esc(fmtDate(r.fecha_vencimiento)) + '</div><div class="cell-muted">' + repExpiryBadge(r) + "</div>"
+      : '<span class="no">—</span>';
+    const stockSub = "mín " + (r.stock_minimo === "" ? "—" : r.stock_minimo) +
+      (r.stock_maximo !== "" && r.stock_maximo != null ? " · máx " + r.stock_maximo : "");
+    return '<tr data-id="' + esc(r.id_repuesto) + '">' +
+      '<td><div class="eq-name">' + esc(r.nombre || "Sin nombre") + '</div><div class="eq-sub">' + esc(r.codigo_interno || "Sin código") +
+        (r.codigo_fabricante ? " · " + esc(r.codigo_fabricante) : "") + '</div></td>' +
+      '<td><div class="cell-main">' + esc(r.categoria || "—") + '</div><div class="cell-muted">' + esc(r.subcategoria || "") + '</div></td>' +
+      '<td><div class="cell-main">' + esc(r.marca_aplica || "—") + '</div><div class="cell-muted" title="' + esc(eqSub) + '">' +
+        (equipos.length ? esc(equipos.join(" · ")) : "Sin equipos asignados") + '</div></td>' +
+      '<td><div class="stock-cell"><div class="stock-line"><b>' + esc(r.stock_actual) + '</b><span>' + esc(stockSub) + '</span>' +
+        '<span class="badge ' + st.cls + '"><i></i>' + st.label + '</span></div>' + repStockBar(r) + '</div></td>' +
+      '<td><div class="cell-main">' + esc(r.ubicacion_almacen || "—") + '</div><div class="cell-muted">' +
+        (r.lote ? "Lote " + esc(r.lote) : "") + '</div></td>' +
+      '<td><div class="cell-main">' + repMoney(r.costo_unitario, r.moneda) + '</div><div class="cell-muted">' +
+        (r.tiempo_entrega_dias !== "" && r.tiempo_entrega_dias != null ? "Entrega " + esc(r.tiempo_entrega_dias) + " días" : "Plazo no definido") + '</div></td>' +
+      '<td>' + expCell + '</td>' +
+      '<td class="td-actions"><div class="row-actions">' +
+        '<button class="icon-btn" data-action="stock" data-id="' + esc(r.id_repuesto) + '" title="Ajustar stock" aria-label="Ajustar stock">' + REP_ICONS.adjust + '</button>' +
+        '<button class="icon-btn" data-action="view" data-id="' + esc(r.id_repuesto) + '" title="Ver detalle" aria-label="Ver detalle">' + REP_ICONS.eye + '</button>' +
+        '<button class="icon-btn" data-action="edit" data-id="' + esc(r.id_repuesto) + '" title="Editar" aria-label="Editar">' + REP_ICONS.pencil + '</button>' +
+        '<button class="icon-btn danger" data-action="delete" data-id="' + esc(r.id_repuesto) + '" title="Eliminar" aria-label="Eliminar">' + REP_ICONS.trash + '</button>' +
+      '</div></td>' +
+    '</tr>';
+  }).join("");
+}
+
+/* ---------- Render diccionario ---------- */
+function repRenderDictionary() {
+  const reqCount = REP_FIELDS.filter(function (f) { return f.obligatorio === "si"; }).length;
+  const mvpCount = REP_FIELDS.filter(function (f) { return f.fase === "MVP"; }).length;
+  const extCount = REP_FIELDS.filter(function (f) { return f.fase === "Extendido"; }).length;
+  const countEl = document.getElementById("repDictFieldCount");
+  if (countEl) countEl.textContent = REP_FIELDS.length;
+
+  document.getElementById("repDictSummary").innerHTML =
+    '<span class="chip"><b>' + REP_FIELDS.length + '</b> campos</span>' +
+    '<span class="chip"><b>' + REP_GROUPS.length + '</b> categorías</span>' +
+    '<span class="chip"><b>' + reqCount + '</b> obligatorios</span>' +
+    '<span class="chip"><b>' + mvpCount + '</b> en MVP</span>' +
+    '<span class="chip"><b>' + extCount + '</b> extendidos</span>';
+
+  const chips = [{ id: "todos", label: "Todos", count: REP_FIELDS.length }].concat(
+    REP_GROUPS.map(function (g) {
+      return { id: g.id, label: g.label, count: REP_FIELDS.filter(function (f) { return f.grupo === g.id; }).length };
+    })
+  );
+  document.getElementById("repDictChips").innerHTML = chips.map(function (c) {
+    return '<button class="gchip' + (repDictGroup === c.id ? " active" : "") + '" data-group="' + c.id + '">' +
+      esc(c.label) + " · " + c.count + "</button>";
+  }).join("");
+
+  const q = repDictQuery.trim().toLowerCase();
+  const html = REP_GROUPS.filter(function (g) { return repDictGroup === "todos" || g.id === repDictGroup; }).map(function (g) {
+    const fields = REP_FIELDS.filter(function (f) {
+      if (f.grupo !== g.id) return false;
+      if (!q) return true;
+      return [f.campo, REP_LABELS[f.campo] || "", f.descripcion, f.regla, f.ejemplo]
+        .join(" ").toLowerCase().indexOf(q) !== -1;
+    });
+    if (!fields.length) return "";
+    return '<div class="dict-group">' +
+      '<div class="dict-group-head"><div><h3>' + esc(g.label) + '</h3><p>' + esc(g.desc) + '</p></div><span class="count">' + fields.length + ' campos</span></div>' +
+      '<div class="dict-table-wrap"><table class="dict-table"><thead><tr>' +
+        '<th>Campo</th><th>Tipo</th><th>Obligatorio</th><th>Clave</th><th>Descripción</th><th>Valores / regla</th><th>Fase</th>' +
+      '</tr></thead><tbody>' +
+      fields.map(function (f) {
+        const example = f.ejemplo ? '<span class="fexample">Ej.: ' + esc(f.ejemplo) + "</span>" : "";
+        return '<tr>' +
+          '<td><span class="fname">' + esc(REP_LABELS[f.campo] || f.campo) + '</span><span class="ftech">' + esc(f.campo) + '</span></td>' +
+          '<td><span class="type-tag">' + esc(f.tipo) + '</span></td>' +
+          '<td>' + repObligBadge(f.obligatorio) + '</td>' +
+          '<td>' + (f.clave ? '<span class="mini-badge opt">' + esc(f.clave) + '</span>' : '<span class="no">—</span>') + '</td>' +
+          '<td>' + esc(f.descripcion || "—") + example + '</td>' +
+          '<td>' + esc(f.regla || "—") + '</td>' +
+          '<td><span class="mini-badge ' + (f.fase === "MVP" ? "mvp" : "ext") + '">' + esc(f.fase) + '</span></td>' +
+        '</tr>';
+      }).join("") +
+      '</tbody></table></div></div>';
+  }).join("");
+
+  document.getElementById("repDictGroups").innerHTML = html ||
+    '<div class="card"><div class="empty"><span class="ic">' + REP_ICONS.search + '</span><h3>Sin resultados</h3><p>No hay campos que coincidan con la búsqueda.</p></div></div>';
+}
+
+/* ---------- Render movimientos ---------- */
+function repRenderMovStats() {
+  const total = movimientos.length;
+  const entradas = movimientos.filter(function (m) { return m.tipo === "Entrada"; }).length;
+  const salidas = movimientos.filter(function (m) { return m.tipo === "Salida"; }).length;
+  const ajustes = movimientos.filter(function (m) { return m.tipo === "Ajuste"; }).length;
+  const el = document.getElementById("repMovSummary");
+  if (!el) return;
+  el.innerHTML =
+    '<span class="chip"><b>' + total + '</b> movimientos</span>' +
+    '<span class="chip"><b>' + entradas + '</b> entradas</span>' +
+    '<span class="chip"><b>' + salidas + '</b> salidas</span>' +
+    '<span class="chip"><b>' + ajustes + '</b> ajustes</span>';
+}
+
+function repGetMovs() {
+  const q = repMovFilters.q.trim().toLowerCase();
+  return movimientos.filter(function (m) {
+    if (repMovFilters.tipo && m.tipo !== repMovFilters.tipo) return false;
+    if (q) {
+      const hay = [m.nombre, m.codigo_interno, m.motivo, m.tipo, repUserName(m.by)].join(" ").toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+}
+
+function repRenderMovs() {
+  repRenderMovStats();
+  const list = repGetMovs();
+  const count = document.getElementById("repMovCount");
+  if (count) count.textContent = list.length + " de " + movimientos.length + " movimientos";
+  const body = document.getElementById("repMovBody");
+  if (!body) return;
+  if (!list.length) {
+    body.innerHTML = '<tr><td colspan="6"><div class="empty"><span class="ic">' + REP_ICONS.swap + '</span><h3>Sin movimientos</h3><p>Registra una entrada o salida desde el catálogo para ver el kardex.</p></div></td></tr>';
+    return;
+  }
+  body.innerHTML = list.map(function (m) {
+    const cls = m.tipo === "Entrada" ? "b-ok" : (m.tipo === "Salida" ? "b-blue" : "b-gray");
+    const sign = m.tipo === "Entrada" ? "+" : (m.tipo === "Salida" ? "−" : "=");
+    const qty = '<span class="mov-qty ' + (m.tipo === "Entrada" ? "in" : (m.tipo === "Salida" ? "out" : "")) + '">' + sign + esc(m.cantidad) + "</span>";
+    return '<tr data-id="' + esc(m.repuesto_id) + '">' +
+      '<td><div class="cell-main">' + esc(fmtDateTime(m.at)) + '</div><div class="cell-muted">' + esc(repUserName(m.by)) + '</div></td>' +
+      '<td><div class="eq-name">' + esc(m.nombre || "Repuesto eliminado") + '</div><div class="eq-sub">' + esc(m.codigo_interno || "—") + '</div></td>' +
+      '<td><span class="badge ' + cls + '"><i></i>' + esc(m.tipo) + '</span></td>' +
+      '<td>' + qty + '</td>' +
+      '<td><div class="cell-main mov-flow">' + esc(m.stock_antes) + ' <span class="ic">' + REP_ICONS.arrowRight + '</span> ' + esc(m.stock_despues) + '</div></td>' +
+      '<td><div class="cell-main">' + esc(m.motivo || "—") + '</div></td>' +
+    '</tr>';
+  }).join("");
+}
+
+function repRenderAll() {
+  repRenderStats();
+  repRenderTable();
+  repRenderDictionary();
+  repRenderMovs();
+}
+
+/* ---------- Overlays ---------- */
+function repSyncBodyScroll() {
+  const any = document.querySelector(".overlay.open");
+  document.body.style.overflow = any ? "hidden" : "";
+}
+function repOpenOverlay(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.add("open");
+  el.setAttribute("aria-hidden", "false");
+  repSyncBodyScroll();
+}
+function repCloseOverlay(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove("open");
+  el.setAttribute("aria-hidden", "true");
+  repSyncBodyScroll();
+}
+function repToast(message) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.innerHTML = REP_ICONS.check + "<span>" + esc(message) + "</span>";
+  el.classList.add("show");
+  clearTimeout(repToastTimer);
+  repToastTimer = setTimeout(function () { el.classList.remove("show"); }, 2800);
+}
+function repAskConfirm(opts) {
+  repConfirmAction = opts.onConfirm || null;
+  document.getElementById("confirmTitle").textContent = opts.title || "Confirmar";
+  document.getElementById("confirmBody").innerHTML = opts.message || "";
+  const ok = document.getElementById("confirmOk");
+  ok.textContent = opts.confirmLabel || "Confirmar";
+  ok.className = "btn " + (opts.tone === "primary" ? "primary" : "danger");
+  repOpenOverlay("confirmOverlay");
+}
+
+/* ---------- Navegación ---------- */
+function repSwitchView(view) {
+  repCurrentView = view;
+  if (window.CMMS_SHELL && typeof window.CMMS_SHELL.applyTab === "function") {
+    window.CMMS_SHELL.applyTab("repuestos", view);
+  }
+  if (view === "movimientos") repRenderMovs();
+  if (view === "diccionario") repRenderDictionary();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/* ---------- Menú lateral retráctil ---------- */
+function repSetSidebarCollapsed(collapsed, persist) {
+  document.documentElement.classList.toggle("sidebar-collapsed", collapsed);
+  const btn = document.getElementById("sidebarToggle");
+  if (btn) {
+    const label = collapsed ? "Expandir menú" : "Contraer menú";
+    btn.innerHTML = collapsed ? REP_ICONS.panelRight : REP_ICONS.panelLeft;
+    btn.title = label;
+    btn.setAttribute("aria-label", label);
+    btn.setAttribute("aria-expanded", String(!collapsed));
+  }
+  if (persist) {
+    try { localStorage.setItem(REP_SIDEBAR_KEY, collapsed ? "collapsed" : "expanded"); } catch (e) { /* sin almacenamiento */ }
+  }
+}
+function repInitSidebar() {
+  let collapsed = document.documentElement.classList.contains("sidebar-collapsed");
+  try { collapsed = localStorage.getItem(REP_SIDEBAR_KEY) === "collapsed"; } catch (e) { /* sin almacenamiento */ }
+  repSetSidebarCollapsed(collapsed, false);
+  const btn = document.getElementById("sidebarToggle");
+  if (btn) btn.addEventListener("click", function () {
+    repSetSidebarCollapsed(!document.documentElement.classList.contains("sidebar-collapsed"), true);
+  });
+}
+
+/* ---------- Iconos ---------- */
+function repInjectIcons() {
+  document.querySelectorAll("[data-icon]").forEach(function (el) {
+    const name = el.dataset.icon;
+    if (REP_ICONS[name]) el.innerHTML = REP_ICONS[name];
+  });
+}
+
+/* ---------- Eventos ---------- */
+function repBindEvents() {
+  const search = document.getElementById("repSearchInput");
+  if (search) search.addEventListener("input", function (e) {
+    repFilters.q = e.target.value;
+    repRenderTable();
+  });
+  const cat = document.getElementById("repFilterCategoria");
+  if (cat) cat.addEventListener("change", function (e) {
+    repFilters.categoria = e.target.value;
+    repRenderTable();
+  });
+  const stock = document.getElementById("repFilterStock");
+  if (stock) stock.addEventListener("change", function (e) {
+    repFilters.stock = e.target.value;
+    repRenderTable();
+  });
+  const prov = document.getElementById("repFilterProveedor");
+  if (prov) prov.addEventListener("change", function (e) {
+    repFilters.proveedor = e.target.value;
+    repRenderTable();
+  });
+  const clear = document.getElementById("repClearFilters");
+  if (clear) clear.addEventListener("click", function () {
+    repFilters = { q: "", categoria: "", stock: "", proveedor: "" };
+    document.getElementById("repSearchInput").value = "";
+    document.getElementById("repFilterCategoria").value = "";
+    document.getElementById("repFilterStock").value = "";
+    document.getElementById("repFilterProveedor").value = "";
+    repRenderTable();
+  });
+
+  document.querySelectorAll(".nav-item[data-view]").forEach(function (btn) {
+    btn.addEventListener("click", function () { repSwitchView(btn.dataset.view); });
+  });
+
+  const dictSearch = document.getElementById("repDictSearch");
+  if (dictSearch) dictSearch.addEventListener("input", function (e) {
+    repDictQuery = e.target.value;
+    repRenderDictionary();
+  });
+  const dictChips = document.getElementById("repDictChips");
+  if (dictChips) dictChips.addEventListener("click", function (e) {
+    const b = e.target.closest("[data-group]");
+    if (!b) return;
+    repDictGroup = b.dataset.group;
+    repRenderDictionary();
+  });
+
+  const body = document.getElementById("repuestosBody");
+  if (body) body.addEventListener("click", function (e) {
+    const btn = e.target.closest("button[data-action]");
+    if (btn) {
+      e.stopPropagation();
+      const id = btn.dataset.id;
+      if (btn.dataset.action === "view") repOpenDetail(id);
+      else if (btn.dataset.action === "edit") repOpenForm(id);
+      else if (btn.dataset.action === "delete") repRequestDelete(id);
+      else if (btn.dataset.action === "stock") repOpenStock(id);
+      return;
+    }
+    const tr = e.target.closest("tr[data-id]");
+    if (tr) repOpenDetail(tr.dataset.id);
+  });
+
+  const movSearch = document.getElementById("repMovSearch");
+  if (movSearch) movSearch.addEventListener("input", function (e) {
+    repMovFilters.q = e.target.value;
+    repRenderMovs();
+  });
+  const movType = document.getElementById("repMovType");
+  if (movType) movType.addEventListener("change", function (e) {
+    repMovFilters.tipo = e.target.value;
+    repRenderMovs();
+  });
+  const movClear = document.getElementById("repMovClear");
+  if (movClear) movClear.addEventListener("click", function () {
+    repMovFilters = { q: "", tipo: "" };
+    document.getElementById("repMovSearch").value = "";
+    document.getElementById("repMovType").value = "";
+    repRenderMovs();
+  });
+
+  const reset = document.getElementById("resetBtn");
+  if (reset) reset.addEventListener("click", function () {
+    repAskConfirm({
+      title: "Restablecer datos de ejemplo",
+      message: "Se reemplazarán los cambios guardados en este navegador por los <strong>13 repuestos</strong> y sus movimientos de ejemplo del prototipo.",
+      confirmLabel: "Restablecer",
+      tone: "primary",
+      onConfirm: function () {
+        repuestos = repSeed();
+        movimientos = repSeedMovs();
+        repSave();
+        repSaveMovs();
+        repRenderAll();
+        repCloseDetail();
+        repToast("Datos de ejemplo restablecidos");
+      }
+    });
+  });
+
+  const ok = document.getElementById("confirmOk");
+  if (ok) ok.addEventListener("click", function () {
+    const fn = repConfirmAction;
+    repCloseOverlay("confirmOverlay");
+    repConfirmAction = null;
+    if (typeof fn === "function") fn();
+  });
+  ["confirmCancel", "confirmClose"].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener("click", function () {
+      repCloseOverlay("confirmOverlay");
+      repConfirmAction = null;
+    });
+  });
+
+  ["formOverlay", "detailOverlay", "confirmOverlay", "stockOverlay"].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener("click", function (e) {
+      if (e.target !== el) return;
+      if (id === "formOverlay") repCloseForm();
+      else if (id === "detailOverlay") repCloseDetail();
+      else if (id === "stockOverlay") repCloseStock();
+      else {
+        repCloseOverlay(id);
+        repConfirmAction = null;
+      }
+    });
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (document.getElementById("confirmOverlay").classList.contains("open")) {
+      repCloseOverlay("confirmOverlay");
+      repConfirmAction = null;
+    } else if (document.getElementById("formOverlay").classList.contains("open")) {
+      repCloseForm();
+    } else if (document.getElementById("stockOverlay").classList.contains("open")) {
+      repCloseStock();
+    } else if (document.getElementById("detailOverlay").classList.contains("open")) {
+      repCloseDetail();
+    }
+  });
+}
+
+/* ---------- Inicio ---------- */
+function repInit() {
+  repInjectIcons();
+  repLoad();
+  repFillSelect(document.getElementById("repFilterCategoria"), REP_ENUMS.categoria, "Todas las categorías");
+  repFillStockSelect(document.getElementById("repFilterStock"));
+  repFillSupplierSelect(document.getElementById("repFilterProveedor"));
+  repBindEvents();
+  repRenderAll();
+  repSwitchView("inventario");
+}
+
+document.addEventListener("DOMContentLoaded", function () {
+  repInit();
+  if (typeof repInitForm === "function") repInitForm();
+  if (typeof repInitExport === "function") repInitExport();
+  if (typeof repInitStock === "function") repInitStock();
+});

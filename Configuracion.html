@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CMMS-BioAI · Configuración</title>
+  <script>try { var t = localStorage.getItem("cmms_biomedico_theme_v1") || "claro"; document.documentElement.setAttribute("data-theme", t); if (localStorage.getItem("cmms_biomedico_sidebar_v1") === "collapsed") document.documentElement.classList.add("sidebar-collapsed"); } catch (e) {}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/shell.css">
+</head>
+<body data-page="configuracion">
+<div class="app">
+  <main class="main">
+    <header class="page-head">
+      <div>
+        <div class="eyebrow">Ajustes del sistema</div>
+        <div class="page-title"><span class="page-title-icon"><span class="ic material-symbols-rounded" aria-hidden="true">settings</span></span><h1>Configuración</h1></div>
+        <p class="page-sub">Nombre de la clínica, moneda, zona horaria, rutas de archivos, backups y mantenimiento de datos.</p>
+      </div>
+      <div class="head-actions">
+        <button class="help-btn" type="button" data-help="configuracion" title="Ayuda sobre Configuración" aria-label="Ayuda sobre Configuración"><span class="material-symbols-rounded" aria-hidden="true">help</span></button>
+      </div>
+    </header>
+
+    <div class="tabs" data-tabs role="tablist" aria-label="Secciones de Configuración">
+      <button class="tab active" type="button" data-tab="general" role="tab" aria-selected="true"><span class="ic material-symbols-rounded" aria-hidden="true">tune</span>General</button>
+      <button class="tab" type="button" data-tab="rutas" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">folder_open</span>Rutas de Almacenamiento</button>
+      <button class="tab" type="button" data-tab="backups" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">backup</span>Backups y Restauración</button>
+      <button class="tab" type="button" data-tab="huerfanos" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">troubleshoot</span>Escaneo de Datos Huérfanos</button>
+    </div>
+
+    <section class="tab-panel" data-panel="general">
+      <div class="card construction">
+        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
+        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>General</span>
+        <h2>General</h2>
+        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
+        <p style="margin-top:10px">El módulo <b>Configuración</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
+      </div>
+    </section>
+
+    <section class="tab-panel" data-panel="rutas" hidden>
+      <div id="rutasStorageView"></div>
+    </section>
+
+    <section class="tab-panel" data-panel="backups" hidden>
+      <div class="card construction">
+        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
+        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Backups y Restauración</span>
+        <h2>Backups y Restauración</h2>
+        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
+        <p style="margin-top:10px">El módulo <b>Configuración</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
+      </div>
+    </section>
+
+    <section class="tab-panel" data-panel="huerfanos" hidden>
+      <div class="card construction">
+        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
+        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Escaneo de Datos Huérfanos</span>
+        <h2>Escaneo de Datos Huérfanos</h2>
+        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
+        <p style="margin-top:10px">El módulo <b>Configuración</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/shell.js"></script>
+<script src="assets/rutas.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var host = document.getElementById("rutasStorageView");
+  if (!host || typeof CMMSRutas === "undefined") return;
+  var esc = function (v) {
+    return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  };
+  var spec = CMMSRutas.getStorageSpec();
+  var metas = CMMSRutas.listMeta();
+
+  var entityRows = spec.entities.map(function (e) {
+    var subs = e.subfolders.length
+      ? e.subfolders.map(function (s) { return '<span class="code-chip">' + esc(s) + "/</span>"; }).join(" ")
+      : '<span class="no">Raíz de entidad</span>';
+    return "<tr>" +
+      '<td><div class="cell-main"><b>' + esc(e.label) + "</b></div></td>" +
+      '<td><span class="code-chip">' + esc(spec.root + "/" + e.folder + "/") + "</span></td>" +
+      '<td><span class="badge b-gray">' + esc(e.prefix) + "</span></td>" +
+      "<td>" + subs + "</td>" +
+      '<td><span class="mono cell-muted">' + esc(e.exampleDoc) + "</span></td>" +
+    "</tr>";
+  }).join("");
+
+  var metaRows = metas.length ? metas.map(function (m) {
+    return "<tr>" +
+      '<td><span class="badge b-gray">' + esc(m.code) + "</span></td>" +
+      '<td><span class="mono">' + esc(m.relative_path) + "/.meta.json</span></td>" +
+      "<td>" + esc((m.documents || []).length) + " doc(s) · " + esc((m.calibration || []).length) + " calibración</td>" +
+    "</tr>";
+  }).join("") : '<tr><td colspan="3"><div class="cell-muted" style="padding:10px 4px">Aún no hay metadatos generados en este navegador. Abre Equipos y adjunta o consulta documentos para ver su .meta.json simulado.</div></td></tr>';
+
+  host.innerHTML =
+    '<p class="panel-intro">Convención fija de carpetas y archivos definida en <code>uploads/README.md</code>. Vista informativa de solo lectura.</p>' +
+    '<div class="rutas-layout">' +
+      '<div class="dict-summary">' +
+        '<span class="chip">Raíz fija: <b>' + esc(spec.root) + '/</b></span>' +
+        '<span class="chip">Modo: <b>Solo lectura · rutas relativas</b></span>' +
+        '<span class="chip">Metadatos: <b>' + esc(spec.metaFile) + ' por entidad</b></span>' +
+        '<span class="chip">Entidades: <b>' + spec.entities.length + '</b></span>' +
+      "</div>" +
+      '<div class="rutas-banner" role="note">' +
+        '<div class="rutas-banner-icon"><span class="material-symbols-rounded" aria-hidden="true">info</span></div>' +
+        "<div>" +
+          "<b>Ruta de almacenamiento fija en el prototipo</b>" +
+          "<p>" + esc(spec.migrationNote) + "</p>" +
+        "</div>" +
+      "</div>" +
+      '<div class="card">' +
+        '<div class="rutas-card-head"><div><h3>Estructura oficial en uploads/</h3><p>Prefijos obligatorios no reutilizables y subcarpetas por tipo de entidad.</p></div><span class="badge b-blue">Solo lectura</span></div>' +
+        '<div class="table-wrap"><table class="data rutas-table"><thead><tr>' +
+          "<th>Entidad</th><th>Carpeta base</th><th>Prefijo</th><th>Subcarpetas</th><th>Ejemplo de ruta relativa</th>" +
+        "</tr></thead><tbody>" + entityRows + "</tbody></table></div>" +
+      "</div>" +
+      '<div class="card">' +
+        '<div class="rutas-card-head"><div><h3>Reglas de almacenamiento</h3><p>Convención aplicada automáticamente al registrar documentos en el prototipo.</p></div></div>' +
+        '<ul class="rutas-rules">' + spec.rules.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ul>" +
+      "</div>" +
+      '<div class="card">' +
+        '<div class="rutas-card-head"><div><h3>Registro simulado de .meta.json (localStorage)</h3><p>Refleja los documentos adjuntos por entidad en este navegador para trazabilidad y recuperación.</p></div><span class="chip"><b>' + metas.length + "</b> entidad(es)</span></div>" +
+        '<div class="table-wrap"><table class="data rutas-table"><thead><tr>' +
+          "<th>Código</th><th>Ruta de metadatos</th><th>Archivos indexados</th>" +
+        "</tr></thead><tbody>" + metaRows + "</tbody></table></div>" +
+      "</div>" +
+    "</div>";
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CMMS-BioAI · Equipos</title>
+  <script>try { var t = localStorage.getItem("cmms_biomedico_theme_v1") || "claro"; document.documentElement.setAttribute("data-theme", t); if (localStorage.getItem("cmms_biomedico_sidebar_v1") === "collapsed") document.documentElement.classList.add("sidebar-collapsed"); } catch (e) {}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/shell.css">
+</head>
+<body data-page="equipos">
+<div class="app">
+  <main class="main">
+    <header class="page-head">
+      <div>
+        <div class="eyebrow">Inventario biomédico</div>
+        <div class="page-title"><span class="page-title-icon" data-icon="grid"></span><h1>Gestión de Equipos</h1></div>
+        <p class="page-sub">Administra el parque tecnológico de la institución. Cada registro reúne identificación, riesgo, ubicación, estado y mantenimiento.</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn" id="importBtn" title="Importar equipos desde Excel o CSV"><span class="ic" data-icon="upload"></span>Importar</button>
+        <button class="btn" id="exportBtn" title="Descargar Excel con equipos, diccionario y resumen"><span class="ic" data-icon="download"></span>Exportar Excel</button>
+        <button class="btn primary" id="newBtn"><span class="ic" data-icon="plus"></span>Nuevo equipo</button>
+        <button class="help-btn" type="button" data-help="equipos" title="Ayuda sobre Equipos" aria-label="Ayuda sobre Equipos"><span class="material-symbols-rounded" aria-hidden="true">help</span></button>
+      </div>
+    </header>
+    <input type="file" id="importFile" accept=".xlsx,.xls,.csv" hidden>
+
+    <div class="tabs" data-tabs role="tablist" aria-label="Secciones de Equipos">
+      <button class="tab active" type="button" data-tab="inventario" role="tab" aria-selected="true"><span class="ic material-symbols-rounded" aria-hidden="true">grid_view</span>Inventario de Equipos</button>
+      <button class="tab" type="button" data-tab="emdn" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">category</span>Clasificación EMDN</button>
+      <button class="tab" type="button" data-tab="diccionario" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">menu_book</span>Diccionario de Datos</button>
+    </div>
+
+    <section class="tab-panel" data-panel="inventario" id="view-inventario">
+      <div class="stats" id="stats"></div>
+
+      <div class="filters">
+        <div class="search">
+          <span class="ic" data-icon="search"></span>
+          <input class="input" id="searchInput" type="search" placeholder="Buscar por nombre, código, marca, serie o área…" autocomplete="off">
+        </div>
+        <select class="select filter-select" id="filterEstado" aria-label="Filtrar por estado"></select>
+        <select class="select filter-select" id="filterCriticidad" aria-label="Filtrar por criticidad"></select>
+        <select class="select filter-select" id="filterCategoria" aria-label="Filtrar por categoría"></select>
+        <button class="link-btn" id="clearFilters">Limpiar</button>
+        <div class="result-count" id="resultCount"></div>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th>Equipo</th>
+                <th>Categoría</th>
+                <th>Marca / modelo</th>
+                <th>Ubicación</th>
+                <th>Criticidad</th>
+                <th>Estado operativo</th>
+                <th>Soporte vital</th>
+                <th class="th-actions">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="equiposBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" data-panel="emdn" id="view-emdn" hidden>
+      <div class="card construction">
+        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">category</span></div>
+        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">auto_awesome</span>Clasificador EMDN</span>
+        <h2>Clasificación EMDN</h2>
+        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
+        <p style="margin-top:10px">Aquí se integrará el clasificador de la nomenclatura europea de dispositivos médicos para vincular cada equipo con su código EMDN y su nivel de riesgo.</p>
+        <div class="construction-extra">
+          <span class="badge b-blue">Código EMDN</span>
+          <span class="badge b-warn">Nivel de riesgo</span>
+          <span class="badge b-gray">Sugerencia automática</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" data-panel="diccionario" id="view-diccionario" hidden>
+      <p class="panel-intro">Los <b id="dictFieldCount">68</b> campos de la pestaña <b>Equipo</b> del archivo Excel, organizados por categoría. Esta es la base del formulario y de la tabla.</p>
+
+      <div class="dict-summary" id="dictSummary"></div>
+
+      <div class="dict-toolbar">
+        <div class="search">
+          <span class="ic" data-icon="search"></span>
+          <input class="input" id="dictSearch" type="search" placeholder="Buscar campo, descripción o regla…" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="group-chips" id="dictChips"></div>
+      <div id="dictGroups"></div>
+    </section>
+  </main>
+</div>
+
+<!-- Formulario crear / editar -->
+<div class="overlay" id="formOverlay" aria-hidden="true">
+  <div class="modal modal-form" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+    <div class="modal-head">
+      <div>
+        <h2 class="modal-title" id="formTitle">Nuevo equipo</h2>
+        <div class="modal-sub" id="formSub"></div>
+      </div>
+      <button class="icon-btn" id="formClose" aria-label="Cerrar"><span class="ic" data-icon="x"></span></button>
+    </div>
+    <div class="modal-body">
+      <form class="form-layout" id="equipoForm">
+        <nav class="form-groups" id="formGroups" aria-label="Categorías del formulario"></nav>
+        <div class="form-scroll" id="formScroll"></div>
+      </form>
+    </div>
+    <div class="modal-foot">
+      <div class="form-progress" id="formProgress"></div>
+      <div class="modal-foot-actions">
+        <button class="btn" type="button" id="formCancel">Cancelar</button>
+        <button class="btn primary" type="submit" form="equipoForm" id="formSave">Guardar equipo</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Detalle -->
+<div class="overlay drawer-overlay" id="detailOverlay" aria-hidden="true">
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="drawer-head" id="detailHead"></div>
+    <div class="drawer-body" id="detailBody"></div>
+    <div class="drawer-foot" id="detailFoot"></div>
+  </aside>
+</div>
+
+<!-- Confirmación -->
+<div class="overlay" id="confirmOverlay" aria-hidden="true">
+  <div class="modal small" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-head">
+      <div><h2 class="modal-title" id="confirmTitle">Confirmar</h2></div>
+      <button class="icon-btn" id="confirmClose" aria-label="Cerrar"><span class="ic" data-icon="x"></span></button>
+    </div>
+    <div class="confirm-body" id="confirmBody"></div>
+    <div class="modal-foot">
+      <div></div>
+      <div class="modal-foot-actions">
+        <button class="btn" id="confirmCancel">Cancelar</button>
+        <button class="btn danger" id="confirmOk">Eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Documentos del equipo -->
+<div class="overlay" id="docOverlay" aria-hidden="true">
+  <div class="modal modal-docs" role="dialog" aria-modal="true" aria-labelledby="docTitle">
+    <div class="modal-head">
+      <div>
+        <div class="eyebrow">Documentos del equipo</div>
+        <h2 class="modal-title" id="docTitle">Documentos</h2>
+        <div class="modal-sub" id="docSub"></div>
+      </div>
+      <button class="icon-btn" id="docClose" aria-label="Cerrar"><span class="ic" data-icon="x"></span></button>
+    </div>
+    <div class="modal-body doc-body" id="docBody"></div>
+    <div class="modal-foot">
+      <div class="doc-foot-note">Los archivos se guardan en este navegador. En producción se almacenarían en el servidor documental.</div>
+      <div class="modal-foot-actions">
+        <button class="btn" id="docDone">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/vendor/xlsx.full.min.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/rutas.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/seed.js"></script>
+<script src="assets/docs.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/history.js"></script>
+<script src="assets/form.js"></script>
+<script src="assets/export.js"></script>
+</body>
+</html>

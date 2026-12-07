@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CMMS-BioAI · Bitácora</title>
+  <script>try { var t = localStorage.getItem("cmms_biomedico_theme_v1") || "claro"; document.documentElement.setAttribute("data-theme", t); if (localStorage.getItem("cmms_biomedico_sidebar_v1") === "collapsed") document.documentElement.classList.add("sidebar-collapsed"); } catch (e) {}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/shell.css">
+</head>
+<body data-page="bitacora">
+<div class="app">
+  <main class="main">
+    <header class="page-head">
+      <div>
+        <div class="eyebrow">Desarrollo y referencia</div>
+        <div class="page-title"><span class="page-title-icon"><span class="ic material-symbols-rounded" aria-hidden="true">history_edu</span></span><h1>Bitácora</h1></div>
+        <p class="page-sub">Registro de cambios del prototipo, próximos pasos y guía visual. Es una página de uso interno para el desarrollador y el tutor.</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn" id="downloadLogBtn"><span class="ic material-symbols-rounded" aria-hidden="true">download</span>Descargar bitácora</button>
+        <button class="help-btn" type="button" data-help="bitacora" title="Ayuda sobre Bitácora" aria-label="Ayuda sobre Bitácora"><span class="material-symbols-rounded" aria-hidden="true">help</span></button>
+      </div>
+    </header>
+
+    <div class="tabs" id="historyTabs" role="tablist" aria-label="Secciones de Bitácora">
+      <button class="tab active" type="button" data-tab="actividad" role="tab"><span class="ic material-symbols-rounded" aria-hidden="true">history</span>Actividad</button>
+      <button class="tab" type="button" data-tab="cambios" role="tab"><span class="ic material-symbols-rounded" aria-hidden="true">list_alt</span>Registro de cambios</button>
+      <button class="tab" type="button" data-tab="notas" role="tab"><span class="ic material-symbols-rounded" aria-hidden="true">note</span>Próximos pasos</button>
+      <button class="tab" type="button" data-tab="guia" role="tab"><span class="ic material-symbols-rounded" aria-hidden="true">palette</span>Guía de estilo visual</button>
+    </div>
+
+    <div class="tab-panel" data-history="actividad">
+      <div class="history-summary" id="historySummary"></div>
+      <div class="history-toolbar">
+        <select class="select filter-select" id="historyFilter" aria-label="Filtrar actividad"></select>
+        <button class="link-btn" id="clearHistory">Limpiar historial</button>
+        <div class="result-count" id="historyCount"></div>
+      </div>
+      <div class="card"><div id="activityList"></div></div>
+    </div>
+
+    <div class="tab-panel" data-history="cambios" hidden>
+      <div class="card changelog-card">
+        <div class="card-head">
+          <h3>Versiones del prototipo</h3>
+          <span class="chip" id="currentVersion"></span>
+        </div>
+        <div id="changelogList"></div>
+      </div>
+    </div>
+
+    <div class="tab-panel" data-history="notas" hidden>
+      <div class="card note-form-card">
+        <h3>Nueva nota</h3>
+        <p>Registra ideas, pendientes o decisiones para el próximo cambio mayor.</p>
+        <form id="noteForm">
+          <div class="field">
+            <label for="noteTitle">Título</label>
+            <input class="input" id="noteTitle" name="title" maxlength="120" placeholder="Ej.: Definir roles de usuario" required>
+          </div>
+          <div class="field">
+            <label for="noteTag">Tipo</label>
+            <select class="select" id="noteTag" name="tag">
+              <option>Pendiente</option>
+              <option>Idea</option>
+              <option>Decisión</option>
+              <option>Cambio mayor</option>
+              <option>Guía</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label for="noteText">Detalle</label>
+            <textarea class="input" id="noteText" name="text" rows="3" placeholder="Contexto, alcance o criterios…" required></textarea>
+          </div>
+          <button class="btn primary" type="submit"><span class="ic material-symbols-rounded" aria-hidden="true">note_add</span>Agregar nota</button>
+        </form>
+      </div>
+      <div id="notesList"></div>
+    </div>
+
+    <div class="tab-panel" data-history="guia" hidden>
+      <div id="guideContent"></div>
+    </div>
+  </main>
+</div>
+
+<!-- Confirmación -->
+<div class="overlay" id="confirmOverlay" aria-hidden="true">
+  <div class="modal small" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-head">
+      <div><h2 class="modal-title" id="confirmTitle">Confirmar</h2></div>
+      <button class="icon-btn" id="confirmClose" aria-label="Cerrar"><span class="ic material-symbols-rounded" aria-hidden="true">close</span></button>
+    </div>
+    <div class="confirm-body" id="confirmBody"></div>
+    <div class="modal-foot">
+      <div></div>
+      <div class="modal-foot-actions">
+        <button class="btn" id="confirmCancel">Cancelar</button>
+        <button class="btn danger" id="confirmOk">Confirmar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/vendor/xlsx.full.min.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/bitacora.js"></script>
+<script src="assets/history.js"></script>
+<script src="assets/export.js"></script>
+<script>document.addEventListener("DOMContentLoaded", function () { if (typeof initHistory === "function") initHistory(); });</script>
+</body>
+</html>

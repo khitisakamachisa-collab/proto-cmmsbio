@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CMMS-BioAI · Reportes</title>
+  <script>try { var t = localStorage.getItem("cmms_biomedico_theme_v1") || "claro"; document.documentElement.setAttribute("data-theme", t); if (localStorage.getItem("cmms_biomedico_sidebar_v1") === "collapsed") document.documentElement.classList.add("sidebar-collapsed"); } catch (e) {}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/shell.css">
+</head>
+<body data-page="reportes">
+<div class="app">
+  <main class="main">
+    <header class="page-head">
+      <div>
+        <div class="eyebrow">Indicadores y cumplimiento</div>
+        <div class="page-title"><span class="page-title-icon"><span class="ic material-symbols-rounded" aria-hidden="true">bar_chart</span></span><h1>Reportes</h1></div>
+        <p class="page-sub">Generación y exportación de documentos resumidos para gerencia y entidades reguladoras.</p>
+      </div>
+      <div class="head-actions">
+        <button class="help-btn" type="button" data-help="reportes" title="Ayuda sobre Reportes" aria-label="Ayuda sobre Reportes"><span class="material-symbols-rounded" aria-hidden="true">help</span></button>
+      </div>
+    </header>
+
+    <div class="tabs" data-tabs role="tablist" aria-label="Secciones de Reportes">
+      <button class="tab active" type="button" data-tab="operativos" role="tab" aria-selected="true"><span class="ic material-symbols-rounded" aria-hidden="true">receipt_long</span>Reportes Operativos</button>
+      <button class="tab" type="button" data-tab="gerenciales" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">insights</span>Reportes Gerenciales</button>
+      <button class="tab" type="button" data-tab="normativos" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">gavel</span>Reportes Normativos (SEDES/AGEMED)</button>
+    </div>
+
+    <section class="tab-panel" data-panel="operativos">
+      <div class="card construction">
+        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
+        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Reportes Operativos</span>
+        <h2>Reportes Operativos</h2>
+        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
+        <p style="margin-top:10px">El módulo <b>Reportes</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
+      </div>
+    </section>
+
+    <section class="tab-panel" data-panel="gerenciales" hidden>
+      <div class="card construction">
+        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
+        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Reportes Gerenciales</span>
+        <h2>Reportes Gerenciales</h2>
+        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
+        <p style="margin-top:10px">El módulo <b>Reportes</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
+      </div>
+    </section>
+
+    <section class="tab-panel" data-panel="normativos" hidden>
+      <div class="card construction">
+        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
+        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Reportes Normativos (SEDES/AGEMED)</span>
+        <h2>Reportes Normativos (SEDES/AGEMED)</h2>
+        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
+        <p style="margin-top:10px">El módulo <b>Reportes</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CMMS-BioAI · Inicio</title>
+  <script>try { var t = localStorage.getItem("cmms_biomedico_theme_v1") || "claro"; document.documentElement.setAttribute("data-theme", t); if (localStorage.getItem("cmms_biomedico_sidebar_v1") === "collapsed") document.documentElement.classList.add("sidebar-collapsed"); } catch (e) {}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/shell.css">
+</head>
+<body data-page="inicio">
+<div class="app">
+  <main class="main">
+    <header class="page-head">
+      <div>
+        <div class="eyebrow">Panel general</div>
+        <div class="page-title"><span class="page-title-icon"><span class="ic material-symbols-rounded" aria-hidden="true">home</span></span><h1>Inicio</h1></div>
+        <p class="page-sub">Vista panorámica del estado del parque tecnológico, las alertas críticas y las predicciones de la IA.</p>
+      </div>
+      <div class="head-actions">
+        <button class="help-btn" type="button" data-help="inicio" title="Ayuda sobre Inicio" aria-label="Ayuda sobre Inicio"><span class="material-symbols-rounded" aria-hidden="true">help</span></button>
+      </div>
+    </header>
+
+    <div class="tabs" data-tabs role="tablist" aria-label="Secciones de Inicio">
+      <button class="tab active" type="button" data-tab="general" role="tab" aria-selected="true"><span class="ic material-symbols-rounded" aria-hidden="true">dashboard</span>Vista General</button>
+      <button class="tab" type="button" data-tab="alertas" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">warning</span>Alertas Críticas</button>
+      <button class="tab" type="button" data-tab="predicciones" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">psychology</span>Predicciones IA</button>
+    </div>
+
+    <section class="tab-panel" data-panel="general">
+      <div class="card construction">
+        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
+        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Vista General</span>
+        <h2>Vista General</h2>
+        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
+        <p style="margin-top:10px">El módulo <b>Inicio</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
+      </div>
+    </section>
+
+    <section class="tab-panel" data-panel="alertas" hidden>
+      <div class="card construction">
+        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
+        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Alertas Críticas</span>
+        <h2>Alertas Críticas</h2>
+        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
+        <p style="margin-top:10px">El módulo <b>Inicio</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
+      </div>
+    </section>
+
+    <section class="tab-panel" data-panel="predicciones" hidden>
+      <div class="card construction">
+        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
+        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Predicciones IA</span>
+        <h2>Predicciones IA</h2>
+        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
+        <p style="margin-top:10px">El módulo <b>Inicio</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

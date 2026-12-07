@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CMMS-BioAI · Repuestos</title>
+  <script>try { var t = localStorage.getItem("cmms_biomedico_theme_v1") || "claro"; document.documentElement.setAttribute("data-theme", t); if (localStorage.getItem("cmms_biomedico_sidebar_v1") === "collapsed") document.documentElement.classList.add("sidebar-collapsed"); } catch (e) {}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/repuestos.css">
+  <link rel="stylesheet" href="assets/shell.css">
+</head>
+<body data-page="repuestos">
+<div class="app">
+  <main class="main">
+    <header class="page-head">
+      <div>
+        <div class="eyebrow">Almacén biomédico</div>
+        <div class="page-title"><span class="page-title-icon" data-icon="box"></span><h1>Gestión de Repuestos</h1></div>
+        <p class="page-sub">Controla existencias, punto de reorden, compatibilidad y vencimientos de los repuestos del parque tecnológico.</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn" id="repImportBtn" title="Importar repuestos desde Excel o CSV"><span class="ic" data-icon="upload"></span>Importar</button>
+        <button class="btn" id="repExportBtn" title="Descargar Excel con repuestos, diccionario, alertas y movimientos"><span class="ic" data-icon="download"></span>Exportar Excel</button>
+        <button class="btn primary" id="newRepBtn"><span class="ic" data-icon="plus"></span>Nuevo repuesto</button>
+        <button class="help-btn" type="button" data-help="repuestos" title="Ayuda sobre Repuestos" aria-label="Ayuda sobre Repuestos"><span class="material-symbols-rounded" aria-hidden="true">help</span></button>
+      </div>
+    </header>
+    <input type="file" id="repImportFile" accept=".xlsx,.xls,.csv" hidden>
+
+    <div class="tabs" data-tabs role="tablist" aria-label="Secciones de Repuestos">
+      <button class="tab active" type="button" data-tab="inventario" role="tab" aria-selected="true"><span class="ic material-symbols-rounded" aria-hidden="true">inventory_2</span>Inventario Actual</button>
+      <button class="tab" type="button" data-tab="movimientos" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">swap_horiz</span>Movimientos de Stock</button>
+      <button class="tab" type="button" data-tab="diccionario" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">menu_book</span>Diccionario de Datos</button>
+    </div>
+
+    <section class="tab-panel" data-panel="inventario" id="view-inventario">
+      <div class="stats" id="repStats"></div>
+
+      <div class="filters">
+        <div class="search">
+          <span class="ic" data-icon="search"></span>
+          <input class="input" id="repSearchInput" type="search" placeholder="Buscar por nombre, código, marca, lote o proveedor…" autocomplete="off">
+        </div>
+        <select class="select filter-select" id="repFilterCategoria" aria-label="Filtrar por categoría"></select>
+        <select class="select filter-select" id="repFilterStock" aria-label="Filtrar por estado de stock"></select>
+        <select class="select filter-select" id="repFilterProveedor" aria-label="Filtrar por proveedor"></select>
+        <button class="link-btn" id="repClearFilters">Limpiar</button>
+        <div class="result-count" id="repResultCount"></div>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table class="data rep-table">
+            <thead>
+              <tr>
+                <th>Repuesto</th>
+                <th>Categoría</th>
+                <th>Compatibilidad</th>
+                <th>Stock</th>
+                <th>Ubicación</th>
+                <th>Costo</th>
+                <th>Vencimiento</th>
+                <th class="th-actions">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="repuestosBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" data-panel="movimientos" id="view-movimientos" hidden>
+      <div class="dict-toolbar">
+        <p class="panel-intro" style="margin:0;flex:1">Entradas, salidas y ajustes registrados desde el catálogo. Cada movimiento conserva fecha, usuario, motivo y stock resultante.</p>
+        <button class="btn" id="repMovExportBtn"><span class="ic" data-icon="download"></span>Exportar movimientos</button>
+      </div>
+
+      <div class="dict-summary" id="repMovSummary"></div>
+
+      <div class="filters">
+        <div class="search">
+          <span class="ic" data-icon="search"></span>
+          <input class="input" id="repMovSearch" type="search" placeholder="Buscar por repuesto, motivo o usuario…" autocomplete="off">
+        </div>
+        <select class="select filter-select" id="repMovType" aria-label="Filtrar por tipo de movimiento">
+          <option value="">Todos los tipos</option>
+          <option>Entrada</option>
+          <option>Salida</option>
+          <option>Ajuste</option>
+        </select>
+        <button class="link-btn" id="repMovClear">Limpiar</button>
+        <div class="result-count" id="repMovCount"></div>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table class="data rep-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Repuesto</th>
+                <th>Tipo</th>
+                <th>Cantidad</th>
+                <th>Stock antes → después</th>
+                <th>Motivo</th>
+              </tr>
+            </thead>
+            <tbody id="repMovBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" data-panel="diccionario" id="view-diccionario" hidden>
+      <p class="panel-intro">Los <b id="repDictFieldCount">23</b> campos de la pestaña <b>Repuestos</b> del archivo Excel, organizados por categoría. Esta es la base del formulario y de la tabla.</p>
+
+      <div class="dict-summary" id="repDictSummary"></div>
+
+      <div class="dict-toolbar">
+        <div class="search">
+          <span class="ic" data-icon="search"></span>
+          <input class="input" id="repDictSearch" type="search" placeholder="Buscar campo, descripción o regla…" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="group-chips" id="repDictChips"></div>
+      <div id="repDictGroups"></div>
+    </section>
+  </main>
+</div>
+
+<!-- Formulario crear / editar -->
+<div class="overlay" id="formOverlay" aria-hidden="true">
+  <div class="modal modal-form" role="dialog" aria-modal="true" aria-labelledby="repFormTitle">
+    <div class="modal-head">
+      <div>
+        <h2 class="modal-title" id="repFormTitle">Nuevo repuesto</h2>
+        <div class="modal-sub" id="repFormSub"></div>
+      </div>
+      <button class="icon-btn" id="repFormClose" aria-label="Cerrar"><span class="ic" data-icon="x"></span></button>
+    </div>
+    <div class="modal-body">
+      <form class="form-layout" id="repuestoForm">
+        <nav class="form-groups" id="repFormGroups" aria-label="Categorías del formulario"></nav>
+        <div class="form-scroll" id="repFormScroll"></div>
+      </form>
+    </div>
+    <div class="modal-foot">
+      <div class="form-progress" id="repFormProgress"></div>
+      <div class="modal-foot-actions">
+        <button class="btn" type="button" id="repFormCancel">Cancelar</button>
+        <button class="btn primary" type="submit" form="repuestoForm" id="repFormSave">Guardar repuesto</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<datalist id="repEquipCodes">
+  <option value="BIO-UCI-0001">Ventilador mecánico</option>
+  <option value="BIO-UCI-0002">Monitor de signos vitales</option>
+  <option value="BIO-QUI-0001">Máquina de anestesia</option>
+  <option value="BIO-EMG-0001">Desfibrilador portátil</option>
+  <option value="BIO-NEO-0001">Incubadora neonatal</option>
+  <option value="BIO-PED-0001">Bomba de infusión</option>
+  <option value="BIO-CEN-0001">Esterilizador a vapor</option>
+  <option value="BIO-RAD-0001">Equipo de rayos X portátil</option>
+  <option value="BIO-EMG-0002">Aspirador de secreciones</option>
+</datalist>
+
+<!-- Detalle -->
+<div class="overlay drawer-overlay" id="detailOverlay" aria-hidden="true">
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="drawer-head" id="detailHead"></div>
+    <div class="drawer-body" id="detailBody"></div>
+    <div class="drawer-foot" id="detailFoot"></div>
+  </aside>
+</div>
+
+<!-- Confirmación -->
+<div class="overlay" id="confirmOverlay" aria-hidden="true">
+  <div class="modal small" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-head">
+      <div><h2 class="modal-title" id="confirmTitle">Confirmar</h2></div>
+      <button class="icon-btn" id="confirmClose" aria-label="Cerrar"><span class="ic" data-icon="x"></span></button>
+    </div>
+    <div class="confirm-body" id="confirmBody"></div>
+    <div class="modal-foot">
+      <div></div>
+      <div class="modal-foot-actions">
+        <button class="btn" id="confirmCancel">Cancelar</button>
+        <button class="btn danger" id="confirmOk">Eliminar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Ajuste de stock -->
+<div class="overlay" id="stockOverlay" aria-hidden="true">
+  <div class="modal small" role="dialog" aria-modal="true" aria-labelledby="stockTitle">
+    <div class="modal-head">
+      <div>
+        <div class="eyebrow">Inventario</div>
+        <h2 class="modal-title" id="stockTitle">Ajustar stock</h2>
+        <div class="modal-sub" id="stockSub"></div>
+      </div>
+      <button class="icon-btn" id="stockClose" aria-label="Cerrar"><span class="ic" data-icon="x"></span></button>
+    </div>
+    <div class="modal-body stock-body">
+      <div class="stock-current" id="stockCurrent"></div>
+      <form id="stockForm">
+        <div class="field">
+          <label for="stockType">Tipo de movimiento</label>
+          <select class="select" id="stockType" name="tipo">
+            <option>Entrada</option>
+            <option>Salida</option>
+            <option>Ajuste</option>
+          </select>
+          <div class="field-hint">La entrada suma, la salida resta y el ajuste fija el nuevo stock.</div>
+        </div>
+        <div class="field">
+          <label for="stockQty" id="stockQtyLabel">Cantidad</label>
+          <input class="input" type="number" id="stockQty" name="cantidad" min="0" step="1" placeholder="0" required>
+        </div>
+        <div class="field full">
+          <label for="stockReason">Motivo</label>
+          <input class="input" type="text" id="stockReason" name="motivo" maxlength="120" placeholder="Ej.: Reposición de proveedor, cambio en equipo, merma…">
+        </div>
+        <div class="stock-preview ok" id="stockPreview"></div>
+      </form>
+    </div>
+    <div class="modal-foot">
+      <div class="doc-foot-note">El movimiento queda registrado en el kardex.</div>
+      <div class="modal-foot-actions">
+        <button class="btn" id="stockCancel" type="button">Cancelar</button>
+        <button class="btn primary" type="submit" form="stockForm" id="stockSave">Guardar movimiento</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/vendor/xlsx.full.min.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/repuestos/data.js"></script>
+<script src="assets/repuestos/seed.js"></script>
+<script src="assets/repuestos/app.js"></script>
+<script src="assets/repuestos/form.js"></script>
+<script src="assets/repuestos/stock.js"></script>
+<script src="assets/repuestos/export.js"></script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CMMS-BioAI · Usuarios</title>
+  <script>try { var t = localStorage.getItem("cmms_biomedico_theme_v1") || "claro"; document.documentElement.setAttribute("data-theme", t); if (localStorage.getItem("cmms_biomedico_sidebar_v1") === "collapsed") document.documentElement.classList.add("sidebar-collapsed"); } catch (e) {}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/shell.css">
+</head>
+<body data-page="usuarios">
+<div class="app">
+  <main class="main">
+    <header class="page-head">
+      <div>
+        <div class="eyebrow">Seguridad y accesos</div>
+        <div class="page-title"><span class="page-title-icon"><span class="ic material-symbols-rounded" aria-hidden="true">group</span></span><h1>Usuarios</h1></div>
+        <p class="page-sub">Cuentas, perfiles y permisos del personal: administrador, ingeniero biomédico, técnico y enfermería.</p>
+      </div>
+      <div class="head-actions">
+        <button class="help-btn" type="button" data-help="usuarios" title="Ayuda sobre Usuarios" aria-label="Ayuda sobre Usuarios"><span class="material-symbols-rounded" aria-hidden="true">help</span></button>
+      </div>
+    </header>
+
+    <div class="tabs" data-tabs role="tablist" aria-label="Secciones de Usuarios">
+      <button class="tab active" type="button" data-tab="listado" role="tab" aria-selected="true"><span class="ic material-symbols-rounded" aria-hidden="true">group</span>Listado de Usuarios</button>
+      <button class="tab" type="button" data-tab="roles" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">admin_panel_settings</span>Roles y Permisos</button>
+      <button class="tab" type="button" data-tab="diccionario" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">menu_book</span>Diccionario de Datos</button>
+    </div>
+
+    <section class="tab-panel" data-panel="listado">
+      <div class="card construction">
+        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
+        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Listado de Usuarios</span>
+        <h2>Listado de Usuarios</h2>
+        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
+        <p style="margin-top:10px">El módulo <b>Usuarios</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
+      </div>
+    </section>
+
+    <section class="tab-panel" data-panel="roles" hidden>
+      <div class="card construction">
+        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
+        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Roles y Permisos</span>
+        <h2>Roles y Permisos</h2>
+        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
+        <p style="margin-top:10px">El módulo <b>Usuarios</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
+      </div>
+    </section>
+
+    <section class="tab-panel" data-panel="diccionario" hidden>
+      <div class="card construction">
+        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
+        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Diccionario de Datos</span>
+        <h2>Diccionario de Datos</h2>
+        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
+        <p style="margin-top:10px">El módulo <b>Usuarios</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/shell.js"></script>
+</body>
+</html>

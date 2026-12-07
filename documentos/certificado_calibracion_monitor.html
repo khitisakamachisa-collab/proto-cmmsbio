@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Certificado de calibración · Monitor de signos vitales</title>
+<style>
+  :root { --accent:#0e6b60; --border:#e4e8ee; --muted:#68737f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#f4f6f8; color:#16202a; font:14px/1.6 Inter, "Segoe UI", sans-serif; }
+  main { max-width:820px; margin:32px auto; padding:32px 40px; background:#fff; border:1px solid var(--border); border-radius:12px; }
+  .eyebrow { font-size:10px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h1 { font-size:26px; line-height:1.2; margin:8px 0 4px; }
+  h2 { font-size:15px; margin:26px 0 8px; padding-bottom:6px; border-bottom:1px solid var(--border); }
+  .meta { color:var(--muted); font-size:12px; }
+  table { width:100%; border-collapse:collapse; margin:14px 0; font-size:12.5px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--border); }
+  th { font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+  .sign { display:flex; gap:40px; margin-top:44px; }
+  .sign div { flex:1; border-top:1px solid #98a2b3; padding-top:6px; font-size:11px; color:var(--muted); }
+  .stamp { margin-top:18px; padding:10px 14px; border:2px solid var(--accent); border-radius:8px; color:var(--accent); font-weight:700; font-size:12px; display:inline-block; letter-spacing:.08em; }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Documento de ejemplo · Certificado de calibración</div>
+  <h1>Certificado de calibración y verificación</h1>
+  <p class="meta">Monitor Mindray uMEC12 · BIO-UCI-0002 · Serie MR-2291</p>
+
+  <h2>Datos de la intervención</h2>
+  <table>
+    <tr><th>Fecha</th><th>2026-11-28</th></tr>
+    <tr><td>Tipo</td><td>Calibración anual</td></tr>
+    <tr><td>Responsable</td><td>Ing. María Fernández</td></tr>
+    <tr><td>Procedimiento</td><td>PR-CAL-MON-001</td></tr>
+    <tr><td>Resultado</td><td>Aprobado con observación de batería</td></tr>
+    <tr><td>Próxima calibración</td><td>2027-11-28</td></tr>
+  </table>
+
+  <h2>Puntos de verificación</h2>
+  <table>
+    <tr><th>Parámetro</th><th>Referencia</th><th>Medición</th><th>Resultado</th></tr>
+    <tr><td>SpO₂</td><td>98 %</td><td>98 %</td><td>Conforme</td></tr>
+    <tr><td>Presión NIBP</td><td>120/80 mmHg</td><td>119/81 mmHg</td><td>Conforme</td></tr>
+    <tr><td>Frecuencia cardíaca</td><td>72 lpm</td><td>72 lpm</td><td>Conforme</td></tr>
+    <tr><td>Temperatura</td><td>36,5 °C</td><td>36,6 °C</td><td>Conforme</td></tr>
+    <tr><td>Autonomía de batería</td><td>≥ 60 min</td><td>28 min</td><td>No conforme</td></tr>
+  </table>
+
+  <p>El equipo queda operativo con restricción por autonomía de batería. Se recomienda programar el reemplazo del componente y repetir la prueba de autonomía.</p>
+
+  <div class="stamp">CALIBRACIÓN VÁLIDA · 2026</div>
+
+  <div class="sign">
+    <div>Técnico responsable<br>Ing. María Fernández</div>
+    <div>Revisado por<br>Jefatura de Bioingeniería</div>
+  </div>
+</main>
+</body>
+</html>

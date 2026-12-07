@@ -1,0 +1,12 @@
+{
+  "entity": "repuesto",
+  "code": "R0001",
+  "folder": "R0001_Sensor_SpO2",
+  "relative_path": "uploads/REPUESTOS/R0001_Sensor_SpO2",
+  "created_at": "2026-12-06T00:00:00",
+  "documents": [
+    "DOC/ficha_tecnica.pdf"
+  ],
+  "calibration": [],
+  "notes": "Metadatos de ejemplo. Las rutas son relativas a la raíz del proyecto y no se reutilizan prefijos."
+}

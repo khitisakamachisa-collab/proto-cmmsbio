@@ -1,0 +1,12 @@
+{
+  "entity": "herramienta",
+  "code": "H0001",
+  "folder": "H0001_Multimetro_Fluke_87V",
+  "relative_path": "uploads/HERRAMIENTAS/H0001_Multimetro_Fluke_87V",
+  "created_at": "2026-12-06T00:00:00",
+  "documents": [],
+  "calibration": [
+    "CALIBRACION/certificado_2026.pdf"
+  ],
+  "notes": "Metadatos de ejemplo. Las rutas son relativas a la raíz del proyecto y no se reutilizan prefijos."
+}
