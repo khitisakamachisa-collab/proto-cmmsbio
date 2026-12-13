@@ -25,6 +25,7 @@ const REP_ICONS = {
   eye: repMsym("visibility"),
   pencil: repMsym("edit"),
   trash: repMsym("delete"),
+  attach: repMsym("attach_file"),
   check: repMsym("check_circle"),
   alert: repMsym("warning"),
   money: repMsym("payments"),
@@ -55,6 +56,8 @@ let repDictGroup = "todos";
 let repDictQuery = "";
 let repMovFilters = { q: "", tipo: "" };
 let repStockRecordId = null;
+let repPager = null;
+let repMovPager = null;
 
 /* ---------- Utilidades ---------- */
 function esc(value) {
@@ -328,22 +331,24 @@ function repRenderStats() {
 
 function repRenderTable() {
   const list = repGetFiltered();
+  const visible = repPager.slice(list);
   const count = document.getElementById("repResultCount");
   if (count) count.textContent = list.length + " de " + repuestos.length + " repuestos";
 
-  if (!list.length) {
+  if (!visible.length) {
     document.getElementById("repuestosBody").innerHTML =
       '<tr><td colspan="8"><div class="empty"><span class="ic">' + REP_ICONS.filter + '</span><h3>No hay repuestos que coincidan</h3><p>Ajusta la búsqueda o los filtros, o crea un repuesto nuevo.</p></div></td></tr>';
     return;
   }
 
-  document.getElementById("repuestosBody").innerHTML = list.map(function (r) {
+  document.getElementById("repuestosBody").innerHTML = visible.map(function (r) {
     const st = repStockState(r);
     const equipos = repEquipList(r);
     const eqSub = equipos.length
       ? equipos.map(function (c) { return repEquipLabel(c) ? c + " · " + repEquipLabel(c) : c; }).join(" · ")
       : "Sin equipos asignados";
     const exp = repExpiryState(r);
+    const docCount = typeof repDocumentsFor === "function" ? repDocumentsFor(r).length : 0;
     const expCell = exp
       ? '<div class="cell-main">' + esc(fmtDate(r.fecha_vencimiento)) + '</div><div class="cell-muted">' + repExpiryBadge(r) + "</div>"
       : '<span class="no">—</span>';
@@ -363,9 +368,10 @@ function repRenderTable() {
         (r.tiempo_entrega_dias !== "" && r.tiempo_entrega_dias != null ? "Entrega " + esc(r.tiempo_entrega_dias) + " días" : "Plazo no definido") + '</div></td>' +
       '<td>' + expCell + '</td>' +
       '<td class="td-actions"><div class="row-actions">' +
-        '<button class="icon-btn" data-action="stock" data-id="' + esc(r.id_repuesto) + '" title="Ajustar stock" aria-label="Ajustar stock">' + REP_ICONS.adjust + '</button>' +
         '<button class="icon-btn" data-action="view" data-id="' + esc(r.id_repuesto) + '" title="Ver detalle" aria-label="Ver detalle">' + REP_ICONS.eye + '</button>' +
         '<button class="icon-btn" data-action="edit" data-id="' + esc(r.id_repuesto) + '" title="Editar" aria-label="Editar">' + REP_ICONS.pencil + '</button>' +
+        '<button class="icon-btn doc-action" data-action="docs" data-id="' + esc(r.id_repuesto) + '" title="Documentos (' + docCount + ')" aria-label="Documentos: ' + docCount + '">' + REP_ICONS.attach + (docCount ? '<span class="doc-badge">' + docCount + "</span>" : "") + "</button>" +
+        '<button class="icon-btn" data-action="stock" data-id="' + esc(r.id_repuesto) + '" title="Ajustar stock" aria-label="Ajustar stock">' + REP_ICONS.adjust + '</button>' +
         '<button class="icon-btn danger" data-action="delete" data-id="' + esc(r.id_repuesto) + '" title="Eliminar" aria-label="Eliminar">' + REP_ICONS.trash + '</button>' +
       '</div></td>' +
     '</tr>';
@@ -460,15 +466,16 @@ function repGetMovs() {
 function repRenderMovs() {
   repRenderMovStats();
   const list = repGetMovs();
+  const visible = repMovPager.slice(list);
   const count = document.getElementById("repMovCount");
   if (count) count.textContent = list.length + " de " + movimientos.length + " movimientos";
   const body = document.getElementById("repMovBody");
   if (!body) return;
-  if (!list.length) {
+  if (!visible.length) {
     body.innerHTML = '<tr><td colspan="6"><div class="empty"><span class="ic">' + REP_ICONS.swap + '</span><h3>Sin movimientos</h3><p>Registra una entrada o salida desde el catálogo para ver el kardex.</p></div></td></tr>';
     return;
   }
-  body.innerHTML = list.map(function (m) {
+  body.innerHTML = visible.map(function (m) {
     const cls = m.tipo === "Entrada" ? "b-ok" : (m.tipo === "Salida" ? "b-blue" : "b-gray");
     const sign = m.tipo === "Entrada" ? "+" : (m.tipo === "Salida" ? "−" : "=");
     const qty = '<span class="mov-qty ' + (m.tipo === "Entrada" ? "in" : (m.tipo === "Salida" ? "out" : "")) + '">' + sign + esc(m.cantidad) + "</span>";
@@ -576,26 +583,31 @@ function repBindEvents() {
   const search = document.getElementById("repSearchInput");
   if (search) search.addEventListener("input", function (e) {
     repFilters.q = e.target.value;
+    repPager.reset();
     repRenderTable();
   });
   const cat = document.getElementById("repFilterCategoria");
   if (cat) cat.addEventListener("change", function (e) {
     repFilters.categoria = e.target.value;
+    repPager.reset();
     repRenderTable();
   });
   const stock = document.getElementById("repFilterStock");
   if (stock) stock.addEventListener("change", function (e) {
     repFilters.stock = e.target.value;
+    repPager.reset();
     repRenderTable();
   });
   const prov = document.getElementById("repFilterProveedor");
   if (prov) prov.addEventListener("change", function (e) {
     repFilters.proveedor = e.target.value;
+    repPager.reset();
     repRenderTable();
   });
   const clear = document.getElementById("repClearFilters");
   if (clear) clear.addEventListener("click", function () {
     repFilters = { q: "", categoria: "", stock: "", proveedor: "" };
+    repPager.reset();
     document.getElementById("repSearchInput").value = "";
     document.getElementById("repFilterCategoria").value = "";
     document.getElementById("repFilterStock").value = "";
@@ -628,6 +640,7 @@ function repBindEvents() {
       const id = btn.dataset.id;
       if (btn.dataset.action === "view") repOpenDetail(id);
       else if (btn.dataset.action === "edit") repOpenForm(id);
+      else if (btn.dataset.action === "docs") repOpenDocuments(id);
       else if (btn.dataset.action === "delete") repRequestDelete(id);
       else if (btn.dataset.action === "stock") repOpenStock(id);
       return;
@@ -639,16 +652,19 @@ function repBindEvents() {
   const movSearch = document.getElementById("repMovSearch");
   if (movSearch) movSearch.addEventListener("input", function (e) {
     repMovFilters.q = e.target.value;
+    repMovPager.reset();
     repRenderMovs();
   });
   const movType = document.getElementById("repMovType");
   if (movType) movType.addEventListener("change", function (e) {
     repMovFilters.tipo = e.target.value;
+    repMovPager.reset();
     repRenderMovs();
   });
   const movClear = document.getElementById("repMovClear");
   if (movClear) movClear.addEventListener("click", function () {
     repMovFilters = { q: "", tipo: "" };
+    repMovPager.reset();
     document.getElementById("repMovSearch").value = "";
     document.getElementById("repMovType").value = "";
     repRenderMovs();
@@ -722,6 +738,9 @@ function repBindEvents() {
 function repInit() {
   repInjectIcons();
   repLoad();
+  repPager = window.CMMS_Pagination.create("repuestosPagination", repRenderTable);
+  repMovPager = window.CMMS_Pagination.create("repMovPagination", repRenderMovs);
+  if (typeof repInitDocuments === "function") repInitDocuments();
   repFillSelect(document.getElementById("repFilterCategoria"), REP_ENUMS.categoria, "Todas las categorías");
   repFillStockSelect(document.getElementById("repFilterStock"));
   repFillSupplierSelect(document.getElementById("repFilterProveedor"));

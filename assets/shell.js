@@ -68,9 +68,9 @@
     proveedores: {
       title: "Proveedores",
       icon: "apartment",
-      desc: "Base de datos de fabricantes, importadores y servicios técnicos autorizados.",
-      purpose: "Agilizar la solicitud de cotizaciones, garantías y soporte técnico.",
-      limit: "No genera órdenes de compra formales ni se conecta con facturación electrónica."
+      desc: "Base de datos centralizada de fabricantes, importadores, servicios técnicos autorizados y laboratorios de calibración acreditados.",
+      purpose: "Centralizar información para agilizar cotizaciones, garantías, mantenimientos externalizados y calibraciones, cumpliendo la trazabilidad de RM 0129/2026.",
+      limit: "No genera órdenes de compra formales ni se conecta con facturación electrónica. La evaluación de desempeño debe actualizarse periódicamente."
     },
     contratos: {
       title: "Contratos",
@@ -117,8 +117,8 @@
     usuarios: {
       title: "Usuarios",
       icon: "group",
-      desc: "Gestión de cuentas, perfiles y permisos (Administrador, Ingeniero Biomédico, Técnico, Enfermería).",
-      purpose: "Seguridad de la información y trazabilidad de quién hizo cada cambio.",
+      desc: "Administración de cuentas, perfiles y permisos del sistema.",
+      purpose: "Seguridad de la información y trazabilidad de quién hizo cada cambio. Los usuarios con rol Ingeniero Clínico son candidatos para responsable UGEM.",
       limit: "Sistema de autenticación local. No se sincroniza con Active Directory en esta versión."
     },
     configuracion: {

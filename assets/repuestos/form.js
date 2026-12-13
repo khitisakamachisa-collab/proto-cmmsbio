@@ -10,6 +10,103 @@ let repFormGroups = null;
 let repFormProgress = null;
 let repFormScrollTick = false;
 let repGroupLockUntil = 0;
+const REP_MEDIA_FIELDS = new Set(["foto_url", "etiqueta_placa_url"]);
+const REP_MEDIA_LS_KEY = "cmms_biomedico_repuestos_medios_v1";
+
+function repLoadMediaMap() {
+  try {
+    const saved = localStorage.getItem(REP_MEDIA_LS_KEY);
+    if (saved !== null) {
+      const parsed = JSON.parse(saved);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) return parsed;
+    }
+  } catch (e) {
+    repToast("No se pudieron cargar las imágenes guardadas.");
+  }
+  return {};
+}
+
+function repSaveMediaMap(map) {
+  try {
+    localStorage.setItem(REP_MEDIA_LS_KEY, JSON.stringify(map));
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function repResolveMediaSrc(path) {
+  if (!path) return "";
+  const map = repLoadMediaMap();
+  return map[path] || path;
+}
+
+function repMediaPath(record, field, file) {
+  const ext = (String(file.name || "").match(/\.([a-z0-9]+)$/i) || [null, "jpg"])[1].toLowerCase();
+  const meta = CMMSRutas.ensureEntityMeta("repuesto", record);
+  if (field === "foto_url") return meta.relative_path + "/" + meta.folder + "." + ext;
+  const docs = typeof repDocumentsFor === "function" ? repDocumentsFor(record) : [];
+  const used = docs.map(function (doc) {
+    const parts = String(doc.ruta_relativa || "").split("/");
+    return parts.length >= 2 ? parts.slice(-2).join("/") : parts.join("/");
+  });
+  return CMMSRutas.buildDocPath("repuesto", record, "Etiqueta de placa", "placa." + ext, used).relativePath;
+}
+
+function repHandleMediaUpload(input) {
+  const field = input.dataset.repMediaFile;
+  const file = input.files && input.files[0];
+  if (!field || !file) return;
+  if (!/^image\//i.test(file.type) && !/\.(png|jpe?g|webp|svg|gif)$/i.test(file.name)) {
+    repToast("Selecciona una imagen válida (.png, .jpg, .webp, .svg).");
+    input.value = "";
+    return;
+  }
+  if (file.size > 1.2 * 1024 * 1024) {
+    repToast("La imagen supera 1,2 MB. Usa una imagen más pequeña.");
+    input.value = "";
+    return;
+  }
+  const formData = new FormData(repFormEl);
+  const record = {
+    id_repuesto: formData.get("id_repuesto"),
+    codigo_interno: formData.get("codigo_interno"),
+    nombre: formData.get("nombre"),
+    creado_en: formData.get("creado_en")
+  };
+  if (!record.codigo_interno || !record.nombre) {
+    repToast("Completa el código interno y el nombre antes de subir imágenes.");
+    input.value = "";
+    return;
+  }
+  const path = repMediaPath(record, field, file);
+  const reader = new FileReader();
+  reader.onload = function (event) {
+    const map = repLoadMediaMap();
+    const previousPath = repFormEl.elements[field].value;
+    map[path] = event.target.result;
+    if (previousPath && previousPath !== path && !repuestos.some(function (item) {
+      return item.id_repuesto !== record.id_repuesto &&
+        (item.foto_url === previousPath || item.etiqueta_placa_url === previousPath);
+    })) delete map[previousPath];
+    if (!repSaveMediaMap(map)) {
+      repToast("No hay espacio en el navegador. Elimina imágenes o documentos antiguos.");
+      input.value = "";
+      return;
+    }
+    repFormEl.elements[field].value = path;
+    const box = repFormScroll.querySelector('[data-rep-media-box="' + field + '"]');
+    const image = box && box.querySelector(".media-field-preview img");
+    if (image) image.src = event.target.result;
+    input.value = "";
+    repToast("Imagen cargada: " + path);
+  };
+  reader.onerror = function () {
+    repToast("No se pudo leer la imagen seleccionada.");
+    input.value = "";
+  };
+  reader.readAsDataURL(file);
+}
 
 function repInitForm() {
   repFormEl = document.getElementById("repuestoForm");
@@ -26,7 +123,19 @@ function repInitForm() {
   if (repFormEl) repFormEl.addEventListener("submit", repOnSubmit);
   if (repFormEl) {
     repFormEl.addEventListener("input", repUpdateProgress);
-    repFormEl.addEventListener("change", repUpdateProgress);
+    repFormEl.addEventListener("change", function (event) {
+      if (event.target.matches("[data-rep-media-file]")) {
+        repHandleMediaUpload(event.target);
+        return;
+      }
+      repUpdateProgress();
+    });
+    repFormEl.addEventListener("click", function (event) {
+      const trigger = event.target.closest("[data-rep-media-trigger]");
+      if (!trigger) return;
+      const input = repFormEl.querySelector('[data-rep-media-file="' + trigger.dataset.repMediaTrigger + '"]');
+      if (input) input.click();
+    });
   }
   if (repFormGroups) repFormGroups.addEventListener("click", function (e) {
     const b = e.target.closest("[data-goto]");
@@ -106,11 +215,20 @@ function repRenderField(f, value) {
   const id = "rf_" + f.campo;
   const required = f.obligatorio === "si" && !REP_READONLY.has(f.campo);
   const optTag = f.obligatorio === "recomendado" ? '<span class="opt-tag">recomendado</span>' : "";
-  const full = kind === "textarea" ? " full" : "";
+  const isMedia = REP_MEDIA_FIELDS.has(f.campo);
+  const full = kind === "textarea" || isMedia ? " full" : "";
   const val = value == null ? "" : value;
   let control = "";
 
-  if (kind === "readonly") {
+  if (isMedia) {
+    const preview = val ? repResolveMediaSrc(String(val)) : "assets/img/faltante.svg";
+    control = '<div class="media-field-box" data-rep-media-box="' + f.campo + '">' +
+      '<div class="media-field-preview"><img src="' + esc(preview) + '" alt="' + esc(label) + '"></div>' +
+      '<div class="media-field-controls"><input class="input readonly mono" id="' + id + '" name="' + f.campo + '" value="' + esc(val) + '" readonly placeholder="Sin imagen cargada">' +
+      '<div class="media-field-actions"><input type="file" accept="image/*" data-rep-media-file="' + f.campo + '" hidden>' +
+      '<button type="button" class="btn media-upload-btn" data-rep-media-trigger="' + f.campo + '"><span class="ic material-symbols-rounded" aria-hidden="true">upload</span>Subir imagen</button>' +
+      '<span class="media-field-limit">Ruta en solo lectura · máx. 1,2 MB</span></div></div></div>';
+  } else if (kind === "readonly") {
     control = '<input class="input readonly" id="' + id + '" name="' + f.campo + '" value="' + esc(val) + '" readonly>';
   } else if (f.campo === "proveedor_id" || f.campo === "proveedor_alternativo_id") {
     control = '<select class="select" id="' + id + '" name="' + f.campo + '">' + repSupplierOptions(String(val)) + "</select>";
@@ -138,7 +256,8 @@ function repRenderField(f, value) {
   }
 
   let hint = "";
-  if (kind === "readonly") hint = "Generado automáticamente por el sistema.";
+  if (kind === "readonly" && !isMedia) hint = "Generado automáticamente por el sistema.";
+  else if (f.campo === "codigo_qr") hint = "Código QR o de barras existente. No hay un generador de códigos instalado en el prototipo.";
   else if (f.campo === "equipos_compatibles") hint = "Separa los códigos con comas. Se muestran como etiquetas en el detalle.";
   else if (f.campo === "proveedor_id") hint = "Directorio simulado de proveedores del prototipo.";
   else if (f.campo === "proveedor_alternativo_id") hint = "Respaldo para demoras de importación.";
@@ -359,6 +478,23 @@ function repDetailStockCard(record) {
   "</div>";
 }
 
+function repVisualImageCard(label, field, icon) {
+  const record = repuestos.find(function (item) { return item.id_repuesto === repDetailId; });
+  const path = record && record[field] || "";
+  const src = path ? repResolveMediaSrc(path) : "";
+  const image = '<img src="' + esc(src || "assets/img/faltante.svg") + '" alt="' + esc(path ? label : "Sin imagen (" + label + ")") + '" loading="lazy" onerror="this.onerror=null;this.src=\'assets/img/faltante.svg\';">';
+  const content = '<span class="media-thumb">' + image + '</span><span class="media-meta"><b>' + esc(label) + '</b><span>' +
+    (path ? "Abrir imagen" : "Sin imagen cargada") + '</span>' + (path ? '<span>Ruta: ' + esc(path) + "</span>" : "") + "</span>";
+  return path
+    ? '<a class="media-card" href="' + esc(src) + '" target="_blank" rel="noopener" title="Abrir ' + esc(label) + '">' + content + "</a>"
+    : '<div class="media-card media-empty"><span class="media-thumb"><span class="ic material-symbols-rounded" aria-hidden="true">' + icon + '</span></span><span class="media-meta"><b>' + esc(label) + '</b><span>Sin imagen cargada</span></span></div>';
+}
+
+function repVisualCodeCard(value) {
+  return '<div class="media-card media-empty"><span class="media-thumb"><span class="ic material-symbols-rounded" aria-hidden="true">qr_code_2</span></span>' +
+    '<span class="media-meta"><b>Código QR o de barras</b><span>' + esc(value || "Sin código registrado") + "</span></span></div>";
+}
+
 function repOpenDetail(id) {
   const record = repuestos.find(function (r) { return r.id_repuesto === id; });
   if (!record) return;
@@ -382,8 +518,15 @@ function repOpenDetail(id) {
 
   const skip = { stock_actual: 1, stock_minimo: 1, stock_maximo: 1 };
   const body = REP_GROUPS.map(function (g) {
+    if (g.id === "IdentificacionVisual") {
+      return '<div class="detail-group"><h4>Identificación Visual</h4><div class="detail-media">' +
+        repVisualCodeCard(record.codigo_qr) +
+        repVisualImageCard("Fotografía", "foto_url", "photo_camera") +
+        repVisualImageCard("Etiqueta de placa", "etiqueta_placa_url", "badge") +
+      "</div></div>";
+    }
     const rows = REP_FIELDS.filter(function (f) {
-      return f.grupo === g.id && !skip[f.campo];
+      return f.grupo === g.id && !skip[f.campo] && !REP_MEDIA_FIELDS.has(f.campo);
     }).map(function (f) {
       const value = record[f.campo];
       if (value === "" || value == null) return "";
@@ -429,6 +572,7 @@ function repRequestDelete(id) {
       esc(record.codigo_interno || "sin código") + ") del catálogo. Los movimientos históricos se conservan. Esta acción no se puede deshacer.",
     confirmLabel: "Eliminar repuesto",
     onConfirm: function () {
+      if (typeof repDeleteAttachments === "function" && !repDeleteAttachments(record)) return;
       repuestos = repuestos.filter(function (r) { return r.id_repuesto !== id; });
       repSave();
       repRenderAll();

@@ -9,6 +9,9 @@ function repMk(overrides) {
   return Object.assign({
     id_repuesto: "",
     codigo_interno: "",
+    codigo_qr: "",
+    foto_url: "",
+    etiqueta_placa_url: "",
     codigo_fabricante: "",
     nombre: "",
     descripcion: "",

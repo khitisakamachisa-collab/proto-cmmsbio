@@ -200,12 +200,6 @@ function docFileKind(doc) {
   return { icon: "draft", cls: "other" };
 }
 
-function docTypeOptions(selected) {
-  return DOC_TYPES.map(function (t) {
-    return '<option value="' + esc(t) + '"' + (t === selected ? " selected" : "") + ">" + esc(t) + "</option>";
-  }).join("");
-}
-
 function docDisplayName(doc) {
   return (doc && (doc.nombre_personalizado || doc.nombre)) || "Documento";
 }
@@ -241,111 +235,23 @@ function revealDocPath(doc, triggerBtn) {
   }
 }
 
-function docCard(doc) {
-  const kind = docFileKind(doc);
-  const title = docDisplayName(doc);
-  const path = docPathFor(doc);
-  return '<div class="doc-item" data-doc-id="' + esc(doc.id) + '">' +
-    '<div class="doc-type-icon ' + kind.cls + '"><span class="ic material-symbols-rounded" aria-hidden="true">' + kind.icon + "</span></div>" +
-    '<div class="doc-info">' +
-      '<div class="doc-name">' + esc(title) + "</div>" +
-      '<div class="doc-meta">' + esc(doc.tipo) + " · " + docSizeLabel(doc.size) + " · " + esc(fmtDate(doc.added_at)) + "</div>" +
-      '<div class="doc-file">' + esc(doc.archivo) + "</div>" +
-      '<div class="doc-path-box" data-doc-path-box hidden><code>' + esc(path) + "</code></div>" +
-    "</div>" +
-    '<div class="doc-actions">' +
-      '<button class="icon-btn" type="button" data-doc-path="' + esc(doc.id) + '" title="Ver o copiar ruta (' + esc(path) + ')" aria-label="Ver o copiar ruta del archivo">' + docFolderIcon() + "</button>" +
-      '<button class="icon-btn" type="button" data-doc-open="' + esc(doc.id) + '" title="Abrir en una pestaña nueva" aria-label="Abrir documento">' + ICONS.eye + "</button>" +
-      '<button class="icon-btn" type="button" data-doc-download="' + esc(doc.id) + '" title="Descargar" aria-label="Descargar documento">' + ICONS.download + "</button>" +
-      '<button class="icon-btn danger" type="button" data-doc-delete="' + esc(doc.id) + '" title="Eliminar documento" aria-label="Eliminar documento">' + ICONS.trash + "</button>" +
-    "</div>" +
-  "</div>";
-}
-
-function syncDocCustomNameField() {
-  const typeEl = document.getElementById("docType");
-  const wrap = document.getElementById("docCustomWrap");
-  const input = document.getElementById("docCustomName");
-  if (!typeEl || !wrap || !input) return;
-  const isOther = typeEl.value === "Otro";
-  wrap.hidden = !isOther;
-  input.required = isOther;
-  if (!isOther) input.value = "";
-}
-
-function renderDocDialog(record) {
+function saveDocFiles(files, formData, record) {
   docRecordId = record.id_equipo;
-  const docs = docsFor(record);
-  document.getElementById("docTitle").textContent = record.nombre_equipo || "Equipo sin nombre";
-  document.getElementById("docSub").textContent =
-    (record.codigo_interno || "Sin código") + " · " + docs.length + (docs.length === 1 ? " documento" : " documentos");
-
-  document.getElementById("docBody").innerHTML =
-    '<form class="doc-upload" id="docForm">' +
-      '<div class="doc-upload-head">' +
-        '<span class="doc-upload-icon">' + ICONS.attach + "</span>" +
-        '<div><b>Adjuntar documento</b><p>Manuales, certificados, fichas técnicas o fotografías. Hasta 1,2 MB por archivo.</p></div>' +
-      "</div>" +
-      '<div class="doc-upload-fields">' +
-        '<div class="field"><label for="docType">Tipo de documento</label><select class="select" id="docType">' + docTypeOptions("Manual de usuario") + "</select></div>" +
-        '<div class="field"><label for="docFile">Archivo</label><input class="input doc-file-input" type="file" id="docFile" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.html,.png,.jpg,.jpeg,.webp,.svg"></div>' +
-        '<button class="btn primary" type="submit">' + ICONS.upload + "Adjuntar</button>" +
-      "</div>" +
-      '<div class="field doc-custom-wrap" id="docCustomWrap" hidden>' +
-        '<label for="docCustomName">Nombre del documento <span class="req">*</span></label>' +
-        '<input class="input" type="text" id="docCustomName" maxlength="120" placeholder="Ej.: Acta de recepción, Protocolo de limpieza…">' +
-      "</div>" +
-      '<div class="doc-file-name" id="docFileName">Ningún archivo seleccionado</div>' +
-    "</form>" +
-    '<div class="doc-list-head"><span>Archivos del equipo</span><span>' + docs.length + " en total</span></div>" +
-    (docs.length
-      ? '<div class="doc-list">' + docs.map(docCard).join("") + "</div>"
-      : '<div class="doc-empty"><span class="ic material-symbols-rounded">folder_off</span><p>Este equipo todavía no tiene documentos adjuntos.</p><span>Usa el formulario de arriba para cargar el primero.</span></div>');
-
-  document.getElementById("docForm").addEventListener("submit", onDocSubmit);
-  document.getElementById("docType").addEventListener("change", function () {
-    syncDocCustomNameField();
-    if (this.value === "Otro") {
-      const customInput = document.getElementById("docCustomName");
-      if (customInput) customInput.focus();
-    }
-  });
-  document.getElementById("docFile").addEventListener("change", function (e) {
-    const f = e.target.files && e.target.files[0];
-    const label = document.getElementById("docFileName");
-    if (label) label.textContent = f ? f.name + " · " + docSizeLabel(f.size) : "Ningún archivo seleccionado";
-  });
-  syncDocCustomNameField();
-}
-
-function currentDocRecord() {
-  return equipos.find(function (e) { return e.id_equipo === docRecordId; }) || null;
-}
-
-function onDocSubmit(e) {
-  e.preventDefault();
-  const record = currentDocRecord();
-  if (!record) return;
-  const input = document.getElementById("docFile");
-  const file = input && input.files && input.files[0];
-  const typeEl = document.getElementById("docType");
-  const tipo = typeEl ? typeEl.value : "Otro";
-  const customEl = document.getElementById("docCustomName");
-  const customName = tipo === "Otro" && customEl ? customEl.value.trim() : "";
-
+  const tipo = formData.type;
+  const customName = tipo === "Otro" ? formData.customName : "";
   if (tipo === "Otro" && !customName) {
     toast("Escribe un nombre personalizado para el documento");
-    if (customEl) customEl.focus();
+    const customInput = document.getElementById("managerCustomName");
+    if (customInput) customInput.focus();
     return;
   }
-  if (!file) { toast("Selecciona un archivo para adjuntar"); return; }
-  if (file.size > DOC_MAX_BYTES) {
-    toast("El archivo supera 1,2 MB. Usa un archivo más pequeño.");
-    return;
-  }
-
-  const reader = new FileReader();
-  reader.onload = function (ev) {
+  files.forEach(function (file) {
+    if (file.size > DOC_MAX_BYTES) {
+      toast("El archivo " + file.name + " supera 1,2 MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = function (ev) {
     const key = docKeyFor(record);
     if (!documentos[key]) documentos[key] = [];
     const used = usedRelativePathsFor(documentos[key]);
@@ -383,12 +289,13 @@ function onDocSubmit(e) {
         (doc.ruta_relativa ? " · " + doc.ruta_relativa : "") + ".", "description");
     }
     toast("Documento adjuntado al equipo");
-    renderDocDialog(record);
+    if (window.GestorDocumentos) window.GestorDocumentos.refresh();
     renderTable();
     if (typeof detailId !== "undefined" && detailId === record.id_equipo) openDetail(record.id_equipo);
-  };
-  reader.onerror = function () { toast("No se pudo leer el archivo"); };
-  reader.readAsDataURL(file);
+    };
+    reader.onerror = function () { toast("No se pudo leer el archivo"); };
+    reader.readAsDataURL(file);
+  });
 }
 
 function openDoc(doc) {
@@ -440,9 +347,7 @@ function deleteDocById(docId) {
       }
       toast("Documento eliminado");
       renderTable();
-      if (record && docRecordId === record.id_equipo && document.getElementById("docOverlay").classList.contains("open")) {
-        renderDocDialog(record);
-      }
+      if (window.GestorDocumentos) window.GestorDocumentos.refresh();
       if (typeof detailId !== "undefined" && record && detailId === record.id_equipo) openDetail(record.id_equipo);
     }
   });
@@ -451,8 +356,32 @@ function deleteDocById(docId) {
 function openDocuments(id) {
   const record = equipos.find(function (e) { return e.id_equipo === id; });
   if (!record) return;
-  renderDocDialog(record);
-  openOverlay("docOverlay");
+  docRecordId = record.id_equipo;
+  window.GestorDocumentos.open({
+    eyebrow: "Documentos del equipo",
+    title: record.nombre_equipo || "Equipo sin nombre",
+    subtitle: function (count) { return (record.codigo_interno || "Sin código") + " · " + count + " documento(s)"; },
+    documents: function () { return docsFor(record); },
+    id: "id",
+    name: function (doc) { return docDisplayName(doc) + " · " + (doc.archivo || ""); },
+    type: "tipo",
+    mime: "mime",
+    size: "size",
+    date: function (doc) { return fmtDate(doc.added_at); },
+    path: "ruta_relativa",
+    accept: ".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.html,.png,.jpg,.jpeg,.webp,.svg",
+    types: DOC_TYPES,
+    customName: true,
+    uploadHelp: "Manuales, certificados, fichas técnicas o fotografías. Hasta 1,2 MB por archivo.",
+    multiple: false,
+    maxBytes: DOC_MAX_BYTES,
+    onError: toast,
+    onUpload: function (files, formData) { saveDocFiles(files, formData, record); },
+    onView: openDoc,
+    onDownload: downloadDoc,
+    onPath: function (doc) { revealDocPath(doc, null); },
+    onDelete: function (doc) { deleteDocById(doc.id); }
+  });
 }
 
 function renderDetailDocs(record) {
@@ -485,13 +414,6 @@ function renderDetailDocs(record) {
 function initDocs() {
   loadDocs();
   syncAllDocsMeta();
-  const overlay = document.getElementById("docOverlay");
-  if (!overlay) return;
-  document.getElementById("docClose").addEventListener("click", function () { closeOverlay("docOverlay"); });
-  document.getElementById("docDone").addEventListener("click", function () { closeOverlay("docOverlay"); });
-  overlay.addEventListener("click", function (e) {
-    if (e.target === overlay) closeOverlay("docOverlay");
-  });
 
   document.addEventListener("click", function (e) {
     const pathBtn = e.target.closest("[data-doc-path]");

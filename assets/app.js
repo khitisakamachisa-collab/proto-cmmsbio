@@ -59,6 +59,7 @@ let confirmAction = null;
 let toastTimer = null;
 let dictGroup = "todos";
 let dictQuery = "";
+let equiposPager = null;
 
 /* ---------- Utilidades ---------- */
 function esc(value) {
@@ -233,16 +234,17 @@ function renderStats() {
 
 function renderTable() {
   const list = getFiltered();
+  const visible = equiposPager.slice(list);
   const count = document.getElementById("resultCount");
   count.textContent = list.length + " de " + equipos.length + " equipos";
 
-  if (!list.length) {
+  if (!visible.length) {
     document.getElementById("equiposBody").innerHTML =
       '<tr><td colspan="8"><div class="empty"><span class="ic">' + ICONS.filter + '</span><h3>No hay equipos que coincidan</h3><p>Ajusta la búsqueda o los filtros, o crea un equipo nuevo.</p></div></td></tr>';
     return;
   }
 
-  document.getElementById("equiposBody").innerHTML = list.map(function (e) {
+  document.getElementById("equiposBody").innerHTML = visible.map(function (e) {
     const inactive = e.estado_registro === "Inactivo";
     const vital = isTrue(e.soporte_vital)
       ? '<span class="yes">' + ICONS.check + 'Sí</span>'
@@ -260,9 +262,9 @@ function renderTable() {
       '<td>' + estadoBadge(e.estado_operativo) + '</td>' +
       '<td>' + vital + '</td>' +
       '<td class="td-actions"><div class="row-actions">' +
-        '<button class="icon-btn doc-action" data-action="docs" data-id="' + esc(e.id_equipo) + '" title="Documentos (' + docCount + ')" aria-label="Documentos: ' + docCount + '">' + ICONS.attach + (docCount ? '<span class="doc-badge">' + docCount + "</span>" : "") + '</button>' +
         '<button class="icon-btn" data-action="view" data-id="' + esc(e.id_equipo) + '" title="Ver detalle" aria-label="Ver detalle">' + ICONS.eye + '</button>' +
         '<button class="icon-btn" data-action="edit" data-id="' + esc(e.id_equipo) + '" title="Editar" aria-label="Editar">' + ICONS.pencil + '</button>' +
+        '<button class="icon-btn doc-action" data-action="docs" data-id="' + esc(e.id_equipo) + '" title="Documentos (' + docCount + ')" aria-label="Documentos: ' + docCount + '">' + ICONS.attach + (docCount ? '<span class="doc-badge">' + docCount + "</span>" : "") + "</button>" +
         '<button class="icon-btn danger" data-action="delete" data-id="' + esc(e.id_equipo) + '" title="Eliminar" aria-label="Eliminar">' + ICONS.trash + '</button>' +
       '</div></td>' +
     '</tr>';
@@ -416,22 +418,27 @@ function injectIcons() {
 function bindEvents() {
   document.getElementById("searchInput").addEventListener("input", function (e) {
     filters.q = e.target.value;
+    equiposPager.reset();
     renderTable();
   });
   document.getElementById("filterEstado").addEventListener("change", function (e) {
     filters.estado = e.target.value;
+    equiposPager.reset();
     renderTable();
   });
   document.getElementById("filterCriticidad").addEventListener("change", function (e) {
     filters.criticidad = e.target.value;
+    equiposPager.reset();
     renderTable();
   });
   document.getElementById("filterCategoria").addEventListener("change", function (e) {
     filters.categoria = e.target.value;
+    equiposPager.reset();
     renderTable();
   });
   document.getElementById("clearFilters").addEventListener("click", function () {
     filters = { q: "", estado: "", criticidad: "", categoria: "" };
+    equiposPager.reset();
     document.getElementById("searchInput").value = "";
     document.getElementById("filterEstado").value = "";
     document.getElementById("filterCriticidad").value = "";
@@ -531,6 +538,7 @@ function bindEvents() {
 function init() {
   injectIcons();
   loadState();
+  equiposPager = window.CMMS_Pagination.create("equiposPagination", renderTable);
   fillSelect(document.getElementById("filterEstado"), ENUMS.estado_operativo, "Todos los estados");
   fillSelect(document.getElementById("filterCriticidad"), ENUMS.criticidad, "Toda criticidad");
   fillSelect(document.getElementById("filterCategoria"), ENUMS.categoria, "Todas las categorías");

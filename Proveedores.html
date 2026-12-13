@@ -18,8 +18,8 @@
     <header class="page-head">
       <div>
         <div class="eyebrow">Directorio comercial</div>
-        <div class="page-title"><span class="page-title-icon"><span class="ic material-symbols-rounded" aria-hidden="true">apartment</span></span><h1>Proveedores</h1></div>
-        <p class="page-sub">Fabricantes, importadores y servicios técnicos autorizados, con sus contactos y condiciones.</p>
+        <div class="page-title"><span class="page-title-icon"><span class="ic material-symbols-rounded" aria-hidden="true">apartment</span></span><h1>Gestión de Proveedores</h1></div>
+        <p class="page-sub">Base centralizada de fabricantes, importadores, servicios técnicos y laboratorios acreditados.</p>
       </div>
       <div class="head-actions">
         <button class="help-btn" type="button" data-help="proveedores" title="Ayuda sobre Proveedores" aria-label="Ayuda sobre Proveedores"><span class="material-symbols-rounded" aria-hidden="true">help</span></button>
@@ -28,43 +28,203 @@
 
     <div class="tabs" data-tabs role="tablist" aria-label="Secciones de Proveedores">
       <button class="tab active" type="button" data-tab="listado" role="tab" aria-selected="true"><span class="ic material-symbols-rounded" aria-hidden="true">apartment</span>Listado de Proveedores</button>
-      <button class="tab" type="button" data-tab="contactos" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">contacts</span>Contactos Asociados</button>
-      <button class="tab" type="button" data-tab="diccionario" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">menu_book</span>Diccionario de Datos</button>
+      <button class="tab" type="button" data-tab="evaluacion" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">star</span>Evaluación de Desempeño</button>
+      <button class="tab" type="button" data-tab="contratos" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">description</span>Contratos Asociados</button>
     </div>
 
     <section class="tab-panel" data-panel="listado">
-      <div class="card construction">
-        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
-        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Listado de Proveedores</span>
-        <h2>Listado de Proveedores</h2>
-        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
-        <p style="margin-top:10px">El módulo <b>Proveedores</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
+      <div class="stats" id="supplierStats"></div>
+      <div class="filters">
+        <select class="select filter-select" id="supplierTypeFilter" aria-label="Filtrar por tipo"></select>
+        <select class="select filter-select" id="supplierCityFilter" aria-label="Filtrar por ciudad"></select>
+        <select class="select filter-select" id="supplierStateFilter" aria-label="Filtrar por estado"></select>
+        <label class="filter-date"><span>Desde</span><input class="input" type="date" id="supplierDateFrom" aria-label="Fecha de registro desde"></label>
+        <label class="filter-date"><span>Hasta</span><input class="input" type="date" id="supplierDateTo" aria-label="Fecha de registro hasta"></label>
+        <div class="search"><span class="ic material-symbols-rounded" aria-hidden="true">search</span><input class="input" id="supplierSearch" placeholder="Buscar proveedor"></div>
       </div>
+      <div class="head-actions" style="margin-bottom:12px">
+        <button class="btn primary" id="newSupplierBtn" type="button"><span class="ic material-symbols-rounded">add</span>Nuevo Proveedor</button>
+        <button class="btn" id="importSupplierBtn" type="button"><span class="ic material-symbols-rounded">upload</span>Importar Excel/CSV</button>
+        <input id="supplierImportFile" type="file" accept=".xlsx,.xls,.csv" hidden>
+        <button class="btn" id="exportSupplierBtn" type="button"><span class="ic material-symbols-rounded">download</span>Exportar Excel</button>
+      </div>
+      <div class="card"><div class="table-wrap"><table class="data suppliers-table"><thead><tr><th>Código</th><th>Razón Social</th><th>Tipo</th><th>Ciudad</th><th>Teléfono</th><th>Email</th><th>Estado</th><th>Respuesta (h)</th><th>Contactos</th><th class="th-actions">Acciones</th></tr></thead><tbody id="suppliersTableBody"></tbody></table></div></div>
+      <div class="pagination" id="suppliersPagination"></div>
     </section>
 
-    <section class="tab-panel" data-panel="contactos" hidden>
-      <div class="card construction">
-        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
-        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Contactos Asociados</span>
-        <h2>Contactos Asociados</h2>
-        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
-        <p style="margin-top:10px">El módulo <b>Proveedores</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
+    <section class="tab-panel" data-panel="evaluacion" hidden>
+      <div class="filters">
+        <div class="search"><span class="ic material-symbols-rounded" aria-hidden="true">search</span><input class="input" id="evaluationSearch" placeholder="Buscar evaluaciones"></div>
+        <select class="select filter-select" id="evaluationStateFilter" aria-label="Filtrar por semáforo"><option value="">Todos los estados</option><option value="optimal">Óptimo</option><option value="acceptable">Aceptable</option><option value="critical">Crítico</option></select>
+        <label class="filter-date"><span>Desde</span><input class="input" type="date" id="evaluationDateFrom" aria-label="Fecha de evaluación desde"></label>
+        <label class="filter-date"><span>Hasta</span><input class="input" type="date" id="evaluationDateTo" aria-label="Fecha de evaluación hasta"></label>
+        <button class="btn" id="evaluationSettingsBtn" type="button" aria-label="Configurar límites del semáforo" title="Configurar límites del semáforo"><span class="ic material-symbols-rounded" aria-hidden="true">settings</span></button>
+        <button class="btn primary" id="newEvaluationBtn" type="button" title="(Calidad × 0.4) + (Tiempo × 0.3) + (Precio × 0.2) + (Soporte × 0.1)"><span class="ic material-symbols-rounded">add</span>Nueva Evaluación</button>
       </div>
+      <div class="ugem-mode-bar" id="evaluationThresholdLegend">
+      </div>
+      <p class="cell-muted">Los registros históricos son de solo lectura.</p>
+      <div class="card"><div class="table-wrap"><table class="data evaluation-table"><thead><tr><th>Fecha</th><th>Proveedor</th><th>Calificación</th><th>Semáforo</th><th>Evaluador</th><th>Observaciones</th></tr></thead><tbody id="evaluationsTableBody"></tbody></table></div></div>
+      <div class="pagination" id="evaluationsPagination"></div>
     </section>
 
-    <section class="tab-panel" data-panel="diccionario" hidden>
-      <div class="card construction">
-        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
-        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Diccionario de Datos</span>
-        <h2>Diccionario de Datos</h2>
-        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
-        <p style="margin-top:10px">El módulo <b>Proveedores</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
+    <section class="tab-panel" data-panel="contratos" hidden>
+      <div class="filters">
+        <select class="select filter-select" id="contractSupplierFilter" aria-label="Filtrar contrato por proveedor"></select>
+        <select class="select filter-select" id="contractStateFilter" aria-label="Filtrar por vigencia"><option value="">Todos los estados</option><option value="vigente">Vigentes</option><option value="no-vigente">No vigentes</option></select>
+        <label class="filter-date"><span>Inicio desde</span><input class="input" type="date" id="contractDateFrom" aria-label="Fecha de inicio desde"></label>
+        <label class="filter-date"><span>Inicio hasta</span><input class="input" type="date" id="contractDateTo" aria-label="Fecha de inicio hasta"></label>
       </div>
+      <div class="card"><div class="table-wrap"><table class="data suppliers-table"><thead><tr><th>N° Contrato</th><th>Tipo</th><th>Proveedor</th><th>Fecha Inicio</th><th>Fecha Fin</th><th>Estado</th><th>Monto (Bs)</th><th class="th-actions">Acciones</th></tr></thead><tbody id="contractsTableBody"></tbody></table></div></div>
+      <div class="pagination" id="contractsPagination"></div>
     </section>
   </main>
 </div>
 
+<div class="overlay" id="supplierOverlay" aria-hidden="true">
+  <div class="modal modal-form" role="dialog" aria-modal="true" aria-labelledby="supplierModalTitle">
+    <div class="modal-head"><div><h2 class="modal-title" id="supplierModalTitle">Nuevo Proveedor</h2><div class="modal-sub">Información comercial, certificaciones y alcance de servicios</div></div><button class="icon-btn" id="supplierClose" type="button" aria-label="Cerrar"><span class="ic material-symbols-rounded">close</span></button></div>
+    <div class="modal-body">
+      <div class="form-layout">
+        <div class="form-groups" id="supplierGroups">
+          <button class="form-group-btn active" data-sgroup="identificacion" type="button">Identificación</button>
+          <button class="form-group-btn" data-sgroup="contacto" type="button">Contacto</button>
+          <button class="form-group-btn" data-sgroup="certificaciones" type="button">Certificaciones</button>
+          <button class="form-group-btn" data-sgroup="servicios" type="button">Servicios</button>
+          <button class="form-group-btn" data-sgroup="desempeno" type="button">Desempeño</button>
+          <button class="form-group-btn" data-sgroup="auditoria" type="button">Auditoría</button>
+        </div>
+        <div class="form-scroll" id="supplierFormScroll">
+          <form id="supplierForm">
+            <section class="form-section" data-ssection="identificacion"><h3>Identificación</h3><div class="form-grid" id="supplierIdentification"></div></section>
+            <section class="form-section" data-ssection="contacto"><h3>Contacto</h3><div class="form-grid" id="supplierContact"></div></section>
+            <section class="form-section" data-ssection="certificaciones"><h3>Certificaciones y acreditaciones</h3><div class="form-grid" id="supplierCertifications"></div></section>
+            <section class="form-section" data-ssection="servicios"><h3>Servicios y alcance</h3><div class="form-grid" id="supplierServices"></div></section>
+            <section class="form-section" data-ssection="desempeno"><h3>Desempeño y comercial</h3><div class="form-grid" id="supplierPerformance"></div></section>
+            <section class="form-section" data-ssection="auditoria"><h3>Auditoría</h3><div class="form-grid" id="supplierAudit"></div></section>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot"><div></div><div class="modal-foot-actions"><button class="btn" id="supplierCancel" type="button">Cerrar</button><button class="btn primary" id="supplierSave" type="button"><span class="ic material-symbols-rounded">save</span>Guardar</button></div></div>
+  </div>
+</div>
+
+<div class="overlay" id="evaluationOverlay" aria-hidden="true">
+  <div class="modal small" role="dialog" aria-modal="true" aria-labelledby="evaluationModalTitle">
+    <div class="modal-head"><div><h2 class="modal-title" id="evaluationModalTitle">Nueva Evaluación</h2><div class="modal-sub">(Calidad × 0.4) + (Tiempo × 0.3) + (Precio × 0.2) + (Soporte × 0.1)</div></div><button class="icon-btn" id="evaluationClose" type="button" aria-label="Cerrar"><span class="ic material-symbols-rounded">close</span></button></div>
+    <div class="modal-body" style="overflow-y:auto;padding:18px 22px"><form id="evaluationForm" class="form-grid">
+      <div class="field full"><label>Proveedor</label><select class="select" id="evaluationSupplier"></select></div>
+      <div class="field"><label>Calidad del servicio (1-5)</label><input class="input" id="evalQuality" type="number" min="1" max="5" step="0.1" value="4"></div>
+      <div class="field"><label>Tiempo de respuesta (1-5)</label><input class="input" id="evalTime" type="number" min="1" max="5" step="0.1" value="4"></div>
+      <div class="field"><label>Precio (1-5)</label><input class="input" id="evalPrice" type="number" min="1" max="5" step="0.1" value="4"></div>
+      <div class="field"><label>Soporte técnico (1-5)</label><input class="input" id="evalSupport" type="number" min="1" max="5" step="0.1" value="4"></div>
+      <div class="field full"><label>Fecha</label><input class="input" id="evalDate" type="date"></div>
+      <div class="field full"><label>Observaciones</label><textarea class="input" id="evalObservations" rows="3"></textarea></div>
+    </form></div>
+    <div class="modal-foot"><div></div><div class="modal-foot-actions"><button class="btn" id="evaluationCancel" type="button">Cancelar</button><button class="btn primary" id="evaluationSave" type="button">Guardar Evaluación</button></div></div>
+  </div>
+</div>
+
+<div class="overlay" id="evaluationSettingsOverlay" aria-hidden="true">
+  <div class="modal small" role="dialog" aria-modal="true" aria-labelledby="evaluationSettingsTitle">
+    <div class="modal-head"><div><h2 class="modal-title" id="evaluationSettingsTitle">Límites del semáforo</h2><div class="modal-sub">Define las calificaciones mínimas de cada nivel (escala de 1 a 5).</div></div><button class="icon-btn" type="button" data-close-evaluation-settings aria-label="Cerrar"><span class="ic material-symbols-rounded">close</span></button></div>
+    <div class="modal-body" style="overflow-y:auto;padding:18px 22px">
+      <form id="evaluationSettingsForm" class="form-grid">
+        <div class="field"><label for="acceptableThreshold">Mínimo Aceptable</label><input class="input" id="acceptableThreshold" type="number" min="1" max="5" step="0.1" required></div>
+        <div class="field"><label for="optimalThreshold">Mínimo Óptimo</label><input class="input" id="optimalThreshold" type="number" min="1" max="5" step="0.1" required></div>
+      </form>
+    </div>
+    <div class="modal-foot"><div></div><div class="modal-foot-actions"><button class="btn" type="button" data-close-evaluation-settings>Cancelar</button><button class="btn primary" id="saveEvaluationSettings" type="button">Guardar límites</button></div></div>
+  </div>
+</div>
+
+<div class="overlay drawer-overlay" id="supplierDetailDrawerOverlay" aria-hidden="true">
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="supplierDetailTitle">
+    <div class="drawer-head">
+      <div class="drawer-head-row">
+        <div><div class="eyebrow">Detalle del proveedor</div><h2 id="supplierDetailTitle">Proveedor</h2><p class="drawer-sub" id="supplierDetailSub"></p></div>
+        <button class="icon-btn" type="button" data-close-supplier-detail aria-label="Cerrar"><span class="ic material-symbols-rounded">close</span></button>
+      </div>
+    </div>
+    <div class="drawer-body" id="supplierDetailBody"></div>
+    <div class="drawer-foot"><button class="btn" type="button" data-close-supplier-detail>Cerrar</button><button class="btn primary" type="button" id="supplierDetailEdit"><span class="ic material-symbols-rounded">edit</span>Editar</button></div>
+  </aside>
+</div>
+
+<div class="overlay drawer-overlay" id="contactsDrawerOverlay" aria-hidden="true">
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="contactsDrawerTitle">
+    <div class="drawer-head">
+      <div class="drawer-head-row">
+        <div><div class="eyebrow">Directorio de contactos</div><h2 id="contactsDrawerTitle">Contactos del proveedor</h2><p class="drawer-sub" id="contactsDrawerSub"></p></div>
+        <button class="icon-btn" type="button" data-close-contacts aria-label="Cerrar"><span class="ic material-symbols-rounded">close</span></button>
+      </div>
+    </div>
+    <div class="drawer-body"><div id="supplierContactCards" class="contact-card-grid"></div></div>
+    <div class="drawer-foot"><button class="btn" type="button" data-close-contacts>Cerrar</button><button class="btn primary" type="button" id="addContactBtn"><span class="ic material-symbols-rounded">person_add</span>Agregar Contacto</button></div>
+  </aside>
+</div>
+
+<div class="overlay" id="contactFormOverlay" aria-hidden="true">
+  <div class="modal small" role="dialog" aria-modal="true" aria-labelledby="contactFormTitle">
+    <div class="modal-head"><div><h2 class="modal-title" id="contactFormTitle">Agregar Contacto</h2><div class="modal-sub" id="contactSupplierLabel"></div></div><button class="icon-btn" type="button" data-close-contact-form aria-label="Cerrar"><span class="ic material-symbols-rounded">close</span></button></div>
+    <div class="modal-body" style="overflow-y:auto;padding:18px 22px">
+      <form id="contactForm" class="form-grid">
+        <div class="field full"><label for="contactName">Nombre completo <span class="req">*</span></label><input class="input" id="contactName" required></div>
+        <div class="field"><label for="contactRole">Cargo</label><input class="input" id="contactRole"></div>
+        <div class="field"><label for="contactType">Tipo de contacto</label><select class="select" id="contactType"><option>Gerencia Comercial</option><option>Gerencia Técnica</option><option>Gerencia Administrativa</option><option>Ventas</option><option>Soporte Técnico</option><option>Otro</option></select></div>
+        <div class="field full"><label for="contactNotes">Notas / Especialidad</label><textarea class="input" id="contactNotes" rows="3" placeholder="Ej.: Especialista en Imagenología"></textarea></div>
+        <div class="field"><label for="contactPhone">Teléfono</label><input class="input" id="contactPhone" type="tel"></div>
+        <div class="field"><label for="contactEmail">Email</label><input class="input" id="contactEmail" type="email"></div>
+        <div class="field full"><label><input id="contactPrimary" type="checkbox"> Contacto principal</label></div>
+      </form>
+    </div>
+    <div class="modal-foot"><div></div><div class="modal-foot-actions"><button class="btn" type="button" data-close-contact-form>Cancelar</button><button class="btn primary" type="button" id="saveContactBtn"><span class="ic material-symbols-rounded">save</span>Guardar Contacto</button></div></div>
+  </div>
+</div>
+
+<div class="overlay drawer-overlay" id="contractDrawerOverlay" aria-hidden="true">
+  <aside class="drawer contract-drawer" role="dialog" aria-modal="true" aria-labelledby="contractDrawerTitle">
+    <div class="drawer-head">
+      <div class="drawer-head-row">
+        <div><div class="eyebrow">Detalle contractual</div><h2 id="contractDrawerTitle">Contrato</h2><p class="drawer-sub" id="contractDrawerSupplier"></p></div>
+        <button class="icon-btn" type="button" data-close-contract aria-label="Cerrar"><span class="ic material-symbols-rounded">close</span></button>
+      </div>
+    </div>
+    <div class="drawer-body">
+      <div id="contractDetailContent"></div>
+      <section class="contract-documents">
+        <div class="card-head"><h3>Documentos del Contrato</h3><button class="icon-btn doc-action" type="button" id="openContractDocsBtn" title="Documentos del contrato"><span class="ic material-symbols-rounded">attach_file</span><span class="doc-badge is-zero" id="contractDrawerDocCount">0</span></button></div>
+        <p class="field-hint">PDF, Word e imágenes. Abre el gestor para adjuntar, ver o eliminar archivos.</p>
+        <div id="contractDocumentsList"></div>
+      </section>
+    </div>
+    <div class="drawer-foot"><button class="btn" type="button" data-close-contract> Cerrar</button><button class="btn" type="button" id="editContractBtn"><span class="ic material-symbols-rounded">edit</span>Editar</button></div>
+  </aside>
+</div>
+
+<div class="overlay" id="contractEditOverlay" aria-hidden="true">
+  <div class="modal small" role="dialog" aria-modal="true" aria-labelledby="contractEditTitle">
+    <div class="modal-head"><div><h2 class="modal-title" id="contractEditTitle">Editar Contrato</h2></div><button class="icon-btn" type="button" data-close-contract-edit aria-label="Cerrar"><span class="ic material-symbols-rounded">close</span></button></div>
+    <div class="modal-body" style="overflow-y:auto;padding:18px 22px">
+      <form id="contractEditForm" class="form-grid">
+        <div class="field full"><label for="editContractNumber">N° Contrato</label><input class="input" id="editContractNumber" required></div>
+        <div class="field full"><label for="editContractType">Tipo</label><input class="input" id="editContractType" required></div>
+        <div class="field"><label for="editContractStart">Fecha Inicio</label><input class="input" id="editContractStart" type="date"></div>
+        <div class="field"><label for="editContractEnd">Fecha Fin</label><input class="input" id="editContractEnd" type="date"></div>
+        <div class="field"><label for="editContractStatus">Estado</label><select class="select" id="editContractStatus"><option>Vigente</option><option>Por vencer</option><option>Vencido</option></select></div>
+        <div class="field"><label for="editContractAmount">Monto (Bs)</label><input class="input" id="editContractAmount" type="number" min="0" step="0.01"></div>
+      </form>
+    </div>
+    <div class="modal-foot"><div></div><div class="modal-foot-actions"><button class="btn" type="button" data-close-contract-edit>Cancelar</button><button class="btn primary" type="button" id="saveContractEditBtn">Guardar</button></div></div>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/vendor/xlsx.full.min.js"></script>
 <script src="assets/shell.js"></script>
+<script src="assets/rutas.js"></script>
+<script src="assets/gestor-documentos.js"></script>
+<script src="assets/pagination.js"></script>
+<script src="assets/proveedores.js"></script>
 </body>
 </html>

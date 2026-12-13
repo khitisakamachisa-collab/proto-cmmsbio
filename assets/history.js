@@ -19,6 +19,70 @@ const ACTION_META = {
 
 const CHANGELOG = [
   {
+    version: "0.4.4",
+    date: "2026-12-13",
+    title: "Uniformidad entre módulos CRUD",
+    changes: [
+      "Tipo: Mejora de consistencia.",
+      "Se unificaron los patrones visuales entre Equipos, Repuestos y Proveedores: paginación, acción de documentos, identificación visual (QR, fotografía y placa) y tarjetas KPI.",
+      "Se actualizó la pestaña Reglas de Uso con los patrones estándar de módulos CRUD."
+    ]
+  },
+  {
+    version: "0.4.3",
+    date: "2026-12-13",
+    title: "Refinamientos finales de UX/UI",
+    changes: [
+      "Evaluaciones históricas en modo de solo lectura y semáforo configurable con umbrales iniciales de 2.0 y 3.5.",
+      "Contadores de documentos: se muestra solo el clip cuando no hay archivos y el número cuando hay documentos.",
+      "Proveedores, evaluaciones y contratos incluyen filtros de estado y fechas, además de paginación de 10 o 20 filas."
+    ]
+  },
+  {
+    version: "0.4.2",
+    date: "2026-12-13",
+    title: "Mejora · Corrección de consistencia visual y funcional",
+    changes: [
+      "Tipo: Mejora / Corrección de consistencia.",
+      "Proveedores: la acción Ver abre un drawer derecho; se unificaron los cierres, medidas y comportamiento responsive.",
+      "Equipos y contratos asociados a Proveedores: acciones de documentos con clip y contador visible, incluido el valor 0.",
+      "Equipos y Proveedores/Contratos usan el componente reutilizable GestorDocumentos para carga, listado, vista, descarga y eliminación; las rutas de contratos siguen uploads/CONTRATOS/.",
+      "Se creó la pestaña Reglas de Uso como estándar maestro para patrones, iconografía, acciones, rutas y responsive.",
+      "Auditoría: Repuestos ya abría Ver en drawer y se normalizó el orden de sus acciones. Usuarios no tiene acción Ver ni documentos; Herramientas, Órdenes, Preventivo, Contratos, Planificación, Predictivo, Reportes y Configuración no presentan tablas CRUD con acciones Ver que migrar."
+    ]
+  },
+  {
+    version: "0.4.1",
+    date: "2026-12-12",
+    title: "Mejora · Refinamientos UI/UX y documentos de Proveedores",
+    changes: [
+      "Tipo: Mejora. Se refinó el módulo de Proveedores con roles corporativos, notas de especialidad y badge de contactos en drawer lateral.",
+      "Se actualizó la columna a «Respuesta (h)».",
+      "Se agregaron acciones de contratos y gestión simulada de documentos adjuntos."
+    ]
+  },
+  {
+    version: "0.4.0",
+    date: "2026-12-12",
+    title: "Implementación del Módulo de Proveedores",
+    changes: [
+      "Se creó la tabla y la interfaz completa de Gestión de Proveedores, incluyendo registro AGEMED y acreditación IBMETRO.",
+      "Se añadieron evaluaciones de desempeño con semáforo y contratos asociados para trazabilidad integral.",
+      "Se incorporaron importación/exportación Excel, filtros y validaciones de NIT, laboratorio y suspensión."
+    ]
+  },
+  {
+    version: "0.7",
+    date: "2026-12-12",
+    title: "UGEM, usuarios y exportación del Anexo 1",
+    changes: [
+      "Nueva tabla UGEM y pestaña Unidad de Gestión con cálculo automático según RM 0129/2026.",
+      "Página Usuarios implementada con CRUD local, roles, permisos y usuario administrador inicial.",
+      "Exportación del formulario oficial de requerimientos UGEM a Excel.",
+      "Validaciones de responsables, recursos humanos, institución y valores negativos."
+    ]
+  },
+  {
     version: "0.6",
     date: "2026-12-06",
     title: "Rutas de almacenamiento y campos de imagen protegidos",
@@ -111,6 +175,54 @@ let historyFilter = "todos";
 /* ---------- Persistencia ---------- */
 function histSeed() {
   return [
+    {
+      id: uuid(), type: "system", at: "2026-12-13T00:00:00",
+      title: "Uniformidad entre módulos CRUD",
+      detail: "Versión v0.4.4 · Tipo: Mejora de consistencia. Se unificaron los patrones de Equipos, Repuestos y Proveedores: paginación, documentos, identificación visual y tarjetas KPI. Se actualizó la pestaña Reglas de Uso.",
+      icon: "rule"
+    },
+    {
+      id: uuid(), type: "system", at: "2026-12-13T00:00:00",
+      title: "Unificación de patrones y Reglas de Uso",
+      detail: "Versión v0.4.2 · Tipo: Mejora / Corrección de consistencia. Se corrigió el detalle de Proveedores a drawer, se unificó GestorDocumentos para Equipos y contratos, se estandarizaron los contadores de documentos y se documentó la auditoría de módulos.",
+      icon: "rule"
+    },
+    {
+      id: uuid(), type: "system", at: "2026-12-12T23:40:41",
+      title: "Refinamientos UI/UX y documentos de Proveedores",
+      detail: "Versión v0.4.1 · Tipo: Mejora. Roles corporativos de contacto, notas de especialidad, drawer de contactos, columna Respuesta (h), acciones de contrato y documentos simulados.",
+      icon: "contact_page"
+    },
+    {
+      id: uuid(), type: "system", at: "2026-12-12T22:18:55",
+      title: "Implementación del Módulo de Proveedores",
+      detail: "Versión v0.4.0 · Se creó la tabla y la interfaz completa de proveedores con registro AGEMED, acreditación IBMETRO, tiempo de respuesta ≤ 72 h, evaluaciones y contratos asociados.",
+      icon: "apartment"
+    },
+    {
+      id: uuid(), type: "system", at: "2026-12-12T20:50:32",
+      title: "Nueva tabla UGEM",
+      detail: "Versión v0.3.0 · Se creó la tabla UGEM en el Excel para almacenar datos institucionales, infraestructura y recursos humanos según RM 0129/2026.",
+      icon: "local_hospital"
+    },
+    {
+      id: uuid(), type: "system", at: "2026-12-12T20:49:32",
+      title: "Pestaña Unidad de Gestión",
+      detail: "Versión v0.3.0 · Se agregó la pestaña UNIDAD DE GESTIÓN con cálculo automático y modo manual.",
+      icon: "settings"
+    },
+    {
+      id: uuid(), type: "system", at: "2026-12-12T20:48:32",
+      title: "Página Usuarios",
+      detail: "Versión v0.3.0 · Se implementó la gestión de roles, permisos y seed inicial de administrador.",
+      icon: "group"
+    },
+    {
+      id: uuid(), type: "system", at: "2026-12-12T20:47:32",
+      title: "Exportación Formulario Anexo 1",
+      detail: "Versión v0.3.0 · Se implementó la exportación al Formulario Oficial del Anexo 1 de RM 0129/2026.",
+      icon: "download"
+    },
     {
       id: uuid(), type: "system", at: "2026-12-05T11:20:00",
       title: "Menú retráctil y documentos por equipo",
@@ -481,6 +593,90 @@ function renderGuide() {
     '</div>';
 }
 
+function renderUsageRules() {
+  const el = document.getElementById("usageRulesContent");
+  if (!el) return;
+  const iconRule = function (icon, label, usage) {
+    return '<div class="usage-icon-rule"><span class="material-symbols-rounded" aria-hidden="true">' + icon +
+      '</span><div><b>' + label + '</b><small>' + usage + "</small></div></div>";
+  };
+  const folders = [
+    ["Equipos", "uploads/EQUIPOS/E0001_Nombre/DOC/", "E"],
+    ["Repuestos", "uploads/REPUESTOS/R0001_Nombre/DOC/", "R"],
+    ["Herramientas", "uploads/HERRAMIENTAS/H0001_Nombre/DOC/", "H"],
+    ["Proveedores", "uploads/PROVEEDORES/P0001_Nombre/DOC/", "P"],
+    ["Contratos", "uploads/CONTRATOS/C0001_Nombre/DOC/", "C"],
+    ["Usuarios", "uploads/USUARIOS/U0001_Nombre/", "U"],
+    ["Órdenes de trabajo", "uploads/OT/OT0001_.../", "OT"],
+    ["Reportes", "uploads/REPORTES/REP_AAAAMMDD_Tipo/", "REP"]
+  ];
+  el.innerHTML =
+    '<div class="guide-grid usage-rules-grid">' +
+      '<div class="guide-card span-2">' +
+        '<h3>A. Patrones de visualización</h3>' +
+        '<p>La intención de cada acción determina el contenedor. La lectura de registros nunca se presenta en un modal centrado.</p>' +
+        '<div class="usage-patterns">' +
+          '<article><div class="usage-pattern-demo drawer-demo"><span class="material-symbols-rounded">visibility</span><span>Panel derecho · detalle del registro</span></div><b>VER → Drawer lateral derecho</b><p>Overlay oscuro, cabecera con título y X, scroll interno y cierre por X, overlay o Escape.</p></article>' +
+          '<article><div class="usage-pattern-demo"><span class="material-symbols-rounded">edit</span><span>Formulario / modal breve</span></div><b>EDITAR → Formulario canónico</b><p>Usa el formulario de edición del módulo. No reutilices el drawer de solo lectura para guardar cambios.</p></article>' +
+          '<article><div class="usage-pattern-demo confirm-demo"><span class="material-symbols-rounded">delete</span><span>Confirmar acción destructiva</span></div><b>ELIMINAR / DESACTIVAR → Confirmación</b><p>Modal centrado reservado para confirmar una acción irreversible o de baja.</p></article>' +
+        '</div>' +
+        '<p class="usage-rule-note"><b>Excepción de modal centrado:</b> confirmaciones destructivas, formularios cortos de creación/edición y subida de archivos cuando el componente canónico la presenta así. Nunca para visualizar registros.</p>' +
+      '</div>' +
+
+      '<div class="guide-card span-2">' +
+        '<h3>Patrones de módulos CRUD</h3>' +
+        '<h4>A. Estructura estándar</h4>' +
+        '<ol class="usage-list"><li>Título de página e icono de ayuda contextual (drawer derecho).</li><li>Cuatro tarjetas KPI con métricas de la entidad.</li><li>Filtros y buscador.</li><li>Acciones globales: Nuevo, Importar y Exportar.</li><li>Tabla con columnas de datos y Acciones.</li><li>Paginación al pie de la tabla.</li></ol>' +
+        '<h4>B. Orden de acciones por fila</h4>' +
+        '<ol class="usage-list"><li>Ver: abre el drawer lateral derecho.</li><li>Editar: abre el formulario del módulo.</li><li>Documentos: clip con contador solo cuando hay archivos; abre GestorDocumentos.</li><li>Eliminar o desactivar: solicita confirmación.</li></ol>' +
+        '<h4>C. Identificación visual de activos físicos</h4>' +
+        '<ul class="usage-list"><li>Código QR o de barras opcional.</li><li>Fotografía principal.</li><li>Etiqueta de placa opcional.</li></ul>' +
+        '<h4>D. Regla de paginación</h4>' +
+        '<ul class="usage-list"><li>Usar paginación cuando la tabla supera 10 registros y permitir 10, 20 o 50 filas por página.</li><li>Mostrar el rango «1-10 de X», los iconos Material Symbols <b>first_page</b>, <b>chevron_left</b>, <b>chevron_right</b>, <b>last_page</b> y el contador «1/N».</li><li>Los cambios de filtros y búsquedas devuelven a la primera página; la selección no persiste entre sesiones.</li></ul>' +
+      '</div>' +
+
+      '<div class="guide-card">' +
+        '<h3>B. Iconografía Material Symbols Rounded</h3>' +
+        '<p>Usa los nombres de ligadura existentes y acompaña los iconos de acciones con título y etiqueta accesible.</p>' +
+        '<div class="usage-icon-list">' +
+          iconRule("visibility", "Ojo", "Ver detalle en drawer.") +
+          iconRule("edit", "Lápiz", "Editar registro.") +
+          iconRule("delete", "Basurero", "Eliminar o desactivar.") +
+          iconRule("attach_file", "Clip + contador", "Muestra solo el clip sin documentos y el contador cuando hay archivos.") +
+          iconRule("group", "Personas + contador", "Contactos asociados a Proveedores.") +
+          iconRule("description", "Documento", "Representar o exportar documentos.") +
+          iconRule("upload", "Flecha hacia arriba", "Importar archivos o datos.") +
+          iconRule("download", "Flecha hacia abajo", "Exportar o descargar.") +
+          iconRule("add", "Más", "Crear un registro.") +
+          iconRule("help", "Ayuda", "Ayuda contextual en el encabezado.") +
+          iconRule("star", "Estrella", "Elemento principal, por ejemplo contacto principal.") +
+        '</div>' +
+      '</div>' +
+
+      '<div class="guide-card">' +
+        '<h3>C. Acciones por fila</h3>' +
+        '<p>Orden obligatorio de izquierda a derecha:</p>' +
+        '<div class="usage-action-order"><span><i class="material-symbols-rounded">visibility</i>Ver</span><span><i class="material-symbols-rounded">edit</i>Editar</span><span><i class="material-symbols-rounded">attach_file</i>Documentos <b>3</b></span><span>Otros</span><span><i class="material-symbols-rounded">delete</i>Eliminar</span></div>' +
+        '<ul class="usage-list"><li>Documentos usan <b>attach_file</b> y muestran el contador solo si hay archivos.</li><li>Contactos siempre usan <b>group + contador</b>.</li><li>Las acciones adicionales van entre Documentos y Eliminar.</li></ul>' +
+      '</div>' +
+
+      '<div class="guide-card span-2">' +
+        '<h3>D. Convención de carpetas y prefijos</h3>' +
+        '<p>Las rutas son relativas a la raíz del proyecto. Los nombres se sanejan y los prefijos asignados no se reutilizan.</p>' +
+        '<div class="table-wrap usage-folder-wrap"><table class="data usage-folder-table"><thead><tr><th>Entidad</th><th>Ruta de documentos</th><th>Prefijo</th></tr></thead><tbody>' +
+          folders.map(function (row) { return "<tr><td>" + row[0] + "</td><td><code>" + row[1] + "</code></td><td><b>" + row[2] + "</b></td></tr>"; }).join("") +
+        '</tbody></table></div>' +
+      '</div>' +
+
+      '<div class="guide-card span-2">' +
+        '<h3>E. Reglas responsive y accesibilidad</h3>' +
+        '<ul class="usage-list"><li>Drawer derecho: <b>420–450 px</b> en escritorio (patrón actual: 440 px), <b>100% del viewport</b> en móvil; overlay rgba(0,0,0,.5), animación de 0.3 s y scroll vertical interno.</li><li>Tarjetas de contactos: <b>2–3 columnas</b> en escritorio y una columna en móvil, sin desbordar el drawer.</li><li>Objetivo táctil mínimo: <b>44 × 44 px</b> para botones interactivos en móvil.</li><li>Evita scroll horizontal; permite que nombres, correos y rutas largas se ajusten o partan.</li><li>El drawer se cierra con botón X, clic en overlay y tecla Escape.</li></ul>' +
+      '</div>' +
+
+      '<div class="usage-mandatory span-2"><span class="material-symbols-rounded" aria-hidden="true">gavel</span><p>Este documento es el estándar del proyecto. Cualquier nueva pantalla, componente o acción DEBE replicar estos patrones. Ante la duda, guiarse SIEMPRE por esta pestaña. Si se introduce un patrón nuevo, debe documentarse aquí y en la Bitácora.</p></div>' +
+    '</div>';
+}
+
 /* ---------- Descarga de bitácora ---------- */
 function downloadHistory() {
   if (typeof exportBitacora === "function") { exportBitacora(); return; }
@@ -503,6 +699,7 @@ function setHistoryTab(tab) {
   historyTab = tab;
   document.querySelectorAll("#historyTabs .tab").forEach(function (b) {
     b.classList.toggle("active", b.dataset.tab === tab);
+    b.setAttribute("aria-selected", b.dataset.tab === tab ? "true" : "false");
   });
   document.querySelectorAll("[data-history]").forEach(function (p) {
     p.hidden = p.getAttribute("data-history") !== tab;
@@ -516,6 +713,7 @@ function renderHistory() {
   renderNotes();
   renderChangelog();
   renderGuide();
+  renderUsageRules();
   setHistoryTab(historyTab);
 }
 

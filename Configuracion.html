@@ -31,6 +31,7 @@
       <button class="tab" type="button" data-tab="rutas" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">folder_open</span>Rutas de Almacenamiento</button>
       <button class="tab" type="button" data-tab="backups" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">backup</span>Backups y Restauración</button>
       <button class="tab" type="button" data-tab="huerfanos" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">troubleshoot</span>Escaneo de Datos Huérfanos</button>
+      <button class="tab" type="button" data-tab="ugem" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">local_hospital</span>Unidad de Gestión</button>
     </div>
 
     <section class="tab-panel" data-panel="general">
@@ -66,12 +67,18 @@
         <p style="margin-top:10px">El módulo <b>Configuración</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
       </div>
     </section>
+
+    <section class="tab-panel" data-panel="ugem" hidden>
+      <div id="ugemView"></div>
+    </section>
   </main>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="assets/shell.js"></script>
 <script src="assets/rutas.js"></script>
+<script src="assets/vendor/xlsx.full.min.js"></script>
+<script src="assets/ugem.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
   var host = document.getElementById("rutasStorageView");

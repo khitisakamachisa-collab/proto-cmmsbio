@@ -33,38 +33,45 @@
     </div>
 
     <section class="tab-panel" data-panel="listado">
-      <div class="card construction">
-        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
-        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Listado de Usuarios</span>
-        <h2>Listado de Usuarios</h2>
-        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
-        <p style="margin-top:10px">El módulo <b>Usuarios</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
+      <div class="filters">
+        <div class="search"><span class="ic material-symbols-rounded" aria-hidden="true">search</span><input class="input" id="userSearch" placeholder="Buscar por nombre, correo o rol"></div>
+        <select class="select filter-select" id="userStateFilter" aria-label="Filtrar estado">
+          <option value="">Todos los estados</option><option>Activo</option><option>Inactivo</option>
+        </select>
+        <button class="btn primary" id="newUserBtn" type="button"><span class="ic material-symbols-rounded" aria-hidden="true">person_add</span>Nuevo Usuario</button>
       </div>
+      <div class="card"><div class="table-wrap"><table class="data users-table"><thead><tr><th>Usuario</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Última conexión</th><th class="th-actions">Acciones</th></tr></thead><tbody id="usersTableBody"></tbody></table></div></div>
     </section>
 
     <section class="tab-panel" data-panel="roles" hidden>
-      <div class="card construction">
-        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
-        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Roles y Permisos</span>
-        <h2>Roles y Permisos</h2>
-        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
-        <p style="margin-top:10px">El módulo <b>Usuarios</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
-      </div>
+      <div class="card"><div class="table-wrap"><table class="data roles-table"><thead><tr><th>Rol</th><th>Permisos principales</th></tr></thead><tbody id="rolesTableBody"></tbody></table></div></div>
     </section>
 
     <section class="tab-panel" data-panel="diccionario" hidden>
-      <div class="card construction">
-        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
-        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Diccionario de Datos</span>
-        <h2>Diccionario de Datos</h2>
-        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
-        <p style="margin-top:10px">El módulo <b>Usuarios</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
-      </div>
+      <div class="card"><div class="table-wrap"><table class="data"><thead><tr><th>Campo</th><th>Tipo</th><th>Descripción</th></tr></thead><tbody id="usersDictBody"></tbody></table></div></div>
     </section>
   </main>
 </div>
 
+<div class="overlay" id="userOverlay" aria-hidden="true">
+  <div class="modal small" role="dialog" aria-modal="true" aria-labelledby="userModalTitle">
+    <div class="modal-head"><div><h2 class="modal-title" id="userModalTitle">Nuevo Usuario</h2><div class="modal-sub">Datos de cuenta y perfil de acceso</div></div><button class="icon-btn" id="userClose" type="button" aria-label="Cerrar"><span class="ic material-symbols-rounded">close</span></button></div>
+    <div class="modal-body" style="overflow-y:auto;padding:18px 22px">
+      <form id="userForm" class="form-grid">
+        <div class="field full"><label for="userName">Nombre completo <span class="req">*</span></label><input class="input" id="userName" required></div>
+        <div class="field full"><label for="userEmail">Correo <span class="req">*</span></label><input class="input" id="userEmail" type="email" required></div>
+        <div class="field"><label for="userRole">Rol</label><select class="select" id="userRole"></select></div>
+        <div class="field"><label for="userStatus">Estado</label><select class="select" id="userStatus"><option>Activo</option><option>Inactivo</option></select></div>
+        <div class="field"><label for="userPassword" id="passwordLabel">Contraseña</label><input class="input" id="userPassword" type="password"></div>
+        <div class="field"><label for="userPasswordConfirm">Confirmar contraseña</label><input class="input" id="userPasswordConfirm" type="password"></div>
+      </form>
+    </div>
+    <div class="modal-foot"><div></div><div class="modal-foot-actions"><button class="btn" id="userCancel" type="button">Cancelar</button><button class="btn primary" id="userSave" type="button"><span class="ic material-symbols-rounded">save</span>Guardar</button></div></div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="assets/shell.js"></script>
+<script src="assets/usuarios.js"></script>
 </body>
 </html>

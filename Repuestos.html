@@ -23,9 +23,9 @@
         <p class="page-sub">Controla existencias, punto de reorden, compatibilidad y vencimientos de los repuestos del parque tecnológico.</p>
       </div>
       <div class="head-actions">
+        <button class="btn primary" id="newRepBtn"><span class="ic" data-icon="plus"></span>Nuevo repuesto</button>
         <button class="btn" id="repImportBtn" title="Importar repuestos desde Excel o CSV"><span class="ic" data-icon="upload"></span>Importar</button>
         <button class="btn" id="repExportBtn" title="Descargar Excel con repuestos, diccionario, alertas y movimientos"><span class="ic" data-icon="download"></span>Exportar Excel</button>
-        <button class="btn primary" id="newRepBtn"><span class="ic" data-icon="plus"></span>Nuevo repuesto</button>
         <button class="help-btn" type="button" data-help="repuestos" title="Ayuda sobre Repuestos" aria-label="Ayuda sobre Repuestos"><span class="material-symbols-rounded" aria-hidden="true">help</span></button>
       </div>
     </header>
@@ -71,6 +71,7 @@
           </table>
         </div>
       </div>
+      <div class="pagination" id="repuestosPagination"></div>
     </section>
 
     <section class="tab-panel" data-panel="movimientos" id="view-movimientos" hidden>
@@ -113,10 +114,11 @@
           </table>
         </div>
       </div>
+      <div class="pagination" id="repMovPagination"></div>
     </section>
 
     <section class="tab-panel" data-panel="diccionario" id="view-diccionario" hidden>
-      <p class="panel-intro">Los <b id="repDictFieldCount">23</b> campos de la pestaña <b>Repuestos</b> del archivo Excel, organizados por categoría. Esta es la base del formulario y de la tabla.</p>
+      <p class="panel-intro">Los <b id="repDictFieldCount">26</b> campos de la pestaña <b>Repuestos</b> del archivo Excel, organizados por categoría. Esta es la base del formulario y de la tabla.</p>
 
       <div class="dict-summary" id="repDictSummary"></div>
 
@@ -246,9 +248,13 @@
 
 <script src="assets/vendor/xlsx.full.min.js"></script>
 <script src="assets/shell.js"></script>
+<script src="assets/rutas.js"></script>
+<script src="assets/gestor-documentos.js"></script>
+<script src="assets/pagination.js"></script>
 <script src="assets/repuestos/data.js"></script>
 <script src="assets/repuestos/seed.js"></script>
 <script src="assets/repuestos/app.js"></script>
+<script src="assets/repuestos/docs.js"></script>
 <script src="assets/repuestos/form.js"></script>
 <script src="assets/repuestos/stock.js"></script>
 <script src="assets/repuestos/export.js"></script>
