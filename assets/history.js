@@ -19,6 +19,26 @@ const ACTION_META = {
 
 const CHANGELOG = [
   {
+    version: "0.5.1",
+    date: "2026-12-15",
+    title: "Reestructuración de Gestión de Herramientas con integración de Equipamiento UGEM",
+    changes: [
+      "Tipo: Mejora de arquitectura.",
+      "Se eliminó la pestaña EQUIPAMIENTO UGEM de Configuración para integrarla en Gestión de Herramientas.",
+      "Se reorganizó el módulo en Inventario de Herramientas, Requerimientos Normativos e Indicador de Cumplimiento; se agregaron campos de calibración, vida útil y documentación."
+    ]
+  },
+  {
+    version: "0.5.0",
+    date: "2026-12-14",
+    title: "Implementación de formularios de Equipamiento UGEM (Anexo 1)",
+    changes: [
+      "Tipo: Nuevo.",
+      "Se creó la pestaña EQUIPAMIENTO UGEM con los formularios de Equipamiento Básico (27 ítems) y Especializado (19 ítems).",
+      "Incluye cálculo automático según el Método de Requerimientos, modo manual, exportación al formato del Anexo 1 e indicador de cumplimiento del Anexo 8."
+    ]
+  },
+  {
     version: "0.4.4",
     date: "2026-12-13",
     title: "Uniformidad entre módulos CRUD",

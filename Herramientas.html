@@ -28,43 +28,31 @@
 
     <div class="tabs" data-tabs role="tablist" aria-label="Secciones de Gestión de Herramientas">
       <button class="tab active" type="button" data-tab="inventario" role="tab" aria-selected="true"><span class="ic material-symbols-rounded" aria-hidden="true">handyman</span>Inventario de Herramientas</button>
-      <button class="tab" type="button" data-tab="calibraciones" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">straighten</span>Calibraciones</button>
-      <button class="tab" type="button" data-tab="diccionario" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">menu_book</span>Diccionario de Datos</button>
+      <button class="tab" type="button" data-tab="requerimientos" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">fact_check</span>Requerimientos Normativos</button>
+      <button class="tab" type="button" data-tab="indicador" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">monitoring</span>Indicador de Cumplimiento</button>
     </div>
 
     <section class="tab-panel" data-panel="inventario">
-      <div class="card construction">
-        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
-        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Inventario de Herramientas</span>
-        <h2>Inventario de Herramientas</h2>
-        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
-        <p style="margin-top:10px">El módulo <b>Gestión de Herramientas</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
-      </div>
+      <div id="toolInventoryView"></div>
     </section>
 
-    <section class="tab-panel" data-panel="calibraciones" hidden>
-      <div class="card construction">
-        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
-        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Calibraciones</span>
-        <h2>Calibraciones</h2>
-        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
-        <p style="margin-top:10px">El módulo <b>Gestión de Herramientas</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
-      </div>
+    <section class="tab-panel" data-panel="requerimientos" hidden>
+      <div id="ugemEquipamientoView"></div>
     </section>
 
-    <section class="tab-panel" data-panel="diccionario" hidden>
-      <div class="card construction">
-        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
-        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Diccionario de Datos</span>
-        <h2>Diccionario de Datos</h2>
-        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
-        <p style="margin-top:10px">El módulo <b>Gestión de Herramientas</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
-      </div>
+    <section class="tab-panel" data-panel="indicador" hidden>
+      <div id="ugemComplianceView"></div>
     </section>
   </main>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/rutas.js"></script>
+<script src="assets/vendor/xlsx.full.min.js"></script>
 <script src="assets/shell.js"></script>
+<script src="assets/gestor-documentos.js"></script>
+<script src="assets/pagination.js"></script>
+<script src="assets/ugem-equipamiento.js"></script>
+<script src="assets/herramientas.js"></script>
 </body>
 </html>

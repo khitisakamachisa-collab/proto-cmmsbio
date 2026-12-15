@@ -36,6 +36,7 @@ Bosquejo de front-end para un CMMS de bioingeniería. Está hecho con HTML, CSS 
   - Los archivos se guardan como *data URL* en `localStorage` (hasta 1,2 MB por archivo) y se listan también en el detalle del equipo.
   - La carpeta `documentos/` contiene documentos HTML de demostración.
 - **Repuestos**: inventario, movimientos de stock, alertas de reposición, vencimientos y diccionario de 23 campos.
+- **Gestión de Herramientas**: pestañas Inventario, Requerimientos Normativos e Indicador de Cumplimiento. El inventario conserva herramientas, calibraciones, vida útil y documentos; los requerimientos del Anexo 1 cuentan con modo automático/manual y exportación XLSX. Los tipos de equipos médicos se simulan; los registros se conservan en `localStorage`.
 - **Diccionario de datos** con los 68 campos agrupados en las 10 categorías del Excel, con tipo, obligatoriedad, clave, descripción, regla y fase (MVP / Extendido).
 - **Bitácora**:
   - *Actividad*: registro automático de creación, edición, eliminación, importación, exportación, restablecimiento, documentos y notas.
@@ -55,13 +56,17 @@ Bosquejo de front-end para un CMMS de bioingeniería. Está hecho con HTML, CSS 
 |---|---|
 | `Equipos.html` | Equipos: inventario, clasificación EMDN y diccionario. |
 | `Repuestos.html` | Repuestos: inventario, movimientos de stock y diccionario. |
-| `index.html`, `Herramientas.html`, `Proveedores.html`, `Contratos.html`, `Ordenes.html`, `Preventivo.html`, `Planificacion.html`, `Predictivo.html`, `Reportes.html`, `Usuarios.html`, `Configuracion.html` | Páginas del shell con pestañas y aviso de sección en construcción. |
+| `index.html`, `Proveedores.html`, `Contratos.html`, `Ordenes.html`, `Preventivo.html`, `Planificacion.html`, `Predictivo.html`, `Reportes.html`, `Usuarios.html` | Páginas del shell con pestañas y aviso de sección en construcción. |
+| `Herramientas.html` | Inventario de herramientas, requerimientos UGEM e indicador de cumplimiento. |
+| `Configuracion.html` | Configuración general, rutas, backups y Unidad de Gestión de Equipos Médicos. |
 | `Bitacora.html` | Actividad, registro de cambios, próximos pasos y guía visual. |
 | `assets/shell.css` | Temas, menú de 14 módulos, ayuda contextual, pestañas y diseño móvil. |
 | `assets/shell.js` | Registro de páginas, textos de ayuda, menú, temas, pestañas y drawers. |
 | `assets/styles.css` | Diseño visual: paleta base, tipografía, tablas, formulario, documentos, historial, guía y responsive. |
 | `assets/data.js` | Categorías, etiquetas, opciones y los 68 campos extraídos de la pestaña **Equipo** del Excel. |
 | `assets/seed.js` | 9 equipos de ejemplo basados en el esquema y el dashboard. |
+| `assets/ugem-equipamiento.js` | Cálculo normativo/manual de equipamiento UGEM y exportación XLSX de las secciones 3 y 4. |
+| `assets/herramientas.js` | Inventario local de herramientas, calibraciones, documentos, filtros y comparación con requerimientos UGEM. |
 | `assets/rutas.js` | Convención única de rutas relativas bajo `uploads/` y metadatos `.meta.json` simulados. |
 | `assets/docs.js` | Documentos adjuntos por equipo, carga, visualización, descarga y eliminación. |
 | `assets/app.js` | Estado, persistencia, tabla, filtros, estadísticas, diccionario e iconos de Equipos. |
@@ -105,7 +110,7 @@ Bosquejo de front-end para un CMMS de bioingeniería. Está hecho con HTML, CSS 
 
 - La pestaña **Equipo** del archivo `CMMS_Biomedico.xlsx` es un **diccionario de datos**, no una lista de equipos. Por eso el catálogo usa registros de ejemplo; puedes reemplazarlos por datos reales en `assets/seed.js`, en el Excel o desde tu backend.
 - Los campos con `*` son obligatorios. El motivo no operativo se exige cuando el estado no es *Operativo*.
-- Claves de almacenamiento: `cmms_biomedico_equipos_v1`, `cmms_biomedico_repuestos_v1`, `cmms_biomedico_repuestos_movimientos_v1`, `cmms_biomedico_historial_v1`, `cmms_biomedico_notas_v1`, `cmms_biomedico_documentos_v1`, `cmms_biomedico_meta_v1`, `cmms_biomedico_rutas_seq_v1`, `cmms_biomedico_sidebar_v1` y `cmms_biomedico_theme_v1`.
+- Claves de almacenamiento: `cmms_biomedico_equipos_v1`, `cmms_biomedico_herramientas_v1`, `cmms_biomedico_ugem_v1` (incluye los requerimientos de equipamiento), `cmms_biomedico_repuestos_v1`, `cmms_biomedico_repuestos_movimientos_v1`, `cmms_biomedico_historial_v1`, `cmms_biomedico_notas_v1`, `cmms_biomedico_documentos_v1`, `cmms_biomedico_meta_v1`, `cmms_biomedico_rutas_seq_v1`, `cmms_biomedico_sidebar_v1` y `cmms_biomedico_theme_v1`.
 - Los temas se definen como variables CSS en `assets/shell.css` (`html[data-theme="…"]`). Para añadir uno, agrega el bloque de variables y regístralo en `THEMES` de `assets/shell.js`.
 - Las rutas de archivos en `uploads/` son relativas y usan prefijos obligatorios no reutilizables (`E`, `R`, `H`, `P`, `C`, `U`, `OT`, `REP_AAAAMMDD_Tipo`).
 - Para cambiar la paleta, edita las variables en `:root` dentro de `assets/styles.css`.
