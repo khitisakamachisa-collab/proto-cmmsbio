@@ -251,6 +251,7 @@ h1 { font-size: 24px; line-height: 1.2; letter-spacing: -0.022em; margin: 0; fon
 .supplier-stat-icon.success { background: var(--ok-soft); color: var(--ok); }
 .supplier-stat-icon.warning { background: var(--warn-soft); color: var(--warn); }
 .supplier-stat-icon.blue { background: var(--blue-soft); color: var(--blue); }
+.supplier-stat-icon.danger { background: var(--danger-soft); color: var(--danger); }
 
 /* ---------- Filters ---------- */
 .filters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
@@ -451,11 +452,13 @@ table.data { width: 100%; border-collapse: collapse; min-width: 980px; }
 .ugem-compliance-dialog .table-wrap { max-height:48vh; overflow:auto; }
 .ugem-compliance-dialog .data { min-width:650px; }
 .ugem-institution-hint { color:var(--muted-2); font-size:10.5px; }
-.tools-toolbar { display:grid; grid-template-columns:minmax(180px,1.4fr) repeat(3,minmax(150px,1fr)) auto; gap:10px; align-items:end; margin-bottom:12px; }
+.tools-toolbar { display:grid; grid-template-columns:minmax(180px,1.4fr) repeat(3,minmax(150px,1fr)); gap:10px; align-items:end; margin-bottom:12px; }
 .tools-toolbar .field { min-width:0; }
 .tools-toolbar .field label { display:block; font-size:11.2px; font-weight:600; margin-bottom:5px; }
 .tools-toolbar .input,.tools-toolbar .select { width:100%; }
 .tools-toolbar .btn { white-space:nowrap; }
+.tools-action-buttons { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; margin:-6px 0 14px; }
+.tools-action-buttons .btn { justify-content:center; }
 .tools-summary { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:0 0 10px; color:var(--muted); font-size:11.5px; }
 .tools-table { min-width:1040px; }
 .tool-actions { display:inline-flex; gap:2px; }

@@ -43,6 +43,70 @@
   var filterCategory = "";
   var filterCalibration = "";
   var filterState = "";
+  var quickFilter = "all";
+
+  function seedTools() {
+    var stamp = new Date().toISOString();
+    var seed = [
+      ["Multímetro Digital","Equipamiento Básico UGEM","Fluke","Fluke 117",12],
+      ["Multímetro Digital","Equipamiento Básico UGEM","Fluke","Fluke 87V",12],
+      ["Soldador/Cautín","Equipamiento Básico UGEM","Weller","WES51",null],
+      ["Estación de Soldar","Equipamiento Básico UGEM","Hakko","FX-888D",null],
+      ["Osciloscopio","Equipamiento Básico UGEM","Rigol","DS1054Z",12],
+      ["Pinza Amperimétrica","Equipamiento Básico UGEM","Fluke","376 FC",12],
+      ["Fuente de Alimentación","Equipamiento Básico UGEM","Keysight","E36311A",12],
+      ["Termohigrómetro","Equipamiento Básico UGEM","Testo","Testo 608-H1",12],
+      ["Tacómetro","Equipamiento Básico UGEM","Testo","Testo 470",12],
+      ["Juego de Pesas Patrones","Equipamiento Básico UGEM","Ohaus","Ohaus-Set-M1",24],
+      ["Analizador de Seguridad Eléctrica","Equipamiento Especializado UGEM","Fluke Biomedical","ESA620",12],
+      ["Analizador de Seguridad Eléctrica","Equipamiento Especializado UGEM","Rigel Medical","288+",12],
+      ["Simulador de Paciente","Equipamiento Especializado UGEM","Fluke Biomedical","Index 2SE",12],
+      ["Simulador de Paciente","Equipamiento Especializado UGEM","Datrend","PatientSim LE",12],
+      ["Analizador de Desfibriladores","Equipamiento Especializado UGEM","Fluke Biomedical","IDA-5",12],
+      ["Analizador de Bombas de Infusión","Equipamiento Especializado UGEM","Fluke Biomedical","IDA-4",12],
+      ["Analizador de Ventiladores","Equipamiento Especializado UGEM","Fluke Biomedical","VT650",12],
+      ["Analizador de Electrobisturíes","Equipamiento Especializado UGEM","Rigel Medical","277",12],
+      ["Analizador de Radiodiagnóstico","Equipamiento Especializado UGEM","RTI","Piranha",12],
+      ["Analizador de Incubadoras Neonatales","Equipamiento Especializado UGEM","Fluke Biomedical","IDA-8",12],
+      ["Cámara Termográfica","Equipamiento Especializado UGEM","Fluke","TiS75+",12],
+      ["Analizador de Calidad de Energía","Equipamiento Especializado UGEM","Fluke","1777",12],
+      ["Juego de Destornilladores","Herramienta Manual","Stanley","STMT71649",null],
+      ["Juego de Llaves Allen","Herramienta Manual","Wiha","Wiha-36997",null],
+      ["Maletín de Herramientas","Herramienta Manual","Milwaukee","48-22-8010",null]
+    ];
+    return seed.map(function (item, index) {
+      var requires = item[4] != null;
+      var lastDate = requires
+        ? (index % 7 === 0 ? "2025-11-20" : index % 5 === 0 ? "2025-12-20" : "2026-06-15")
+        : "";
+      var record = {
+        id_herramienta: uuid(),
+        codigo_interno: "HER-" + String(index + 1).padStart(4, "0"),
+        nombre_equipo: item[0],
+        categoria: item[1],
+        marca: item[2],
+        modelo: item[3],
+        numero_serie: "SN-" + String(260001 + index),
+        cantidad: 1,
+        costo_unitario: 0,
+        requiere_calibracion: requires,
+        frecuencia_calibracion_meses: item[4],
+        fecha_ultima_calibracion: lastDate,
+        laboratorio_calibracion_id: "",
+        laboratorio_calibracion: "",
+        fecha_adquisicion: "2026-01-" + String((index % 28) + 1).padStart(2, "0"),
+        vida_util_anios: requires ? 5 : null,
+        estado_equipo: "Operativo",
+        observaciones: "Registro inicial RM 0129/2026.",
+        documentos: [],
+        historial_calibraciones: [],
+        creado_en: stamp,
+        actualizado_en: stamp
+      };
+      updateCalculatedFields(record);
+      return record;
+    });
+  }
 
   function esc(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
@@ -84,11 +148,12 @@
 
   function loadTools() {
     try {
-      var saved = JSON.parse(localStorage.getItem(TOOL_KEY) || "[]");
-      tools = Array.isArray(saved) ? saved : [];
+      var raw = localStorage.getItem(TOOL_KEY);
+      var saved = raw == null ? null : JSON.parse(raw);
+      tools = Array.isArray(saved) ? saved : (raw == null ? seedTools() : []);
     } catch (e) {
-      tools = [];
-      toast("No se pudieron leer las herramientas guardadas; se inició una lista vacía.", true);
+      tools = seedTools();
+      toast("No se pudieron leer las herramientas guardadas; se cargaron los datos iniciales.", true);
     }
     tools.forEach(function (tool) {
       if (!tool.id_herramienta) tool.id_herramienta = uuid();
@@ -96,9 +161,13 @@
       if (!Array.isArray(tool.documentos)) tool.documentos = [];
       if (!Array.isArray(tool.historial_calibraciones)) tool.historial_calibraciones = [];
       if (tool.requiere_calibracion == null) tool.requiere_calibracion = false;
+      if (tool.cantidad == null || !Number.isFinite(Number(tool.cantidad))) tool.cantidad = 1;
+      if (tool.numero_serie == null) tool.numero_serie = "";
+      if (tool.costo_unitario == null) tool.costo_unitario = 0;
       if (!tool.estado_equipo) tool.estado_equipo = "Operativo";
       updateCalculatedFields(tool);
     });
+    saveTools();
   }
 
   function saveTools() {
@@ -182,6 +251,14 @@
     var host = document.getElementById("toolInventoryView");
     if (!host) return;
     host.innerHTML =
+      '<div class="stats" id="toolStats"></div>' +
+      '<div class="tools-action-buttons">' +
+        '<button class="btn" type="button" id="templateToolBtn"><span class="ic material-symbols-rounded" aria-hidden="true">description</span>Descargar Plantilla</button>' +
+        '<button class="btn" type="button" id="importToolBtn"><span class="ic material-symbols-rounded" aria-hidden="true">upload</span>Importar Excel</button>' +
+        '<button class="btn" type="button" id="exportToolBtn"><span class="ic material-symbols-rounded" aria-hidden="true">download</span>Exportar Excel</button>' +
+        '<button class="btn primary" type="button" id="newToolBtn"><span class="ic material-symbols-rounded" aria-hidden="true">add</span>Nueva Herramienta</button>' +
+      '</div>' +
+      '<input type="file" id="importToolFile" accept=".xlsx,.xls" hidden>' +
       '<div class="tools-toolbar">' +
         '<div class="field tools-search"><label for="toolSearch">Buscar por nombre o código</label><input class="input" type="search" id="toolSearch" placeholder="Nombre o código"></div>' +
         '<div class="field"><label for="toolCategoryFilter">Categoría</label><select class="select" id="toolCategoryFilter">' +
@@ -192,7 +269,7 @@
           '<option value="">Todos</option><option>Vigente</option><option>Por Vencer</option><option>Vencida</option><option>No Aplica</option></select></div>' +
         '<div class="field"><label for="toolStateFilter">Estado del equipo</label><select class="select" id="toolStateFilter">' +
           '<option value="">Todos</option>' + equipmentStates.map(function (status) { return "<option>" + status + "</option>"; }).join("") +
-        '</select></div><button class="btn primary" type="button" id="newToolBtn"><span class="ic material-symbols-rounded" aria-hidden="true">add</span>Nueva herramienta</button></div>' +
+        '</select></div></div>' +
       '<div class="tools-summary"><span id="toolResultCount"></span><span class="cell-muted">Cada registro representa una herramienta o equipo físico.</span></div>' +
       '<div class="card"><div class="table-wrap"><table class="data tools-table"><thead><tr>' +
         '<th>Código</th><th>Nombre</th><th>Categoría</th><th>Estado de calibración</th><th>Estado del equipo</th><th>Acciones</th>' +
@@ -207,11 +284,49 @@
         String(tool.codigo_interno || "").toLowerCase().indexOf(query) >= 0) &&
         (!filterCategory || tool.categoria === filterCategory) &&
         (!filterCalibration || tool.estado_calibracion === filterCalibration) &&
-        (!filterState || tool.estado_equipo === filterState);
+        (!filterState || tool.estado_equipo === filterState) &&
+        (quickFilter === "all" ||
+          (quickFilter === "vigentes" && tool.estado_calibracion === "Vigente") ||
+          (quickFilter === "attention" && (tool.estado_calibracion === "Por Vencer" || tool.estado_calibracion === "Vencida")));
     });
   }
 
+  function compliancePercent() {
+    var requirements = window.CMMSUGEMEquipment && window.CMMSUGEMEquipment.getRequirements();
+    if (!requirements) return 0;
+    var required = requirements.specialized.reduce(function (sum, item) { return sum + Number(item.quantity || 0); }, 0);
+    var existing = tools.reduce(function (sum, tool) {
+      return tool.categoria === "Equipamiento Especializado UGEM" && tool.estado_equipo !== "Dado de Baja"
+        ? sum + Math.max(0, Number(tool.cantidad || 0)) : sum;
+    }, 0);
+    return required > 0 ? existing / required * 100 : 0;
+  }
+
+  function renderToolStats() {
+    var host = document.getElementById("toolStats");
+    if (!host) return;
+    var total = tools.length;
+    var vigente = tools.filter(function (tool) { return tool.estado_calibracion === "Vigente"; }).length;
+    var attention = tools.filter(function (tool) {
+      return tool.estado_calibracion === "Por Vencer" || tool.estado_calibracion === "Vencida";
+    }).length;
+    var percent = compliancePercent();
+    var percentTone = percent >= 100 ? "success" : percent >= 85 ? "warning" : "danger";
+    var cards = [
+      { key:"all", title:"Total de Ítems", value:total, sub:"registros en el inventario", icon:"handyman", tone:"" },
+      { key:"vigentes", title:"Calibraciones Vigentes", value:vigente, sub:(total ? Math.round(vigente * 100 / total) : 0) + "% del total", icon:"check_circle", tone:"success" },
+      { key:"attention", title:"Requieren Atención", value:attention, sub:"calibraciones pendientes", icon:"warning", tone:"warning" },
+      { key:"compliance", title:"Cumplimiento UGEM", value:percent.toFixed(1) + "%", sub:"equipamiento especializado", icon:"analytics", tone:percentTone }
+    ];
+    host.innerHTML = cards.map(function (card) {
+      return '<button class="stat supplier-stat tool-stat'+(quickFilter===card.key?" active":"")+'" type="button" data-tool-quick="'+card.key+'" aria-pressed="'+(quickFilter===card.key)+'">' +
+        '<span class="stat-top"><span>'+card.title+'</span><span class="stat-icon supplier-stat-icon '+card.tone+'"><span class="ic material-symbols-rounded" aria-hidden="true">'+card.icon+'</span></span></span>' +
+        '<span class="stat-value">'+card.value+'</span><span class="stat-sub">'+card.sub+'</span></button>';
+    }).join("");
+  }
+
   function renderInventory() {
+    renderToolStats();
     var body = document.getElementById("toolTableBody");
     if (!body || !pager) return;
     var rows = filteredTools();
@@ -241,26 +356,207 @@
   function bindInventoryControls() {
     document.getElementById("toolSearch").addEventListener("input", function (event) {
       searchText = event.target.value;
+      quickFilter = "all";
       pager.reset();
       renderInventory();
     });
     document.getElementById("toolCategoryFilter").addEventListener("change", function (event) {
       filterCategory = event.target.value;
+      quickFilter = "all";
       pager.reset();
       renderInventory();
     });
     document.getElementById("toolCalibrationFilter").addEventListener("change", function (event) {
       filterCalibration = event.target.value;
+      quickFilter = "all";
       pager.reset();
       renderInventory();
     });
     document.getElementById("toolStateFilter").addEventListener("change", function (event) {
       filterState = event.target.value;
+      quickFilter = "all";
       pager.reset();
       renderInventory();
     });
     document.getElementById("newToolBtn").addEventListener("click", function () { openToolForm(null); });
+    document.getElementById("templateToolBtn").addEventListener("click", downloadToolTemplate);
+    document.getElementById("exportToolBtn").addEventListener("click", exportTools);
+    document.getElementById("importToolBtn").addEventListener("click", function () {
+      document.getElementById("importToolFile").click();
+    });
+    document.getElementById("importToolFile").addEventListener("change", function (event) {
+      importTools(event.target.files[0]);
+      event.target.value = "";
+    });
+    document.getElementById("toolStats").addEventListener("click", function (event) {
+      var button = event.target.closest("[data-tool-quick]");
+      if (!button) return;
+      var key = button.getAttribute("data-tool-quick");
+      if (key === "compliance") {
+        var complianceTab = document.querySelector('[data-tab="indicador"]');
+        if (complianceTab) complianceTab.click();
+        return;
+      }
+      quickFilter = key;
+      searchText = "";
+      filterCategory = "";
+      filterCalibration = "";
+      filterState = "";
+      document.getElementById("toolSearch").value = "";
+      document.getElementById("toolCategoryFilter").value = "";
+      document.getElementById("toolCalibrationFilter").value = "";
+      document.getElementById("toolStateFilter").value = "";
+      pager.reset();
+      renderInventory();
+    });
     document.getElementById("toolTableBody").addEventListener("click", handleToolAction);
+  }
+
+  var TOOL_EXPORT_HEADERS = [
+    "Código Interno","Nombre","Categoría","Marca","Modelo","Número de Serie","Cantidad",
+    "Requiere Calibración","Frecuencia Calibración (meses)","Fecha Última Calibración",
+    "Estado Calibración","Laboratorio de Calibración","Ubicación","Costo Unitario (Bs)"
+  ];
+
+  function exportToolRow(tool) {
+    return [
+      tool.codigo_interno || "", tool.nombre_equipo || "", tool.categoria || "", tool.marca || "",
+      tool.modelo || "", tool.numero_serie || "", tool.cantidad == null ? 1 : Number(tool.cantidad),
+      tool.requiere_calibracion ? "Sí" : "No", tool.frecuencia_calibracion_meses || "",
+      tool.fecha_ultima_calibracion || "", tool.estado_calibracion || "",
+      labName(tool.laboratorio_calibracion_id || tool.laboratorio_calibracion) || "",
+      tool.ubicacion || "", tool.costo_unitario == null ? "" : Number(tool.costo_unitario)
+    ];
+  }
+
+  function exportTools() {
+    if (typeof XLSX === "undefined") {
+      toast("No se encontró el motor de Excel.", true);
+      return;
+    }
+    var ws = XLSX.utils.aoa_to_sheet([TOOL_EXPORT_HEADERS].concat(tools.map(exportToolRow)));
+    ws["!cols"] = TOOL_EXPORT_HEADERS.map(function (header) { return { wch: Math.min(Math.max(header.length + 3, 15), 38) }; });
+    ws["!autofilter"] = { ref: "A1:N" + (tools.length + 1) };
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Herramientas");
+    var name = "Inventario_Herramientas_" + today() + ".xlsx";
+    XLSX.writeFile(wb, name);
+    toast("Excel descargado: " + name);
+  }
+
+  function downloadToolTemplate() {
+    if (typeof XLSX === "undefined") {
+      toast("No se encontró el motor de Excel.", true);
+      return;
+    }
+    var example1 = ["HER-1001","Multímetro Digital","Equipamiento Básico UGEM","Fluke","Fluke 117","SN-001",1,"Sí",12,"2026-06-15","Vigente","LABMET","Taller Biomédico",1850];
+    var example2 = ["HER-1002","Juego de Destornilladores","Herramienta Manual","Stanley","STMT71649","SN-002",1,"No","","","","","Almacén",450];
+    var ws = XLSX.utils.aoa_to_sheet([TOOL_EXPORT_HEADERS, example1, example2]);
+    ws["!cols"] = TOOL_EXPORT_HEADERS.map(function (header) { return { wch: Math.min(Math.max(header.length + 3, 15), 38) }; });
+    ws["!autofilter"] = { ref: "A1:N3" };
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Plantilla Herramientas");
+    XLSX.writeFile(wb, "Plantilla_Inventario_Herramientas.xlsx");
+    toast("Plantilla descargada: Plantilla_Inventario_Herramientas.xlsx");
+  }
+
+  function normalizeHeader(value) {
+    return String(value == null ? "" : value).normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+      .toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+  }
+
+  function parseYesNo(value) {
+    return ["si","sí","true","1","yes"].indexOf(normalizeHeader(value)) >= 0;
+  }
+
+  function parseExcelDate(value) {
+    if (value instanceof Date) {
+      return value.getFullYear() + "-" + String(value.getMonth()+1).padStart(2,"0") + "-" + String(value.getDate()).padStart(2,"0");
+    }
+    var text = String(value == null ? "" : value).trim();
+    var match = text.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (match) return match[3] + "-" + String(match[2]).padStart(2,"0") + "-" + String(match[1]).padStart(2,"0");
+    return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : "";
+  }
+
+  function importTools(file) {
+    if (!file || typeof XLSX === "undefined") {
+      if (!file) return;
+      toast("No se encontró el motor de Excel.", true);
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function (event) {
+      var success = 0;
+      var errors = 0;
+      try {
+        var wb = XLSX.read(event.target.result, { type:"array", cellDates:true });
+        var sheetName = wb.SheetNames.find(function (name) { return /herramient/i.test(name); }) || wb.SheetNames[0];
+        var rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval:"", raw:true });
+        rows.forEach(function (row) {
+          var mapped = {};
+          Object.keys(row).forEach(function (key) {
+            mapped[normalizeHeader(key)] = row[key];
+          });
+          var name = String(mapped["nombre"] || "").trim();
+          var category = String(mapped["categoria"] || "").trim();
+          if (!name || categories.indexOf(category) < 0) {
+            errors++;
+            return;
+          }
+          var requires = parseYesNo(mapped["requiere calibracion"]);
+          var frequency = requires ? Number(mapped["frecuencia calibracion meses"]) : null;
+          if (requires && (!Number.isInteger(frequency) || frequency < 1)) {
+            errors++;
+            return;
+          }
+          var code = String(mapped["codigo interno"] || "").trim() || nextCode();
+          var existingIndex = tools.findIndex(function (tool) { return tool.codigo_interno === code; });
+          var existing = existingIndex >= 0 ? tools[existingIndex] : null;
+          var quantity = Number(mapped["cantidad"]);
+          var cost = Number(String(mapped["costo unitario bs"] == null ? "" : mapped["costo unitario bs"]).replace(",", "."));
+          var labText = String(mapped["laboratorio de calibracion"] || "").trim();
+          var lab = supplierList().find(function (supplier) {
+            var label = supplier.nombre_comercial || supplier.razon_social || supplier.codigo_interno;
+            return labText && label === labText;
+          });
+          var record = Object.assign({}, existing || {});
+          record.id_herramienta = existing ? existing.id_herramienta : uuid();
+          record.codigo_interno = code;
+          record.nombre_equipo = name;
+          record.categoria = category;
+          record.marca = String(mapped["marca"] || "").trim();
+          record.modelo = String(mapped["modelo"] || "").trim();
+          record.numero_serie = String(mapped["numero de serie"] || "").trim();
+          record.cantidad = Number.isFinite(quantity) && quantity >= 0 ? quantity : 1;
+          record.costo_unitario = Number.isFinite(cost) ? cost : 0;
+          record.requiere_calibracion = requires;
+          record.frecuencia_calibracion_meses = frequency;
+          record.fecha_ultima_calibracion = parseExcelDate(mapped["fecha ultima calibracion"]);
+          record.laboratorio_calibracion_id = lab ? lab.id_proveedor : (labText || "");
+          record.ubicacion = String(mapped["ubicacion"] || "").trim();
+          record.estado_equipo = existing ? existing.estado_equipo : "Operativo";
+          record.documentos = existing && Array.isArray(existing.documentos) ? existing.documentos : [];
+          record.historial_calibraciones = existing && Array.isArray(existing.historial_calibraciones) ? existing.historial_calibraciones : [];
+          record.creado_en = existing ? existing.creado_en : new Date().toISOString();
+          record.actualizado_en = new Date().toISOString();
+          updateCalculatedFields(record);
+          if (existingIndex >= 0) tools[existingIndex] = record;
+          else tools.unshift(record);
+          success++;
+        });
+        saveTools();
+        pager.reset();
+        renderInventory();
+        renderIndicator();
+        notifyToolsUpdated();
+        toast("Se importaron " + success + " registros exitosamente, " + errors + " tuvieron errores.");
+      } catch (error) {
+        toast("No se pudo leer el archivo Excel.", true);
+      }
+    };
+    reader.onerror = function () { toast("No se pudo leer el archivo seleccionado.", true); };
+    reader.readAsArrayBuffer(file);
   }
 
   function nameFieldMarkup(category, value) {
@@ -357,6 +653,10 @@
         nameFieldMarkup(category, name) + '</div>' +
       '<div class="field"><label for="toolBrand">Marca</label><input class="input" id="toolBrand" maxlength="80"></div>' +
       '<div class="field"><label for="toolModel">Modelo</label><input class="input" id="toolModel" maxlength="80"></div>' +
+      '<div class="field"><label for="toolSerial">Número de Serie</label><input class="input" id="toolSerial" maxlength="80"></div>' +
+      '<div class="field"><label for="toolQuantity">Cantidad</label><input class="input" type="number" id="toolQuantity" min="0" step="1" value="1"></div>' +
+      '<div class="field"><label for="toolCost">Costo Unitario (Bs)</label><input class="input" type="number" id="toolCost" min="0" step="0.01"></div>' +
+      '<div class="field"><label for="toolLocation">Ubicación</label><input class="input" id="toolLocation" maxlength="120"></div>' +
       '<div class="field full"><label class="tool-checkbox-label"><input type="checkbox" id="toolRequiresCalibration"> Requiere calibración</label></div>' +
       '<div class="field"><label for="toolCalibrationFrequency">Frecuencia de calibración (meses)</label><input class="input" type="number" id="toolCalibrationFrequency" min="1" step="1" placeholder="12"></div>' +
       '<div class="field"><label for="toolCalibrationDate">Última calibración</label><input class="input" type="date" id="toolCalibrationDate"></div>' +
@@ -374,6 +674,10 @@
       '<div class="field full tool-certificate-hint"><span class="material-symbols-rounded" aria-hidden="true">attach_file</span>El certificado se adjunta desde la acción Documentos y queda vinculado al registro.</div>';
     document.getElementById("toolBrand").value = tool ? tool.marca || "" : "";
     document.getElementById("toolModel").value = tool ? tool.modelo || "" : "";
+    document.getElementById("toolSerial").value = tool ? tool.numero_serie || "" : "";
+    document.getElementById("toolQuantity").value = tool ? (tool.cantidad == null ? 1 : tool.cantidad) : 1;
+    document.getElementById("toolCost").value = tool ? (tool.costo_unitario == null ? "" : tool.costo_unitario) : "";
+    document.getElementById("toolLocation").value = tool ? tool.ubicacion || "" : "";
     document.getElementById("toolRequiresCalibration").checked = tool ? !!tool.requiere_calibracion : false;
     document.getElementById("toolCalibrationFrequency").value = tool ? tool.frecuencia_calibracion_meses || "" : "";
     document.getElementById("toolCalibrationDate").value = tool ? tool.fecha_ultima_calibracion || "" : "";
@@ -430,6 +734,12 @@
     record.categoria = document.getElementById("toolCategory").value;
     record.marca = document.getElementById("toolBrand").value.trim();
     record.modelo = document.getElementById("toolModel").value.trim();
+    record.numero_serie = document.getElementById("toolSerial").value.trim();
+    var quantity = Number(document.getElementById("toolQuantity").value);
+    record.cantidad = Number.isInteger(quantity) && quantity >= 0 ? quantity : 1;
+    var cost = Number(document.getElementById("toolCost").value);
+    record.costo_unitario = Number.isFinite(cost) && cost >= 0 ? cost : 0;
+    record.ubicacion = document.getElementById("toolLocation").value.trim();
     record.requiere_calibracion = document.getElementById("toolRequiresCalibration").checked;
     record.frecuencia_calibracion_meses = record.requiere_calibracion
       ? (document.getElementById("toolCalibrationFrequency").value ? Number(document.getElementById("toolCalibrationFrequency").value) : null)
@@ -503,7 +813,9 @@
     document.getElementById("toolDetailBody").innerHTML =
       detailGroup("Identificación", [
         detailRow("Categoría", tool.categoria), detailRow("Código", tool.codigo_interno),
-        detailRow("Nombre", tool.nombre_equipo), detailRow("Marca", tool.marca), detailRow("Modelo", tool.modelo)
+        detailRow("Nombre", tool.nombre_equipo), detailRow("Marca", tool.marca), detailRow("Modelo", tool.modelo),
+        detailRow("Número de Serie", tool.numero_serie), detailRow("Cantidad", tool.cantidad),
+        detailRow("Ubicación", tool.ubicacion), detailRow("Costo Unitario (Bs)", tool.costo_unitario)
       ]) +
       detailGroup("Calibración", [
         detailRow("Requiere calibración", tool.requiere_calibracion),
@@ -786,9 +1098,12 @@
   }
 
   function countExisting(category, name) {
-    return tools.filter(function (tool) {
-      return tool.categoria === category && tool.nombre_equipo === name && tool.estado_equipo !== "Dado de Baja";
-    }).length;
+    return tools.reduce(function (sum, tool) {
+      if (tool.categoria === category && tool.nombre_equipo === name && tool.estado_equipo !== "Dado de Baja") {
+        return sum + Math.max(0, Number(tool.cantidad || 0));
+      }
+      return sum;
+    }, 0);
   }
 
   function indicatorRows(items, category) {
@@ -811,8 +1126,9 @@
       return;
     }
     var requiredTotal = requirements.specialized.reduce(function (sum, item) { return sum + item.quantity; }, 0);
-    var existingTotal = requirements.specialized.reduce(function (sum, item) {
-      return sum + countExisting("Equipamiento Especializado UGEM", item.name);
+    var existingTotal = tools.reduce(function (sum, tool) {
+      return tool.categoria === "Equipamiento Especializado UGEM" && tool.estado_equipo !== "Dado de Baja"
+        ? sum + Math.max(0, Number(tool.cantidad || 0)) : sum;
     }, 0);
     var percent = requiredTotal > 0 ? existingTotal / requiredTotal * 100 : 0;
     var tone = percent >= 100 ? "ok" : percent >= 85 ? "warn" : "danger";

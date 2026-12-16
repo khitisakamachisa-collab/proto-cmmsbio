@@ -19,6 +19,16 @@ const ACTION_META = {
 
 const CHANGELOG = [
   {
+    version: "0.5.2",
+    date: "2026-12-15",
+    title: "Completar módulo de Gestión de Herramientas",
+    changes: [
+      "Tipo: Mejora.",
+      "Se agregaron las 4 tarjetas KPI (Total, Calibraciones Vigentes, Requieren Atención y Cumplimiento UGEM), la funcionalidad completa de Importar/Exportar Excel con plantilla.",
+      "Se cargó una base inicial con marcas y modelos realistas de equipamiento básico, especializado y herramientas manuales según RM 0129/2026."
+    ]
+  },
+  {
     version: "0.5.1",
     date: "2026-12-15",
     title: "Reestructuración de Gestión de Herramientas con integración de Equipamiento UGEM",
@@ -195,6 +205,12 @@ let historyFilter = "todos";
 /* ---------- Persistencia ---------- */
 function histSeed() {
   return [
+    {
+      id: uuid(), type: "system", at: "2026-12-15T23:18:44",
+      title: "Completar módulo de Gestión de Herramientas",
+      detail: "Versión v0.5.2 · Tipo: Mejora. Se agregaron 4 KPI funcionales, Importar/Exportar Excel con plantilla y seed data RM 0129/2026.",
+      icon: "handyman"
+    },
     {
       id: uuid(), type: "system", at: "2026-12-13T00:00:00",
       title: "Uniformidad entre módulos CRUD",
