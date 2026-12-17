@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block" rel="stylesheet">
   <link rel="stylesheet" href="assets/styles.css">
   <link rel="stylesheet" href="assets/shell.css">
@@ -17,61 +18,203 @@
   <main class="main">
     <header class="page-head">
       <div>
-        <div class="eyebrow">Seguridad y accesos</div>
-        <div class="page-title"><span class="page-title-icon"><span class="ic material-symbols-rounded" aria-hidden="true">group</span></span><h1>Usuarios</h1></div>
-        <p class="page-sub">Cuentas, perfiles y permisos del personal: administrador, ingeniero biomédico, técnico y enfermería.</p>
+        <div class="eyebrow">Seguridad y accesos · Anexo 2 · MOF UGEM</div>
+        <div class="page-title"><span class="page-title-icon"><span class="ic material-symbols-rounded" aria-hidden="true">group</span></span><h1>Usuarios, Roles y MOF UGEM</h1></div>
+        <p class="page-sub">Administra el personal técnico, los perfiles de acceso y los cargos de la Unidad de Gestión de Equipamiento Médico.</p>
       </div>
       <div class="head-actions">
-        <button class="help-btn" type="button" data-help="usuarios" title="Ayuda sobre Usuarios" aria-label="Ayuda sobre Usuarios"><span class="material-symbols-rounded" aria-hidden="true">help</span></button>
+        <a class="help-btn" href="AyudaUsuarios.html" title="Ayuda contextual de Usuarios" aria-label="Ayuda contextual de Usuarios"><span class="material-symbols-rounded" aria-hidden="true">help</span></a>
       </div>
     </header>
 
-    <div class="tabs" data-tabs role="tablist" aria-label="Secciones de Usuarios">
-      <button class="tab active" type="button" data-tab="listado" role="tab" aria-selected="true"><span class="ic material-symbols-rounded" aria-hidden="true">group</span>Listado de Usuarios</button>
-      <button class="tab" type="button" data-tab="roles" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">admin_panel_settings</span>Roles y Permisos</button>
-      <button class="tab" type="button" data-tab="diccionario" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">menu_book</span>Diccionario de Datos</button>
+    <div class="tabs users-tabs" data-tabs role="tablist" aria-label="Secciones de Usuarios y MOF">
+      <button class="tab active" id="tab-personal" type="button" data-tab="personal" role="tab" aria-selected="true" aria-controls="panel-personal"><span class="ic material-symbols-rounded" aria-hidden="true">badge</span>Personal UGEM <span class="tab-count" id="personalCount">6</span></button>
+      <button class="tab" id="tab-organigrama" type="button" data-tab="organigrama" role="tab" aria-selected="false" aria-controls="panel-organigrama"><span class="ic material-symbols-rounded" aria-hidden="true">account_tree</span>Organigrama y Cargos (Tabla 2)</button>
+      <button class="tab" id="tab-requisitos" type="button" data-tab="requisitos" role="tab" aria-selected="false" aria-controls="panel-requisitos"><span class="ic material-symbols-rounded" aria-hidden="true">verified_user</span>Requisitos y Competencias</button>
+      <button class="tab" id="tab-diccionario" type="button" data-tab="diccionario" role="tab" aria-selected="false" aria-controls="panel-diccionario"><span class="ic material-symbols-rounded" aria-hidden="true">menu_book</span>Diccionario de Datos <span class="tab-count">12</span></button>
     </div>
 
-    <section class="tab-panel" data-panel="listado">
-      <div class="filters">
-        <div class="search"><span class="ic material-symbols-rounded" aria-hidden="true">search</span><input class="input" id="userSearch" placeholder="Buscar por nombre, correo o rol"></div>
-        <select class="select filter-select" id="userStateFilter" aria-label="Filtrar estado">
-          <option value="">Todos los estados</option><option>Activo</option><option>Inactivo</option>
-        </select>
-        <button class="btn primary" id="newUserBtn" type="button"><span class="ic material-symbols-rounded" aria-hidden="true">person_add</span>Nuevo Usuario</button>
+    <section class="tab-panel" id="panel-personal" data-panel="personal" role="tabpanel" aria-labelledby="tab-personal">
+      <div class="stats users-stat-grid">
+        <article class="stat"><div class="stat-top"><span>Dotación Activa</span><span class="stat-icon"><span class="ic material-symbols-rounded" aria-hidden="true">groups</span></span></div><div class="stat-value" id="statStaff">6 / 6</div><div class="stat-sub"><span id="engineerCount">2</span> Ing. Clínicos · <span id="technicianCount">4</span> Técnicos</div></article>
+        <article class="stat"><div class="stat-top"><span>Cumplimiento Anexo 1/2</span><span class="stat-icon supplier-stat-icon success"><span class="ic material-symbols-rounded" aria-hidden="true">task_alt</span></span></div><div class="stat-value" id="statCompliance">100%</div><div class="stat-sub">Requisitos MOF registrados</div></article>
+        <article class="stat"><div class="stat-top"><span>Registro SIB Vigente</span><span class="stat-icon supplier-stat-icon blue"><span class="ic material-symbols-rounded" aria-hidden="true">workspace_premium</span></span></div><div class="stat-value" id="statSib">2 / 2</div><div class="stat-sub">Ingenieros Clínicos con matrícula</div></article>
+        <article class="stat"><div class="stat-top"><span>Capacitación Continua</span><span class="stat-icon"><span class="ic material-symbols-rounded" aria-hidden="true">school</span></span></div><div class="stat-value">92%</div><div class="stat-sub">Meta trimestral RM 0129/2026</div></article>
       </div>
-      <div class="card"><div class="table-wrap"><table class="data users-table"><thead><tr><th>Usuario</th><th>Correo</th><th>Rol</th><th>Estado</th><th>Última conexión</th><th class="th-actions">Acciones</th></tr></thead><tbody id="usersTableBody"></tbody></table></div></div>
+
+      <p class="users-note" id="legacyAdminNote" hidden>La cuenta Administrador CMMS preexistente se conserva separada del padrón MOF; no se incluye en la dotación UGEM ni en sus indicadores.</p>
+
+      <div class="users-toolbar">
+        <div class="users-toolbar-main">
+          <div class="users-filter-group" role="group" aria-label="Buscar y filtrar personal UGEM">
+            <div class="search"><span class="ic material-symbols-rounded" aria-hidden="true">search</span><input class="input" type="search" id="search-users" placeholder="Buscar profesional, cargo, SIB o servicio..." aria-label="Buscar personal"></div>
+            <button class="btn users-filter active" type="button" data-user-filter="all" aria-pressed="true">Todos (<span id="staffTotalCount">6</span>)</button>
+            <button class="btn users-filter" type="button" data-user-filter="ingeniero" aria-pressed="false">Ingeniero Clínico (<span id="engineerFilterCount">2</span>)</button>
+            <button class="btn users-filter" type="button" data-user-filter="tecnico" aria-pressed="false">Técnico Mant. (<span id="technicianFilterCount">4</span>)</button>
+            <select class="select filter-select" id="userStateFilter" aria-label="Filtrar por estado">
+              <option value="">Todos los estados</option><option value="Activo">Activo</option><option value="Inactivo">Inactivo</option>
+            </select>
+          </div>
+          <span class="users-result-count" id="userResultCount" aria-live="polite">6 de 6 perfiles</span>
+        </div>
+        <div class="users-toolbar-actions">
+          <button class="btn" type="button" id="exportMofBtn"><span class="ic material-symbols-rounded" aria-hidden="true">download</span>Exportar MOF</button>
+          <button class="btn primary" type="button" id="newUserBtn"><span class="ic material-symbols-rounded" aria-hidden="true">person_add</span>Registrar Personal</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table class="data users-table">
+            <thead><tr><th>Profesional / Registro</th><th>Rol Normativo (Anexo 2)</th><th>Cargo y Servicios Asignados</th><th>Perfil CMMS</th><th>Estado</th><th class="th-actions">Acciones</th></tr></thead>
+            <tbody id="users-tbody"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
-    <section class="tab-panel" data-panel="roles" hidden>
-      <div class="card"><div class="table-wrap"><table class="data roles-table"><thead><tr><th>Rol</th><th>Permisos principales</th></tr></thead><tbody id="rolesTableBody"></tbody></table></div></div>
+    <section class="tab-panel" id="panel-organigrama" data-panel="organigrama" role="tabpanel" aria-labelledby="tab-organigrama" hidden>
+      <p class="panel-intro">Estructura jerárquica de la Unidad de Gestión de Equipamiento Médico según el Gráfico 1 y la Tabla N° 2 del Anexo 2.</p>
+      <article class="card users-section-card">
+        <div class="users-org">
+          <div class="users-org-node"><strong>Departamento Administrativo Financiero</strong><span>Dependencia institucional de la UGEM</span></div>
+          <span class="users-org-arrow material-symbols-rounded" aria-hidden="true">arrow_downward</span>
+          <div class="users-org-node primary"><strong>Jefe de la Unidad UGEM</strong><span>Ingeniero Clínico · coordinación y supervisión general</span></div>
+          <span class="users-org-arrow material-symbols-rounded" aria-hidden="true">arrow_downward</span>
+          <div class="users-card-grid three">
+            <article class="users-info-card"><span class="users-info-label">Gestión de Mantenimiento</span><h3>Responsable de Gestión de Mantenimiento</h3><p>Planes preventivos, contratos de servicio y disponibilidad de repuestos.</p></article>
+            <article class="users-info-card"><span class="users-info-label">Ejecución · Críticos y Diagnóstico</span><h3>Servicio técnico de áreas críticas y diagnóstico</h3><p>UCI, Quirófano, Urgencias, Imagenología y Laboratorio Clínico; intervenciones registradas en CMMS.</p></article>
+            <article class="users-info-card"><span class="users-info-label">Ambulatorios y Seguridad Eléctrica</span><h3>Servicio técnico ambulatorio</h3><p>Consulta Externa, Esterilización, seguridad eléctrica y guardia.</p></article>
+          </div>
+        </div>
+      </article>
+      <article class="card users-section-card" style="margin-top:14px">
+        <div class="users-section-head"><h2>Asignación de cargos (Tabla N° 2)</h2><p>La división funcional se ajusta a la dotación y los servicios de la institución.</p></div>
+        <div class="users-card-grid">
+          <div class="users-info-card"><h3>Dos o más Ingenieros Clínicos</h3><p>Uno asume como Jefe de la UGEM; los demás ejercen como responsables de Gestión de Mantenimiento.</p></div>
+          <div class="users-info-card"><h3>Personal Técnico</h3><p>Los Técnicos en Mantenimiento ejecutan y documentan intervenciones en las áreas clínicas asignadas.</p></div>
+        </div>
+      </article>
     </section>
 
-    <section class="tab-panel" data-panel="diccionario" hidden>
-      <div class="card"><div class="table-wrap"><table class="data"><thead><tr><th>Campo</th><th>Tipo</th><th>Descripción</th></tr></thead><tbody id="usersDictBody"></tbody></table></div></div>
+    <section class="tab-panel" id="panel-requisitos" data-panel="requisitos" role="tabpanel" aria-labelledby="tab-requisitos" hidden>
+      <p class="panel-intro">Requisitos mínimos y límites de competencia conforme a la Tabla N° 1 y la Nota Aclaratoria del Anexo 2.</p>
+      <div class="users-card-grid">
+        <article class="card users-section-card">
+          <div class="users-section-head"><span class="users-info-label">Tabla N° 1 · Anexo 2</span><h2>Requisitos Mínimos de Perfil</h2></div>
+          <div class="users-info-card"><h3>Ingeniero Clínico · Registro SIB obligatorio</h3><ul><li>Ingeniería Biomédica: título, diplomado o curso en mantenimiento y al menos 1 año de experiencia.</li><li>Ingeniería Electrónica o afín: título y maestría con 1 año de experiencia, o al menos 3 años de experiencia en equipos médicos.</li></ul></div>
+          <div class="users-info-card" style="margin-top:10px"><h3>Técnico en Mantenimiento de Equipos Médicos</h3><ul><li>Técnico Superior en Electromedicina: al menos 1 año de experiencia. Técnico Medio en Biomédica: al menos 2 años.</li><li>Técnico Superior en Electrónica: curso y 1 año (o 2 años) de experiencia. Técnico Medio en Electrónica: curso y 2 años (o 3 años) de experiencia.</li></ul></div>
+        </article>
+        <article class="card users-section-card">
+          <div class="users-section-head"><span class="users-info-label">Nota Aclaratoria · Anexo 2</span><h2>Exclusiones de Competencia UGEM</h2><p>El personal UGEM no debe asumir actividades ajenas a su perfil técnico:</p></div>
+          <ul class="usage-list">
+            <li>Participación o permanencia en cirugías, como preparación de torres laparoscópicas, microscopios o bombas extracorpóreas.</li>
+            <li>Preparación previa de máquinas de anestesia y ventiladores mecánicos para la atención de pacientes.</li>
+            <li>Mantenimiento de infraestructura, instalaciones hospitalarias, equipos industriales o de ofimática.</li>
+            <li>Instalación de software hospitalario o aplicativos médicos externos al software propio del equipo biomédico.</li>
+          </ul>
+        </article>
+      </div>
+      <article class="card users-section-card" style="margin-top:14px">
+        <div class="users-section-head"><span class="users-info-label">Acceso y permisos CMMS</span><h2>Perfiles de Sistema (UGEM, Enfermería y Consulta)</h2><p>Los perfiles CMMS aplican permisos de acceso; no amplían las competencias normativas de cada función.</p></div>
+        <div class="users-card-grid four">
+          <div class="users-info-card"><span class="users-info-label">Administrador UGEM</span><h3>Ingeniero Clínico Jefe</h3><p>Gestión de personal, MOF, contratos, indicadores y órdenes de servicio.</p></div>
+          <div class="users-info-card"><span class="users-info-label">Gestor / Ejecutor</span><h3>Ingeniero responsable / Técnico</h3><p>Planes preventivos, ejecución de órdenes, Hoja de Vida y registro de repuestos.</p></div>
+          <div class="users-info-card"><span class="users-info-label">Enfermería / Servicio</span><h3>Personal clínico usuario</h3><p>Cuidado Diario de Equipos (Anexo 11), solicitudes de servicio y reporte de fallas.</p></div>
+          <div class="users-info-card"><span class="users-info-label">Consulta · Solo Lectura</span><h3>Auditoría / Dirección</h3><p>Consulta de inventario, Bitácora, reportes e indicadores sin editar registros.</p></div>
+        </div>
+      </article>
+    </section>
+
+    <section class="tab-panel" id="panel-diccionario" data-panel="diccionario" role="tabpanel" aria-labelledby="tab-diccionario" hidden>
+      <div class="card users-section-card">
+        <div class="users-section-head">
+          <span class="users-info-label">Esquema de datos · Usuarios y Anexo 2</span>
+          <h2>Diccionario de Datos de Usuarios y MOF UGEM</h2>
+          <p>Campos de cuenta CMMS y atributos normativos usados en la ficha de personal.</p>
+        </div>
+        <div class="filters" id="dictFilters" role="group" aria-label="Filtrar diccionario por origen">
+          <button class="btn users-filter active" type="button" data-dict-filter="all" aria-pressed="true">Todos (12)</button>
+          <button class="btn users-filter" type="button" data-dict-filter="cmms" aria-pressed="false">Cuenta CMMS (7)</button>
+          <button class="btn users-filter" type="button" data-dict-filter="mof" aria-pressed="false">MOF Anexo 2 (5)</button>
+          <span class="users-result-count" id="dictResultCount" aria-live="polite">12 campos</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data users-dictionary-table">
+            <thead><tr><th>Campo</th><th>Tipo / Formato</th><th>Obligatorio</th><th>Origen</th><th>Descripción y Regla Normativa</th></tr></thead>
+            <tbody id="usersDictBody"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
   </main>
 </div>
 
 <div class="overlay" id="userOverlay" aria-hidden="true">
-  <div class="modal small" role="dialog" aria-modal="true" aria-labelledby="userModalTitle">
-    <div class="modal-head"><div><h2 class="modal-title" id="userModalTitle">Nuevo Usuario</h2><div class="modal-sub">Datos de cuenta y perfil de acceso</div></div><button class="icon-btn" id="userClose" type="button" aria-label="Cerrar"><span class="ic material-symbols-rounded">close</span></button></div>
-    <div class="modal-body" style="overflow-y:auto;padding:18px 22px">
-      <form id="userForm" class="form-grid">
-        <div class="field full"><label for="userName">Nombre completo <span class="req">*</span></label><input class="input" id="userName" required></div>
-        <div class="field full"><label for="userEmail">Correo <span class="req">*</span></label><input class="input" id="userEmail" type="email" required></div>
-        <div class="field"><label for="userRole">Rol</label><select class="select" id="userRole"></select></div>
-        <div class="field"><label for="userStatus">Estado</label><select class="select" id="userStatus"><option>Activo</option><option>Inactivo</option></select></div>
-        <div class="field"><label for="userPassword" id="passwordLabel">Contraseña</label><input class="input" id="userPassword" type="password"></div>
-        <div class="field"><label for="userPasswordConfirm">Confirmar contraseña</label><input class="input" id="userPasswordConfirm" type="password"></div>
-      </form>
+  <section class="modal user-form" role="dialog" aria-modal="true" aria-labelledby="userModalTitle">
+    <form id="userForm" class="user-form">
+      <header class="modal-head">
+        <div><h2 class="modal-title" id="userModalTitle">Registrar Personal UGEM</h2><div class="modal-sub" id="userModalSub">Completa los datos de cuenta y el perfil normativo.</div></div>
+        <button class="icon-btn" id="userClose" type="button" aria-label="Cerrar formulario"><span class="ic material-symbols-rounded" aria-hidden="true">close</span></button>
+      </header>
+      <div class="modal-body user-form-body">
+        <input id="userId" type="hidden">
+        <div class="user-form-grid">
+          <div class="field full"><label for="userName">Nombre completo <span class="users-required">*</span></label><input class="input" id="userName" name="nombre_completo" maxlength="120" autocomplete="name" required></div>
+          <div class="field full"><label for="userEmail">Correo institucional <span class="users-required">*</span></label><input class="input" id="userEmail" name="correo" type="email" maxlength="120" autocomplete="email" required></div>
+          <div class="field full"><label for="userRole">Rol <span class="users-required">*</span></label><select class="select" id="userRole" name="rol" required></select></div>
+          <div class="field full"><label for="userSib">Registro SIB / matrícula <span class="users-required" id="userSibRequired" hidden>*</span></label><input class="input" id="userSib" name="registro_sib" maxlength="32"><div class="users-muted-hint" id="userSibOptional">Obligatorio para el rol Ingeniero Clínico.</div></div>
+          <div class="field full"><label for="userEducation">Formación académica <span class="users-required">*</span></label><input class="input" id="userEducation" name="formacion_academica" maxlength="150" required></div>
+          <div class="field"><label for="userExperience">Experiencia (años) <span class="users-required">*</span></label><input class="input" id="userExperience" name="experiencia_anios" type="number" min="0" max="99.9" step="0.1" required></div>
+          <div class="field"><label for="userCargo">Cargo UGEM <span class="users-required">*</span></label><input class="input" id="userCargo" name="cargo_ugem" maxlength="80" required></div>
+          <div class="field full"><label for="userServices">Servicios asignados <span class="users-required">*</span></label><textarea class="input" id="userServices" name="servicios_asignados" maxlength="500" required></textarea></div>
+          <div class="field"><label for="userPassword" id="passwordLabel">Contraseña <span class="users-required">*</span></label><input class="input" id="userPassword" name="password" type="password" autocomplete="new-password"><div class="users-muted-hint" id="userPasswordHint">Necesaria para crear la cuenta de acceso.</div></div>
+          <div class="field"><label for="userPasswordConfirm">Confirmar contraseña <span class="users-required">*</span></label><input class="input" id="userPasswordConfirm" name="password_confirm" type="password" autocomplete="new-password"></div>
+        </div>
+      </div>
+      <footer class="modal-foot"><span class="users-muted-hint">Los campos con * son obligatorios; el SIB aplica a Ingeniería Clínica.</span><div class="modal-foot-actions"><button class="btn" id="userCancel" type="button">Cancelar</button><button class="btn primary" type="submit"><span class="ic material-symbols-rounded" aria-hidden="true">save</span>Guardar en MOF</button></div></footer>
+    </form>
+  </section>
+</div>
+
+<div class="overlay drawer-overlay" id="userDrawerOverlay" aria-hidden="true">
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-name">
+    <header class="drawer-head">
+      <div class="drawer-head-row">
+        <div><div class="eyebrow" id="drawer-code"></div><h2 id="drawer-name"></h2><div class="drawer-sub" id="drawer-role"></div></div>
+        <button class="icon-btn" id="userDrawerClose" type="button" aria-label="Cerrar ficha MOF"><span class="ic material-symbols-rounded" aria-hidden="true">close</span></button>
+      </div>
+      <div class="drawer-badges"><span class="badge b-teal" id="drawer-profile"></span><span class="badge b-ok" id="drawer-status"></span></div>
+    </header>
+    <div class="drawer-body">
+      <section class="detail-group"><h4>Perfil y Requisitos · Anexo 2</h4>
+        <dl class="detail-row"><dt>Identificador</dt><dd class="mono" id="drawer-id"></dd></dl>
+        <dl class="detail-row"><dt>Formación</dt><dd id="drawer-edu"></dd></dl>
+        <dl class="detail-row"><dt>Experiencia</dt><dd id="drawer-exp"></dd></dl>
+        <dl class="detail-row"><dt>Registro SIB</dt><dd class="mono" id="drawer-sib">—</dd></dl>
+        <dl class="detail-row"><dt>Cargo UGEM</dt><dd id="drawer-cargo"></dd></dl>
+        <dl class="detail-row"><dt>Correo</dt><dd id="drawer-email"></dd></dl>
+        <dl class="detail-row"><dt>Última conexión</dt><dd class="mono" id="drawer-last-login"></dd></dl>
+        <dl class="detail-row"><dt>Fecha creación</dt><dd class="mono" id="drawer-created"></dd></dl>
+        <dl class="detail-row"><dt>Servicios asignados</dt><dd id="drawer-scope"></dd></dl>
+      </section>
+      <section class="detail-group"><h4>Funciones Normativas Asignadas</h4><ul class="usage-list" id="drawer-funcs"></ul></section>
     </div>
-    <div class="modal-foot"><div></div><div class="modal-foot-actions"><button class="btn" id="userCancel" type="button">Cancelar</button><button class="btn primary" id="userSave" type="button"><span class="ic material-symbols-rounded">save</span>Guardar</button></div></div>
-  </div>
+    <footer class="drawer-foot"><button class="btn" type="button" data-close-drawer>Cerrar</button></footer>
+  </aside>
+</div>
+
+<div class="overlay" id="deactivateOverlay" aria-hidden="true">
+  <section class="modal small" role="alertdialog" aria-modal="true" aria-labelledby="deactivateTitle" aria-describedby="deactivateUserMessage">
+    <header class="modal-head"><div><h2 class="modal-title" id="deactivateTitle">Desactivar Usuario</h2><div class="modal-sub">Baja lógica · se conserva la trazabilidad</div></div><button class="icon-btn" id="deactivateClose" type="button" aria-label="Cerrar confirmación"><span class="ic material-symbols-rounded" aria-hidden="true">close</span></button></header>
+    <div class="user-confirm-copy" id="deactivateUserMessage">La cuenta cambiará a Inactivo; su historial permanecerá disponible.</div>
+    <footer class="modal-foot"><span></span><div class="modal-foot-actions"><button class="btn" id="deactivateCancel" type="button">Cancelar</button><button class="btn danger" id="deactivateConfirm" type="button"><span class="ic material-symbols-rounded" aria-hidden="true">person_off</span>Confirmar Baja Lógica</button></div></footer>
+  </section>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="assets/shell.js"></script>
+<script src="assets/history.js"></script>
 <script src="assets/usuarios.js"></script>
 </body>
 </html>

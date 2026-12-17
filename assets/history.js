@@ -17,6 +17,23 @@ const ACTION_META = {
   system: { label: "Hito", icon: "system", cls: "system" }
 };
 
+function historyUuid() {
+  if (typeof uuid === "function") return uuid();
+  return window.crypto && crypto.randomUUID
+    ? crypto.randomUUID()
+    : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (char) {
+      const random = Math.random() * 16 | 0;
+      return (char === "x" ? random : (random & 3 | 8)).toString(16);
+    });
+}
+function historyNowStamp() {
+  if (typeof nowStamp === "function") return nowStamp();
+  const date = new Date();
+  const pad = function (value) { return String(value).padStart(2, "0"); };
+  return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) +
+    "T" + pad(date.getHours()) + ":" + pad(date.getMinutes()) + ":" + pad(date.getSeconds());
+}
+
 const CHANGELOG = [
   {
     version: "0.5.2",
@@ -206,85 +223,85 @@ let historyFilter = "todos";
 function histSeed() {
   return [
     {
-      id: uuid(), type: "system", at: "2026-12-15T23:18:44",
+      id: historyUuid(), type: "system", at: "2026-12-15T23:18:44",
       title: "Completar módulo de Gestión de Herramientas",
       detail: "Versión v0.5.2 · Tipo: Mejora. Se agregaron 4 KPI funcionales, Importar/Exportar Excel con plantilla y seed data RM 0129/2026.",
       icon: "handyman"
     },
     {
-      id: uuid(), type: "system", at: "2026-12-13T00:00:00",
+      id: historyUuid(), type: "system", at: "2026-12-13T00:00:00",
       title: "Uniformidad entre módulos CRUD",
       detail: "Versión v0.4.4 · Tipo: Mejora de consistencia. Se unificaron los patrones de Equipos, Repuestos y Proveedores: paginación, documentos, identificación visual y tarjetas KPI. Se actualizó la pestaña Reglas de Uso.",
       icon: "rule"
     },
     {
-      id: uuid(), type: "system", at: "2026-12-13T00:00:00",
+      id: historyUuid(), type: "system", at: "2026-12-13T00:00:00",
       title: "Unificación de patrones y Reglas de Uso",
       detail: "Versión v0.4.2 · Tipo: Mejora / Corrección de consistencia. Se corrigió el detalle de Proveedores a drawer, se unificó GestorDocumentos para Equipos y contratos, se estandarizaron los contadores de documentos y se documentó la auditoría de módulos.",
       icon: "rule"
     },
     {
-      id: uuid(), type: "system", at: "2026-12-12T23:40:41",
+      id: historyUuid(), type: "system", at: "2026-12-12T23:40:41",
       title: "Refinamientos UI/UX y documentos de Proveedores",
       detail: "Versión v0.4.1 · Tipo: Mejora. Roles corporativos de contacto, notas de especialidad, drawer de contactos, columna Respuesta (h), acciones de contrato y documentos simulados.",
       icon: "contact_page"
     },
     {
-      id: uuid(), type: "system", at: "2026-12-12T22:18:55",
+      id: historyUuid(), type: "system", at: "2026-12-12T22:18:55",
       title: "Implementación del Módulo de Proveedores",
       detail: "Versión v0.4.0 · Se creó la tabla y la interfaz completa de proveedores con registro AGEMED, acreditación IBMETRO, tiempo de respuesta ≤ 72 h, evaluaciones y contratos asociados.",
       icon: "apartment"
     },
     {
-      id: uuid(), type: "system", at: "2026-12-12T20:50:32",
+      id: historyUuid(), type: "system", at: "2026-12-12T20:50:32",
       title: "Nueva tabla UGEM",
       detail: "Versión v0.3.0 · Se creó la tabla UGEM en el Excel para almacenar datos institucionales, infraestructura y recursos humanos según RM 0129/2026.",
       icon: "local_hospital"
     },
     {
-      id: uuid(), type: "system", at: "2026-12-12T20:49:32",
+      id: historyUuid(), type: "system", at: "2026-12-12T20:49:32",
       title: "Pestaña Unidad de Gestión",
       detail: "Versión v0.3.0 · Se agregó la pestaña UNIDAD DE GESTIÓN con cálculo automático y modo manual.",
       icon: "settings"
     },
     {
-      id: uuid(), type: "system", at: "2026-12-12T20:48:32",
+      id: historyUuid(), type: "system", at: "2026-12-12T20:48:32",
       title: "Página Usuarios",
       detail: "Versión v0.3.0 · Se implementó la gestión de roles, permisos y seed inicial de administrador.",
       icon: "group"
     },
     {
-      id: uuid(), type: "system", at: "2026-12-12T20:47:32",
+      id: historyUuid(), type: "system", at: "2026-12-12T20:47:32",
       title: "Exportación Formulario Anexo 1",
       detail: "Versión v0.3.0 · Se implementó la exportación al Formulario Oficial del Anexo 1 de RM 0129/2026.",
       icon: "download"
     },
     {
-      id: uuid(), type: "system", at: "2026-12-05T11:20:00",
+      id: historyUuid(), type: "system", at: "2026-12-05T11:20:00",
       title: "Menú retráctil y documentos por equipo",
       detail: "Se añadió navegación de solo iconos, medios de identificación, EMDN, EOS y gestión de documentos adjuntos.",
       icon: "attach_file"
     },
     {
-      id: uuid(), type: "system", at: "2026-12-05T10:40:00",
+      id: historyUuid(), type: "system", at: "2026-12-05T10:40:00",
       title: "Guía visual e historial incorporados",
       detail: "Se añadió tipografía Inter, iconos Material Symbols Rounded, bitácora de acciones y guía de estilo.",
       icon: "palette"
     },
     {
-      id: uuid(), type: "system", at: "2026-12-05T10:25:00",
+      id: historyUuid(), type: "system", at: "2026-12-05T10:25:00",
       title: "Exportación e importación de datos",
       detail: "El catálogo puede descargarse a Excel y volver a cargarse desde Excel o CSV.",
       icon: "download"
     },
     {
-      id: uuid(), type: "system", at: "2026-12-05T10:10:00",
+      id: historyUuid(), type: "system", at: "2026-12-05T10:10:00",
       title: "Formulario corregido",
       detail: "Scroll interno y navegación por categorías habilitados en el alta y la edición.",
       icon: "edit_note"
     },
     {
-      id: uuid(), type: "create", at: "2026-12-04T09:00:00",
+      id: historyUuid(), type: "create", at: "2026-12-04T09:00:00",
       title: "Prototipo creado con 9 equipos de ejemplo",
       detail: "Catálogo inicial, diccionario de 58 campos y navegación general.",
       icon: "add_circle"
@@ -295,17 +312,17 @@ function histSeed() {
 function noteSeed() {
   return [
     {
-      id: uuid(), tag: "Cambio mayor", at: "2026-12-05T10:30:00",
+      id: historyUuid(), tag: "Cambio mayor", at: "2026-12-05T10:30:00",
       title: "Conectar el prototipo con el backend real",
       text: "Definir API, autenticación y roles. El formulario ya refleja el esquema; falta persistencia compartida y control de permisos por sede."
     },
     {
-      id: uuid(), tag: "Pendiente", at: "2026-12-05T10:05:00",
+      id: historyUuid(), tag: "Pendiente", at: "2026-12-05T10:05:00",
       title: "Validar el diccionario con el área biomédica",
       text: "Revisar obligatoriedad, reglas y fases MVP/Extendido con los responsables de equipo médico antes de implementar."
     },
     {
-      id: uuid(), tag: "Idea", at: "2026-12-04T16:20:00",
+      id: historyUuid(), tag: "Idea", at: "2026-12-04T16:20:00",
       title: "Órdenes de trabajo desde la ficha del equipo",
       text: "Agregar una pestaña de historial de mantenimiento, calibraciones y eventos por equipo, enlazada al módulo de OT."
     }
@@ -345,9 +362,9 @@ function saveNotes() {
 function logAction(type, title, detail, icon) {
   const meta = ACTION_META[type] || ACTION_META.system;
   histItems.unshift({
-    id: uuid(),
+    id: historyUuid(),
     type: type,
-    at: nowStamp(),
+    at: historyNowStamp(),
     title: title,
     detail: detail || "",
     icon: icon || meta.icon
@@ -440,7 +457,7 @@ function addNote(e) {
   const text = document.getElementById("noteText").value.trim();
   const tag = document.getElementById("noteTag").value;
   if (!title || !text) { toast("Completa el título y el detalle de la nota"); return; }
-  notes.unshift({ id: uuid(), tag: tag, at: nowStamp(), title: title, text: text });
+  notes.unshift({ id: historyUuid(), tag: tag, at: historyNowStamp(), title: title, text: text });
   saveNotes();
   renderNotes();
   renderHistorySummary();
@@ -761,7 +778,7 @@ function downloadHistory() {
   const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "Bitacora_CMMS_" + nowStamp().slice(0, 10) + ".csv";
+  a.download = "Bitacora_CMMS_" + historyNowStamp().slice(0, 10) + ".csv";
   a.click();
   setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
 }
