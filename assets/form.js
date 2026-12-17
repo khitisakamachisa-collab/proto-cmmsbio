@@ -490,19 +490,19 @@ function formatDetailValue(f, value, record) {
     const n = Number(value);
     if (!Number.isFinite(n)) return esc(value);
     const currency = record.moneda || "";
-    return esc((currency ? currency + " " : "") + n.toLocaleString("es-BO"));
+    return '<span class="mono">' + esc((currency ? currency + " " : "") + n.toLocaleString("es-BO")) + "</span>";
   }
   if (f.campo === "creado_en" || f.campo === "actualizado_en") return esc(fmtDateTime(value));
   if (f.campo === "fecha_eos") {
     const iso = String(value).slice(0, 10);
     const expired = iso && iso < nowStamp().slice(0, 10);
-    return esc(fmtDate(value)) + ' <span class="badge ' + (expired ? "b-danger" : "b-ok") + '">' +
+    return '<span class="mono">' + esc(fmtDate(value)) + '</span> <span class="badge ' + (expired ? "b-danger" : "b-ok") + '">' +
       (expired ? "Fuera de soporte" : "Soporte vigente") + "</span>";
   }
   if (f.campo === "codigo_emd") {
     return '<span class="code-chip">' + esc(value) + "</span>";
   }
-  if (DATES.has(f.campo)) return esc(fmtDate(value));
+  if (DATES.has(f.campo)) return '<span class="mono">' + esc(fmtDate(value)) + "</span>";
   if (/_url$/.test(f.campo)) {
     const s = String(value);
     if (/^(https?:\/\/|assets\/|documentos\/|uploads\/|data:)/i.test(s)) {
@@ -511,6 +511,9 @@ function formatDetailValue(f, value, record) {
     return '<span class="mono">' + esc(s) + "</span>";
   }
   if (f.campo === "id_equipo" || f.campo === "creado_por" || f.campo === "proveedor_id" || f.campo === "tecnico_responsable_id") {
+    return '<span class="mono">' + esc(value) + "</span>";
+  }
+  if (/codigo|numero_serie|registro_sanitario|(^|_)pn($|_)|(^|_)sib($|_)/i.test(f.campo)) {
     return '<span class="mono">' + esc(value) + "</span>";
   }
   return esc(value);
@@ -528,7 +531,7 @@ function mediaExpectedPath(record, fileName) {
 function mediaGuideHtml(guide, hidden) {
   if (!guide) return "";
   return '<div data-media-fallback' + (hidden ? " hidden" : "") + ' style="margin-top:5px;padding-top:5px;border-top:1px dashed var(--border);font-size:9.3px;line-height:1.38;color:var(--muted);white-space:normal;word-break:break-word">' +
-    '<div><b>Ruta:</b> <code style="font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:8.9px;color:var(--text)">' + esc(guide.path) + "</code></div>" +
+    '<div><b>Ruta:</b> <code class="mono" style="font-size:8.9px;color:var(--text-primary)">' + esc(guide.path) + "</code></div>" +
     "<div><b>Tamaño:</b> " + esc(guide.dimensions) + "</div>" +
     "<div><b>Formatos:</b> " + esc(guide.formats) + "</div>" +
   "</div>";

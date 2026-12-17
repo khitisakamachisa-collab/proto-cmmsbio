@@ -3,9 +3,9 @@
    Extensiones visuales sobre assets/styles.css
    ========================================================= */
 
-a.nav-item { text-decoration: none; color: #3d4a57; }
-a.nav-item:visited { color: #3d4a57; }
-a.nav-item.active, a.nav-item.active:visited { color: var(--accent-dark); }
+a.nav-item { text-decoration: none; color: var(--text-secondary); }
+a.nav-item:visited { color: var(--text-secondary); }
+a.nav-item.active, a.nav-item.active:visited { color: var(--on-primary-tint); }
 
 .rep-table { min-width: 1180px; }
 
@@ -27,7 +27,7 @@ a.nav-item.active, a.nav-item.active:visited { color: var(--accent-dark); }
 .stock-bar {
   width: 100%; min-width: 120px; height: 5px;
   margin-top: 6px; border-radius: 999px;
-  background: #eef1f5; overflow: hidden;
+  background: var(--bg-surface-low); overflow: hidden;
 }
 .stock-bar span {
   display: block; height: 100%; border-radius: inherit;
@@ -45,8 +45,8 @@ a.nav-item.active, a.nav-item.active:visited { color: var(--accent-dark); }
 .compat-chip {
   display: inline-flex; align-items: center; gap: 5px;
   padding: 3px 8px; border: 1px solid var(--border);
-  border-radius: 999px; background: #f8fafb;
-  color: #344054; font-size: 10.7px; line-height: 1.4;
+  border-radius: 999px; background: var(--bg-surface-low);
+  color: var(--text-primary); font-size: 10.7px; line-height: 1.4;
 }
 .compat-chip .ic { width: 13px; height: 13px; font-size: 13px; color: var(--accent); }
 .compat-chip em { font-style: normal; color: var(--muted-2); }
@@ -55,7 +55,7 @@ a.nav-item.active, a.nav-item.active:visited { color: var(--accent-dark); }
 .detail-stock {
   margin: 12px 0 6px; padding: 14px;
   border: 1px solid var(--border); border-radius: 10px;
-  background: linear-gradient(180deg, #fbfdfd, #ffffff);
+  background: var(--bg-card);
 }
 .detail-stock-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .detail-stock-num {
@@ -109,7 +109,7 @@ a.nav-item.active, a.nav-item.active:visited { color: var(--accent-dark); }
 .stock-preview.warn .stock-preview-note { color: var(--warn); }
 
 /* ---------- Movimientos ---------- */
-.mov-qty { font-weight: 650; font-variant-numeric: tabular-nums; color: #475467; }
+.mov-qty { font-weight: 650; font-variant-numeric: tabular-nums; color: var(--text-primary); }
 .mov-qty.in { color: var(--ok); }
 .mov-qty.out { color: var(--blue); }
 .mov-flow { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }

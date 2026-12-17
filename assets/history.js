@@ -487,9 +487,13 @@ function typeRow(label, sample, size, weight, line) {
     '<span class="type-sample" style="font-size:' + size + 'px;font-weight:' + weight + (line ? ";line-height:" + line : "") + '">' + sample + '</span>' +
     '<span class="type-meta">' + label + " · " + size + "px / " + weight + '</span></div>';
 }
-function swatch(name, value, varName) {
-  return '<div class="swatch"><div class="swatch-color" style="background:' + value + '"></div>' +
-    '<div class="swatch-label"><b>' + name + '</b><code>' + (varName || value) + '</code></div></div>';
+function swatch(name, varName) {
+  return '<div class="swatch"><div class="swatch-color" style="background:var(' + varName + ')"></div>' +
+    '<div class="swatch-label"><b>' + name + '</b><code>' + varName + '</code></div></div>';
+}
+function statusSwatch(name, foreground, background) {
+  return '<div class="swatch"><div class="swatch-color" style="display:grid;place-items:center;background:var(' + background + ');color:var(' + foreground + ');font-weight:650">Aa</div>' +
+    '<div class="swatch-label"><b>' + name + '</b><code>' + foreground + ' / ' + background + '</code></div></div>';
 }
 function iconCell(name) {
   return '<div class="icon-cell"><span class="material-symbols-rounded">' + name + '</span><span class="lbl">' + name.replace(/_/g, " ") + '</span></div>';
@@ -498,6 +502,13 @@ function renderGuide() {
   const el = document.getElementById("guideContent");
   if (!el) return;
 
+  const themes = [
+    { id: "claro", label: "Claro", level: "Extremo Claro · Día Clínico", bg: "#F8FAFC", card: "#FFFFFF", low: "#F1F5F9", text: "#0B1C30", border: "#E2E8F0", contrast: "#71829A", primary: "#0D5C53", onPrimary: "#FFFFFF" },
+    { id: "intermedio-claro", label: "Intermedio Claro", level: "Papel Técnico · Anti-Fatiga", bg: "#E5EEFF", card: "#EFF4FF", low: "#DCE9FF", text: "#0B1C30", border: "#B7C8E1", contrast: "#71829A", primary: "#00433C", onPrimary: "#FFFFFF" },
+    { id: "central", label: "Central", level: "Pizarra Neutra · texto ≥7:1", bg: "#38485D", card: "#26364A", low: "#314155", text: "#F8F9FF", border: "#505F76", contrast: "#909EB3", primary: "#8FD3C7", onPrimary: "#003731" },
+    { id: "intermedio-oscuro", label: "Intermedio Oscuro", level: "Crepuscular · Turno Vespertino", bg: "#1B2B3F", card: "#26364A", low: "#213145", text: "#D3E4FE", border: "#38485D", contrast: "#9CACC5", primary: "#8FD3C7", onPrimary: "#003731" },
+    { id: "oscuro", label: "Oscuro", level: "Extremo Oscuro · Noche UCI", bg: "#031427", card: "#0B1C30", low: "#102034", text: "#D3E4FE", border: "#1B2B3F", contrast: "#9CACC5", primary: "#8FD3C7", onPrimary: "#003731" }
+  ];
   const typeRows =
     typeRow("H1 · título de página", "Catálogo de equipos", 24, 650, 1.2) +
     typeRow("H2 · detalle", "Ventilador mecánico", 19, 650, 1.25) +
@@ -509,25 +520,34 @@ function renderGuide() {
     typeRow("Eyebrow / tabla", "INVENTARIO BIOMÉDICO", 10, 650);
 
   const colors =
-    swatch("Fondo", "#f4f6f8", "--bg") +
-    swatch("Superficie", "#ffffff", "--surface") +
-    swatch("Texto", "#16202a", "--text") +
-    swatch("Texto secundario", "#68737f", "--muted") +
-    swatch("Acento", "#0e6b60", "--accent") +
-    swatch("Acento suave", "#e9f4f2", "--accent-soft") +
-    swatch("Peligro", "#b42318", "--danger") +
-    swatch("Éxito", "#067647", "--ok") +
-    swatch("Advertencia", "#b54708", "--warn") +
-    swatch("Información", "#175cd3", "--blue") +
-    swatch("Borde", "#e4e8ee", "--border") +
-    swatch("Borde fuerte", "#d5dce5", "--border-2");
+    swatch("Fondo principal", "--bg-surface") +
+    swatch("Tarjeta", "--bg-card") +
+    swatch("Superficie baja", "--bg-surface-low") +
+    swatch("Texto principal", "--text-primary") +
+    swatch("Texto secundario", "--text-secondary") +
+    swatch("Borde hairline", "--border-hairline") +
+    swatch("Borde de componente AA", "--border-contrast") +
+    swatch("Primario", "--color-primary") +
+    swatch("Texto sobre primario", "--on-primary") +
+    swatch("Tint activo", "--primary-tint") +
+    swatch("Texto sobre tint", "--on-primary-tint") +
+    statusSwatch("Éxito", "--success", "--success-bg") +
+    statusSwatch("Alerta", "--warning", "--warning-bg") +
+    statusSwatch("Error", "--error", "--error-bg") +
+    statusSwatch("Información", "--info", "--info-bg");
+  const themeSamples = themes.map(function (theme) {
+    return '<button class="theme-sample" type="button" data-guide-theme="' + theme.id + '" aria-pressed="false" style="background:' + theme.bg + ';color:' + theme.text + ';border-color:' + theme.contrast + '">' +
+      '<b>' + theme.label + '</b><small>' + theme.level + '</small>' +
+      '<span class="theme-sample-swatches"><i style="background:' + theme.card + ';border-color:' + theme.border + '"></i><i style="background:' + theme.low + ';border-color:' + theme.border + '"></i><i style="background:' + theme.primary + ';color:' + theme.onPrimary + '">Aa</i></span>' +
+      '<span class="theme-sample-hint">Activar tema</span></button>';
+  }).join("");
 
   el.innerHTML =
     '<div class="guide-grid">' +
 
       '<div class="guide-card span-2">' +
         '<h3>Tipografía</h3>' +
-        '<p><b>Inter</b> (Google Fonts), variable de 400 a 700. Se usa para toda la interfaz; los números de tabla y códigos usan <code>ui-monospace</code>. Escala observada en el prototipo:</p>' +
+        '<p><b>Inter</b> se usa en interfaz, jerarquía y etiquetas. <b>JetBrains Mono</b> con cifras tabulares se reserva para códigos institucionales, PN, registros SIB, fechas DD/MM/YYYY y montos Bs.</p>' +
         '<div class="specimen">' + typeRows + '</div>' +
         '<p style="margin-bottom:0">Pesos usados: <b>400</b> lectura, <b>550</b> botones, <b>600</b> etiquetas y nombres, <b>650</b> títulos y cifras. Interlineado 1.5 en texto corrido y 1.2–1.3 en títulos.</p>' +
       '</div>' +
@@ -554,22 +574,15 @@ function renderGuide() {
 
       '<div class="guide-card">' +
         '<h3>Color</h3>' +
-        '<p>Base neutra fría con un único acento teal. Los colores semánticos se reservan para estado, criticidad y riesgo. La paleta se define con variables CSS y cambia completa al elegir uno de los <b>6 temas</b>: Claro, Off White, Midgray, Nordic, Oscuro y Ubuntu.</p>' +
+        '<p>La paleta biomédica usa el ancla <code>#0D5C53</code> y cinco niveles continuos de luminancia. Los hex exactos de <code>--border-hairline</code> se conservan; los límites de componentes usan <code>--border-contrast</code> para cumplir el mínimo AA no textual de 3:1.</p>' +
         '<div class="swatches">' + colors + '</div>' +
       '</div>' +
 
-      '<div class="guide-card">' +
-        '<h3>Temas del shell</h3>' +
-        '<p>El selector vive en el pie de la barra lateral y guarda la elección en <code>cmms_biomedico_theme_v1</code>. Cada tema redefine fondo, superficie, texto, bordes, acento y colores semánticos.</p>' +
-        '<div class="component-row">' +
-          '<span class="badge b-gray">Claro</span>' +
-          '<span class="badge b-gray">Off White</span>' +
-          '<span class="badge b-gray">Midgray</span>' +
-          '<span class="badge b-gray">Nordic</span>' +
-          '<span class="badge b-gray">Oscuro</span>' +
-          '<span class="badge b-gray">Ubuntu</span>' +
-        '</div>' +
-        '<p style="margin:10px 0 0">Las variables están en <code>assets/shell.css</code> bajo <code>html[data-theme="…"]</code>.</p>' +
+      '<div class="guide-card span-2">' +
+        '<h3>Paleta y cinco temas</h3>' +
+        '<p>Selecciona una muestra para aplicar el tema en toda la aplicación sin recargar. Texto normal: contraste mínimo <b>4.5:1</b>; límites y componentes no textuales: mínimo <b>3:1</b> según WCAG AA. Se prohíbe el negro puro <code>#000000</code> en fondos oscuros y el gris medio de bajo contraste en Central.</p>' +
+        '<div class="theme-sample-grid">' + themeSamples + '</div>' +
+        '<p style="margin:10px 0 0">La selección persiste en <code>localStorage</code>; los cinco conjuntos de tokens se declaran bajo <code>html[data-theme]</code>.</p>' +
       '</div>' +
 
       '<div class="guide-card">' +
@@ -583,7 +596,7 @@ function renderGuide() {
           '<div class="space-row"><span>22 px</span><span class="space-bar" style="width:22px"></span></div>' +
           '<div class="space-row"><span>34 px</span><span class="space-bar" style="width:34px"></span></div>' +
         '</div>' +
-        '<p style="margin:12px 0 0">Radios: <code>7px</code> controles, <code>8–10px</code> tarjetas, <code>14px</code> modales, <code>999px</code> píldoras. Sombra base: <code>0 1px 2px rgba(16,24,40,.04)</code>.</p>' +
+        '<p style="margin:12px 0 0">Radios: <code>7px</code> controles, <code>8–10px</code> tarjetas, <code>14px</code> modales y <code>999px</code> píldoras. El contraste de texto no depende del color del borde.</p>' +
       '</div>' +
 
       '<div class="guide-card">' +
@@ -616,10 +629,17 @@ function renderGuide() {
       '</div>' +
 
       '<div class="guide-card span-2">' +
+        '<h3>Cumplimiento normativo y trazabilidad</h3>' +
+        '<p>La interfaz documenta la <b>Norma Nacional RM 0129/2026 (Anexos 1 al 15)</b>. Separa responsabilidades entre <b>UGEM</b> (gestión técnica de equipos médicos), <b>Servicios Médicos</b> (operación asistencial) y <b>Administración y Finanzas</b> (gestión administrativa y presupuestaria).</p>' +
+        '<p>La Bitácora mantiene trazabilidad inalterable: las acciones registran actor, fecha y operación; los registros históricos no se sustituyen por cambios de presentación.</p>' +
+      '</div>' +
+
+      '<div class="guide-card span-2">' +
         '<h3>Referencias y recursos</h3>' +
         '<p>Las fuentes se cargan desde Google Fonts. Si el equipo no tiene internet, el navegador usa la pila de respaldo del sistema y los iconos muestran su nombre en texto.</p>' +
         '<div class="guide-links">' +
           '<a href="https://fonts.google.com/specimen/Inter" target="_blank" rel="noopener"><span class="material-symbols-rounded">text_fields</span>Inter en Google Fonts</a>' +
+          '<a href="https://fonts.google.com/specimen/JetBrains+Mono" target="_blank" rel="noopener"><span class="material-symbols-rounded">code</span>JetBrains Mono</a>' +
           '<a href="https://fonts.google.com/icons" target="_blank" rel="noopener"><span class="material-symbols-rounded">apps</span>Material Symbols</a>' +
           '<a href="https://fonts.google.com/" target="_blank" rel="noopener"><span class="material-symbols-rounded">font_download</span>Google Fonts</a>' +
         '</div>' +
@@ -627,6 +647,16 @@ function renderGuide() {
       '</div>' +
 
     '</div>';
+  el.querySelectorAll("[data-guide-theme]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      if (typeof window.setCMMSTheme !== "function") return;
+      window.setCMMSTheme(button.getAttribute("data-guide-theme"));
+      el.querySelectorAll("[data-guide-theme]").forEach(function (sample) {
+        sample.setAttribute("aria-pressed", sample.getAttribute("data-guide-theme") === document.documentElement.getAttribute("data-theme") ? "true" : "false");
+      });
+    });
+    button.setAttribute("aria-pressed", button.getAttribute("data-guide-theme") === document.documentElement.getAttribute("data-theme") ? "true" : "false");
+  });
 }
 
 function renderUsageRules() {
@@ -652,11 +682,11 @@ function renderUsageRules() {
         '<h3>A. Patrones de visualización</h3>' +
         '<p>La intención de cada acción determina el contenedor. La lectura de registros nunca se presenta en un modal centrado.</p>' +
         '<div class="usage-patterns">' +
-          '<article><div class="usage-pattern-demo drawer-demo"><span class="material-symbols-rounded">visibility</span><span>Panel derecho · detalle del registro</span></div><b>VER → Drawer lateral derecho</b><p>Overlay oscuro, cabecera con título y X, scroll interno y cierre por X, overlay o Escape.</p></article>' +
-          '<article><div class="usage-pattern-demo"><span class="material-symbols-rounded">edit</span><span>Formulario / modal breve</span></div><b>EDITAR → Formulario canónico</b><p>Usa el formulario de edición del módulo. No reutilices el drawer de solo lectura para guardar cambios.</p></article>' +
-          '<article><div class="usage-pattern-demo confirm-demo"><span class="material-symbols-rounded">delete</span><span>Confirmar acción destructiva</span></div><b>ELIMINAR / DESACTIVAR → Confirmación</b><p>Modal centrado reservado para confirmar una acción irreversible o de baja.</p></article>' +
+          '<article><div class="usage-pattern-demo drawer-demo"><span class="material-symbols-rounded">visibility</span><span>Panel derecho · detalle del registro</span></div><b>VER → Drawer lateral derecho</b><p>Siempre abre un panel derecho y conserva el contexto y posición de la tabla. Incluye cierre por X, overlay o Escape.</p></article>' +
+          '<article><div class="usage-pattern-demo"><span class="material-symbols-rounded">edit</span><span>Formulario enfocado / modal</span></div><b>EDITAR / REGISTRAR → Modal o formulario</b><p>Abre el formulario enfocado del módulo; nunca uses el drawer de solo lectura para registrar cambios.</p></article>' +
+          '<article><div class="usage-pattern-demo confirm-demo"><span class="material-symbols-rounded">delete</span><span>Confirmar acción destructiva</span></div><b>ELIMINAR / DAR DE BAJA → Confirmación</b><p>Exige modal centrado y respaldo documental antes de confirmar; por ejemplo, Estado C en Hoja de Vida del Anexo 7.</p></article>' +
         '</div>' +
-        '<p class="usage-rule-note"><b>Excepción de modal centrado:</b> confirmaciones destructivas, formularios cortos de creación/edición y subida de archivos cuando el componente canónico la presenta así. Nunca para visualizar registros.</p>' +
+        '<p class="usage-rule-note"><b>Excepción de modal centrado:</b> confirmaciones destructivas, formularios cortos de registro/edición y subida de archivos cuando el componente canónico la presenta así. Nunca para visualizar registros.</p>' +
       '</div>' +
 
       '<div class="guide-card span-2">' +
@@ -664,7 +694,7 @@ function renderUsageRules() {
         '<h4>A. Estructura estándar</h4>' +
         '<ol class="usage-list"><li>Título de página e icono de ayuda contextual (drawer derecho).</li><li>Cuatro tarjetas KPI con métricas de la entidad.</li><li>Filtros y buscador.</li><li>Acciones globales: Nuevo, Importar y Exportar.</li><li>Tabla con columnas de datos y Acciones.</li><li>Paginación al pie de la tabla.</li></ol>' +
         '<h4>B. Orden de acciones por fila</h4>' +
-        '<ol class="usage-list"><li>Ver: abre el drawer lateral derecho.</li><li>Editar: abre el formulario del módulo.</li><li>Documentos: clip con contador solo cuando hay archivos; abre GestorDocumentos.</li><li>Eliminar o desactivar: solicita confirmación.</li></ol>' +
+        '<ol class="usage-list"><li>Ver: abre siempre el drawer derecho sin perder el contexto de la tabla.</li><li>Editar o registrar: abre un modal o formulario enfocado.</li><li>Documentos: clip con contador solo cuando hay archivos; abre GestorDocumentos.</li><li>Eliminar o dar de baja: solicita confirmación centrada y exige respaldo documental (p. ej., Estado C, Hoja de Vida, Anexo 7).</li></ol>' +
         '<h4>C. Identificación visual de activos físicos</h4>' +
         '<ul class="usage-list"><li>Código QR o de barras opcional.</li><li>Fotografía principal.</li><li>Etiqueta de placa opcional.</li></ul>' +
         '<h4>D. Regla de paginación</h4>' +
@@ -707,6 +737,12 @@ function renderUsageRules() {
       '<div class="guide-card span-2">' +
         '<h3>E. Reglas responsive y accesibilidad</h3>' +
         '<ul class="usage-list"><li>Drawer derecho: <b>420–450 px</b> en escritorio (patrón actual: 440 px), <b>100% del viewport</b> en móvil; overlay rgba(0,0,0,.5), animación de 0.3 s y scroll vertical interno.</li><li>Tarjetas de contactos: <b>2–3 columnas</b> en escritorio y una columna en móvil, sin desbordar el drawer.</li><li>Objetivo táctil mínimo: <b>44 × 44 px</b> para botones interactivos en móvil.</li><li>Evita scroll horizontal; permite que nombres, correos y rutas largas se ajusten o partan.</li><li>El drawer se cierra con botón X, clic en overlay y tecla Escape.</li></ul>' +
+      '</div>' +
+
+      '<div class="guide-card span-2">' +
+        '<h3>F. Cumplimiento normativo, roles y Bitácora</h3>' +
+        '<p>La gestión documental se alinea con la <b>Norma Nacional RM 0129/2026, Anexos 1 al 15</b>. Mantener separación de responsabilidades entre <b>UGEM</b> (gestión técnica de equipos médicos), <b>Servicios Médicos</b> (operación asistencial) y <b>Administración y Finanzas</b> (gestión administrativa y presupuestaria).</p>' +
+        '<p>La regla de auditoría es append-only: conservar actor, fecha y acción sin editar ni borrar eventos; toda baja debe conservar su respaldo documental. El prototipo guarda datos localmente y no brinda inmutabilidad criptográfica ni protección contra manipulación del navegador; esa garantía requiere persistencia y controles de servidor.</p>' +
       '</div>' +
 
       '<div class="usage-mandatory span-2"><span class="material-symbols-rounded" aria-hidden="true">gavel</span><p>Este documento es el estándar del proyecto. Cualquier nueva pantalla, componente o acción DEBE replicar estos patrones. Ante la duda, guiarse SIEMPRE por esta pestaña. Si se introduce un patrón nuevo, debe documentarse aquí y en la Bitácora.</p></div>' +

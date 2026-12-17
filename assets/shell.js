@@ -27,12 +27,11 @@
   ];
 
   var THEMES = [
-    { id: "claro", label: "Claro", dot: "#f4f6f8" },
-    { id: "offwhite", label: "Off White", dot: "#f7f2e9" },
-    { id: "midgray", label: "Midgray", dot: "#e8ebef" },
-    { id: "nordic", label: "Nordic", dot: "#edf2f7" },
-    { id: "oscuro", label: "Oscuro", dot: "#0f1419" },
-    { id: "ubuntu", label: "Ubuntu", dot: "#e95420" }
+    { id: "claro", label: "Claro", dot: "#F8FAFC" },
+    { id: "intermedio-claro", label: "Intermedio Claro", dot: "#E5EEFF" },
+    { id: "central", label: "Central", dot: "#38485D" },
+    { id: "intermedio-oscuro", label: "Intermedio Oscuro", dot: "#1B2B3F" },
+    { id: "oscuro", label: "Oscuro", dot: "#031427" }
   ];
 
   /* Textos exactos de ayuda contextual (sección 4 del brief). */
@@ -199,7 +198,7 @@
       '<nav class="nav" aria-label="Navegación principal">' + nav + "</nav>" +
       '<div class="sidebar-foot">' +
         '<div class="theme-picker" id="themePicker">' +
-          '<button class="reset-btn theme-btn" id="themeBtn" type="button" data-label="Cambiar tema" title="Cambiar tema" aria-haspopup="true" aria-expanded="false">' +
+          '<button class="reset-btn theme-btn" id="themeBtn" type="button" data-label="Tema: Claro" title="Tema: Claro" aria-label="Tema: Claro" aria-haspopup="true" aria-expanded="false">' +
             ico("palette") + '<span class="nav-text">Tema: <b id="themeLabel">Claro</b></span>' +
           "</button>" +
           '<div class="theme-menu" id="themeMenu" role="menu" aria-label="Tema visual">' + themeOptions + "</div>" +
@@ -216,8 +215,10 @@
   function storedTheme() {
     var theme = null;
     try { theme = localStorage.getItem(THEME_KEY); } catch (e) { /* sin almacenamiento */ }
-    if (!theme) theme = document.documentElement.getAttribute("data-theme") || "claro";
-    return theme;
+    if (!THEMES.some(function (t) { return t.id === theme; })) {
+      theme = document.documentElement.getAttribute("data-theme") || "claro";
+    }
+    return THEMES.some(function (t) { return t.id === theme; }) ? theme : "claro";
   }
   function themeLabel(id) {
     for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i].label;
@@ -229,6 +230,13 @@
     document.documentElement.setAttribute("data-theme", id);
     var label = document.getElementById("themeLabel");
     if (label) label.textContent = themeLabel(id);
+    var themeButton = document.getElementById("themeBtn");
+    if (themeButton) {
+      var activeLabel = "Tema: " + themeLabel(id);
+      themeButton.title = activeLabel;
+      themeButton.setAttribute("aria-label", activeLabel);
+      themeButton.setAttribute("data-label", activeLabel);
+    }
     document.querySelectorAll("[data-theme-choice]").forEach(function (b) {
       var on = b.getAttribute("data-theme-choice") === id;
       b.classList.toggle("active", on);
@@ -238,6 +246,7 @@
   }
   function initTheme() {
     applyTheme(storedTheme());
+    window.setCMMSTheme = applyTheme;
     var picker = document.getElementById("themePicker");
     var btn = document.getElementById("themeBtn");
     var menu = document.getElementById("themeMenu");

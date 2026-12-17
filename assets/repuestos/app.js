@@ -350,7 +350,7 @@ function repRenderTable() {
     const exp = repExpiryState(r);
     const docCount = typeof repDocumentsFor === "function" ? repDocumentsFor(r).length : 0;
     const expCell = exp
-      ? '<div class="cell-main">' + esc(fmtDate(r.fecha_vencimiento)) + '</div><div class="cell-muted">' + repExpiryBadge(r) + "</div>"
+      ? '<div class="cell-main mono">' + esc(fmtDate(r.fecha_vencimiento)) + '</div><div class="cell-muted">' + repExpiryBadge(r) + "</div>"
       : '<span class="no">—</span>';
     const stockSub = "mín " + (r.stock_minimo === "" ? "—" : r.stock_minimo) +
       (r.stock_maximo !== "" && r.stock_maximo != null ? " · máx " + r.stock_maximo : "");
@@ -364,7 +364,7 @@ function repRenderTable() {
         '<span class="badge ' + st.cls + '"><i></i>' + st.label + '</span></div>' + repStockBar(r) + '</div></td>' +
       '<td><div class="cell-main">' + esc(r.ubicacion_almacen || "—") + '</div><div class="cell-muted">' +
         (r.lote ? "Lote " + esc(r.lote) : "") + '</div></td>' +
-      '<td><div class="cell-main">' + repMoney(r.costo_unitario, r.moneda) + '</div><div class="cell-muted">' +
+      '<td><div class="cell-main mono">' + repMoney(r.costo_unitario, r.moneda) + '</div><div class="cell-muted">' +
         (r.tiempo_entrega_dias !== "" && r.tiempo_entrega_dias != null ? "Entrega " + esc(r.tiempo_entrega_dias) + " días" : "Plazo no definido") + '</div></td>' +
       '<td>' + expCell + '</td>' +
       '<td class="td-actions"><div class="row-actions">' +
@@ -480,7 +480,7 @@ function repRenderMovs() {
     const sign = m.tipo === "Entrada" ? "+" : (m.tipo === "Salida" ? "−" : "=");
     const qty = '<span class="mov-qty ' + (m.tipo === "Entrada" ? "in" : (m.tipo === "Salida" ? "out" : "")) + '">' + sign + esc(m.cantidad) + "</span>";
     return '<tr data-id="' + esc(m.repuesto_id) + '">' +
-      '<td><div class="cell-main">' + esc(fmtDateTime(m.at)) + '</div><div class="cell-muted">' + esc(repUserName(m.by)) + '</div></td>' +
+      '<td><div class="cell-main mono">' + esc(fmtDateTime(m.at)) + '</div><div class="cell-muted">' + esc(repUserName(m.by)) + '</div></td>' +
       '<td><div class="eq-name">' + esc(m.nombre || "Repuesto eliminado") + '</div><div class="eq-sub">' + esc(m.codigo_interno || "—") + '</div></td>' +
       '<td><span class="badge ' + cls + '"><i></i>' + esc(m.tipo) + '</span></td>' +
       '<td>' + qty + '</td>' +
