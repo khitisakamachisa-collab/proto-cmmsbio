@@ -36,6 +36,18 @@ function historyNowStamp() {
 
 const CHANGELOG = [
   {
+    version: "0.5.4",
+    date: "2026-12-17",
+    title: "Ficha técnica de Usuarios y centralización de plantillas Excel",
+    changes: [
+      "Tipo: Mejora.",
+      "Se añadió en el Diccionario de Datos la Ficha Técnica del módulo con descripción, propósito normativo y limitaciones técnicas.",
+      "Las páginas de Ayuda dedicadas eliminan el botón help propio y conservan solo Volver con arrow_back.",
+      "Los enlaces de botones e iconos no muestran subrayado en estado normal, hover ni focus.",
+      "Se centralizaron los Excel de datos muestra en plantillas/, incluido Usuarios.xlsx con 12 campos y el padrón UGEM de 6 referencias."
+    ]
+  },
+  {
     version: "0.5.3",
     date: "2026-12-16",
     title: "Módulo de Usuarios, Roles y MOF UGEM (RM 0129/2026 Anexo 2)",
@@ -234,6 +246,12 @@ let historyFilter = "todos";
 /* ---------- Persistencia ---------- */
 function histSeed() {
   return [
+    {
+      id: historyUuid(), type: "system", at: "2026-12-17T00:00:00",
+      title: "Ficha técnica de Usuarios y centralización de plantillas",
+      detail: "Versión v0.5.4 · Se añadió la Ficha Técnica al Diccionario de Datos, se corrigió la ayuda dedicada a solo arrow_back/Volver, se eliminaron subrayados en enlaces tipo botón y se centralizaron los Excel de referencia en plantillas/, con Usuarios.xlsx y 6 registros UGEM.",
+      icon: "rule"
+    },
     {
       id: historyUuid(), type: "system", at: "2026-12-16T00:00:00",
       title: "Módulo de Usuarios, Roles y MOF UGEM (RM 0129/2026 Anexo 2)",
@@ -702,6 +720,7 @@ function renderUsageRules() {
       '</span><div><b>' + label + '</b><small>' + usage + "</small></div></div>";
   };
   const folders = [
+    ["Plantillas y datos muestra", "plantillas/", "XLSX"],
     ["Equipos", "uploads/EQUIPOS/E0001_Nombre/DOC/", "E"],
     ["Repuestos", "uploads/REPUESTOS/R0001_Nombre/DOC/", "R"],
     ["Herramientas", "uploads/HERRAMIENTAS/H0001_Nombre/DOC/", "H"],
@@ -739,7 +758,7 @@ function renderUsageRules() {
       '<div class="guide-card">' +
         '<h3>B. Iconografía oficial · Google Material Symbols Rounded</h3>' +
         '<p>Los botones de Ayuda (<b>help</b>), Retorno (<b>arrow_back</b>), Cierre (<b>close</b>) y las acciones de tabla DEBEN usar exclusivamente <code>&lt;span class="material-symbols-rounded"&gt;ligadura&lt;/span&gt;</code>; se permiten atributos accesibles y clases auxiliares. Usa <b>18 px</b> en botones estándar y <b>20 px</b> en encabezados. Se prohíben caracteres sueltos (<code>?</code>, <code>←</code>, <code>×</code>) y emojis. Acompaña cada icono de acción con título y etiqueta accesible.</p>' +
-        '<p><b>Ayuda:</b> usa uno de estos patrones: drawer rápido activado con <code>data-help</code>, o página dedicada <code>Ayuda&lt;Modulo&gt;.html</code>. La página dedicada lleva un botón <b>help</b> en el encabezado y un botón <b>arrow_back</b> con el texto «Volver a ...» para regresar al módulo.</p>' +
+        '<p><b>Ayuda:</b> usa uno de estos patrones: drawer rápido activado con <code>data-help</code>, o página dedicada <code>Ayuda&lt;Modulo&gt;.html</code>. La página dedicada solo lleva el enlace <b>arrow_back</b> con el texto «Volver a ...»; NO lleva ningún botón <b>help</b> propio. Los enlaces .btn y .help-btn nunca deben mostrar subrayado.</p>' +
         '<div class="usage-icon-list">' +
           iconRule("visibility", "Ojo", "Ver detalle en drawer.") +
           iconRule("edit", "Lápiz", "Editar registro.") +
@@ -766,7 +785,7 @@ function renderUsageRules() {
 
       '<div class="guide-card span-2">' +
         '<h3>D. Convención de carpetas y prefijos</h3>' +
-        '<p>Las rutas son relativas a la raíz del proyecto. Los nombres se sanejan y los prefijos asignados no se reutilizan.</p>' +
+        '<p>Las rutas son relativas a la raíz del proyecto. <b>plantillas/</b> centraliza los Excel de datos muestra y las plantillas de Modo Test; los nombres se sanejan y los prefijos asignados no se reutilizan.</p>' +
         '<div class="table-wrap usage-folder-wrap"><table class="data usage-folder-table"><thead><tr><th>Entidad</th><th>Ruta de documentos</th><th>Prefijo</th></tr></thead><tbody>' +
           folders.map(function (row) { return "<tr><td>" + row[0] + "</td><td><code>" + row[1] + "</code></td><td><b>" + row[2] + "</b></td></tr>"; }).join("") +
         '</tbody></table></div>' +

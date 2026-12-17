@@ -129,6 +129,26 @@
     <section class="tab-panel" id="panel-diccionario" data-panel="diccionario" role="tabpanel" aria-labelledby="tab-diccionario" hidden>
       <div class="card users-section-card">
         <div class="users-section-head">
+          <span class="users-info-label">Ficha Técnica del Módulo</span>
+          <h2>Usuarios, Roles y MOF UGEM</h2>
+        </div>
+        <div class="users-card-grid three" id="moduleTechnicalSheet">
+          <article class="users-info-card">
+            <h3>Descripción</h3>
+            <p id="technicalDescription">Administra las cuentas CMMS y los campos del padrón MOF UGEM: identidad, correo, rol, estado, registro SIB, formación académica, experiencia, cargo y servicios asignados.</p>
+          </article>
+          <article class="users-info-card">
+            <h3>Propósito normativo</h3>
+            <p id="technicalPurpose">Apoya el cumplimiento de RM 0129/2026 (Anexo 2 · MOF UGEM) y el control trazable de perfiles y accesos al CMMS.</p>
+          </article>
+          <article class="users-info-card">
+            <h3>Limitaciones técnicas del prototipo</h3>
+            <p id="technicalLimitations">Persiste en el navegador mediante localStorage; exportación e importación Excel son locales y sin servidor. La cuenta demo Administrador permanece separada del padrón MOF, que conserva 6/6 registros de referencia.</p>
+          </article>
+        </div>
+      </div>
+      <div class="card users-section-card" style="margin-top:14px">
+        <div class="users-section-head">
           <span class="users-info-label">Esquema de datos · Usuarios y Anexo 2</span>
           <h2>Diccionario de Datos de Usuarios y MOF UGEM</h2>
           <p>Campos de cuenta CMMS y atributos normativos usados en la ficha de personal.</p>

@@ -38,6 +38,20 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char];
     });
   }
+  function renderTechnicalSheet() {
+    var description = document.getElementById("technicalDescription");
+    var purpose = document.getElementById("technicalPurpose");
+    var limitations = document.getElementById("technicalLimitations");
+    if (description) {
+      description.textContent = "Administra las cuentas CMMS y los campos del padrón MOF UGEM: identidad, correo, rol, estado, registro SIB, formación académica, experiencia, cargo y servicios asignados.";
+    }
+    if (purpose) {
+      purpose.textContent = "Apoya el cumplimiento de RM 0129/2026 (Anexo 2 · MOF UGEM) y el control trazable de perfiles y accesos al CMMS.";
+    }
+    if (limitations) {
+      limitations.textContent = "Persiste en el navegador mediante localStorage; exportación e importación Excel son locales y sin servidor. La cuenta demo Administrador permanece separada del padrón MOF, que conserva " + STAFF_TARGET + "/" + STAFF_TARGET + " registros de referencia.";
+    }
+  }
   function uuid() {
     return window.crypto && window.crypto.randomUUID
       ? window.crypto.randomUUID()
@@ -590,6 +604,7 @@
   document.addEventListener("DOMContentLoaded", function () {
     if (typeof window.initHistory === "function") window.initHistory();
     loadUsers();
+    renderTechnicalSheet();
     renderDictionary();
     renderTable();
     document.getElementById("newUserBtn").disabled = !canPersist;

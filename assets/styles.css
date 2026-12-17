@@ -189,6 +189,13 @@ h1 { font-size: 24px; line-height: 1.2; letter-spacing: -0.022em; margin: 0; fon
   box-shadow: var(--shadow);
   transition: background 0.12s, border-color 0.12s, color 0.12s;
 }
+a.btn, a.help-btn, .btn, .help-btn {
+  text-decoration: none;
+}
+a.btn:hover, a.help-btn:hover, .btn:hover, .help-btn:hover,
+a.btn:focus, a.help-btn:focus, .btn:focus, .help-btn:focus {
+  text-decoration: none;
+}
 .btn:hover { background: var(--bg-surface-low); }
 .btn .ic { width: 18px; height: 18px; font-size: 18px; }
 .btn.primary { background: var(--color-primary); border-color: var(--color-primary); color: var(--on-primary); }
