@@ -44,8 +44,17 @@
   }
 
   function readTechnicians() {
-    var value = Number(readUgem().cantidad_tecnicos_mantenimiento);
-    return Number.isInteger(value) && value > 0 ? value : 1;
+    try {
+      var users = JSON.parse(localStorage.getItem("cmms_biomedico_usuarios_v1") || "[]");
+      if (Array.isArray(users)) {
+        var active = users.filter(function (user) {
+          return user && user.estado !== "Inactivo" && /técnico.*mantenimiento/i.test(String(user.rol || ""));
+        }).length;
+        if (active > 0) return active;
+      }
+    } catch (e) {}
+    var configured = Number(readUgem().cantidad_tecnicos_mantenimiento);
+    return Number.isInteger(configured) && configured >= 0 ? configured : 0;
   }
 
   function autoBasic() {
@@ -145,8 +154,7 @@
     host.innerHTML =
       '<div class="ugem-equipment-head"><div><h2>Requerimientos normativos de Equipamiento UGEM</h2>' +
         '<p>Secciones 3 y 4 del Anexo 1 · RM 0129/2026</p></div></div>' +
-      '<div class="ugem-mode-bar"><div><b>Modo de cálculo</b><div class="cell-muted">NT = ' + technicians +
-        ' técnico(s) de mantenimiento registrados en Unidad de Gestión.</div></div>' +
+      '<div class="ugem-mode-bar"><div><b>Modo de cálculo</b><div class="field" style="max-width:220px;margin-top:8px"><label>Técnicos activos en Mantenimiento</label><input class="input readonly" id="techniciansConfigModal" type="number" value="' + technicians + '" readonly></div><div class="cell-muted">Dato dinámico del padrón de Usuarios; no editable manualmente.</div></div>' +
         '<div class="mode-toggle ugem-equipment-mode-toggle" role="group" aria-label="Modo de cálculo de equipamiento">' +
           '<button type="button" data-equipment-mode="auto" class="' + (!manual ? "active" : "") + '">' +
             '<span class="ic material-symbols-rounded" aria-hidden="true">lock</span>Modo Automático (Normativo RM 0129/2026)</button>' +
@@ -297,12 +305,14 @@
     }
   });
   window.addEventListener("storage", function (event) {
-    if (event.key !== UGEM_KEY || !state) return;
-    technicians = readTechnicians();
-    if (isAutomatic()) {
-      state.basic = autoBasic();
-      render();
-      notifyRequirementsUpdated();
+    if (!state) return;
+    if (event.key === UGEM_KEY || event.key === "cmms_biomedico_usuarios_v1") {
+      technicians = readTechnicians();
+      if (isAutomatic()) {
+        state.basic = autoBasic();
+        render();
+        notifyRequirementsUpdated();
+      }
     }
   });
   document.addEventListener("DOMContentLoaded", function () {

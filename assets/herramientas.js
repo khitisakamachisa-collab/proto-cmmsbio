@@ -159,12 +159,18 @@
       if (!tool.id_herramienta) tool.id_herramienta = uuid();
       if (!tool.categoria || categories.indexOf(tool.categoria) < 0) tool.categoria = "Herramienta Manual";
       if (!Array.isArray(tool.documentos)) tool.documentos = [];
+      if (!Array.isArray(tool.fotos)) tool.fotos = [];
       if (!Array.isArray(tool.historial_calibraciones)) tool.historial_calibraciones = [];
       if (tool.requiere_calibracion == null) tool.requiere_calibracion = false;
       if (tool.cantidad == null || !Number.isFinite(Number(tool.cantidad))) tool.cantidad = 1;
       if (tool.numero_serie == null) tool.numero_serie = "";
       if (tool.costo_unitario == null) tool.costo_unitario = 0;
       if (!tool.estado_equipo) tool.estado_equipo = "Operativo";
+      if (!tool.modalidad_resguardo) tool.modalidad_resguardo = "Sin asignar";
+      if (!tool.tipo_responsable) tool.tipo_responsable = "";
+      if (!tool.responsable_resguardo) tool.responsable_resguardo = "";
+      if (!tool.institucion_resguardo) tool.institucion_resguardo = "";
+      if (!tool.fecha_retorno) tool.fecha_retorno = "";
       updateCalculatedFields(tool);
     });
     saveTools();
@@ -247,6 +253,16 @@
     return (tool.documentos || []).length;
   }
 
+  function custodyLabel(tool) {
+    var modality = tool.modalidad_resguardo || "Sin asignar";
+    var date = tool.fecha_retorno || "";
+    var responsible = tool.tipo_responsable === "Institución"
+      ? (tool.institucion_resguardo || tool.responsable_resguardo)
+      : tool.responsable_resguardo;
+    return esc(modality) + (responsible ? "<br><span class=\"cell-muted\">" + esc(responsible) + "</span>" : "") +
+      (date ? "<br><span class=\"cell-muted\">Fecha: " + esc(date) + "</span>" : "");
+  }
+
   function renderHost() {
     var host = document.getElementById("toolInventoryView");
     if (!host) return;
@@ -272,7 +288,7 @@
         '</select></div></div>' +
       '<div class="tools-summary"><span id="toolResultCount"></span><span class="cell-muted">Cada registro representa una herramienta o equipo físico.</span></div>' +
       '<div class="card"><div class="table-wrap"><table class="data tools-table"><thead><tr>' +
-        '<th>Código</th><th>Nombre</th><th>Categoría</th><th>Estado de calibración</th><th>Estado del equipo</th><th>Acciones</th>' +
+        '<th>Código</th><th>Nombre</th><th>Categoría</th><th>Estado de calibración</th><th>Estado del equipo</th><th>Resguardo / Estado</th><th>Acciones</th>' +
       '</tr></thead><tbody id="toolTableBody"></tbody></table></div><div class="pagination" id="toolsPagination"></div></div>';
     bindInventoryControls();
   }
@@ -338,17 +354,20 @@
         "<td>" + esc(tool.categoria) + "</td>" +
         '<td><span class="badge ' + calibrationBadgeClass(tool.estado_calibracion) + '">' + esc(tool.estado_calibracion) + "</span></td>" +
         '<td><span class="badge ' + equipmentBadgeClass(tool.estado_equipo) + '">' + esc(tool.estado_equipo) + "</span></td>" +
+        "<td>" + custodyLabel(tool) + "</td>" +
         '<td class="td-actions"><div class="tool-actions">' +
           '<button class="icon-btn" type="button" data-tool-view="' + esc(tool.id_herramienta) + '" title="Ver" aria-label="Ver"><span class="ic material-symbols-rounded">visibility</span></button>' +
-          '<button class="icon-btn" type="button" data-tool-edit="' + esc(tool.id_herramienta) + '" title="Editar" aria-label="Editar"><span class="ic material-symbols-rounded">edit</span></button>' +
           '<button class="icon-btn doc-action" type="button" data-tool-docs="' + esc(tool.id_herramienta) + '" title="Documentos: ' + count + '" aria-label="Documentos: ' + count + '"><span class="ic material-symbols-rounded">attach_file</span>' +
             (count ? '<span class="doc-badge">' + count + "</span>" : "") + "</button>" +
-          '<button class="icon-btn" type="button" data-tool-calibrate="' + esc(tool.id_herramienta) + '" title="Calibrar" aria-label="Calibrar"><span class="ic material-symbols-rounded">straighten</span></button>' +
+          '<button class="icon-btn" type="button" data-tool-photos="' + esc(tool.id_herramienta) + '" title="Fotos" aria-label="Fotos"><span class="ic material-symbols-rounded">photo_camera</span></button>' +
+          '<button class="icon-btn" type="button" data-tool-qr="' + esc(tool.id_herramienta) + '" title="Código QR" aria-label="Código QR"><span class="ic material-symbols-rounded">qr_code_2</span></button>' +
+          '<button class="icon-btn" type="button" data-tool-custody="' + esc(tool.id_herramienta) + '" title="Resguardo / Préstamo" aria-label="Resguardo o préstamo"><span class="ic material-symbols-rounded">assignment_ind</span></button>' +
+          '<button class="icon-btn" type="button" data-tool-edit="' + esc(tool.id_herramienta) + '" title="Editar" aria-label="Editar"><span class="ic material-symbols-rounded">edit</span></button>' +
           (tool.estado_equipo !== "Dado de Baja"
             ? '<button class="icon-btn danger" type="button" data-tool-deactivate="' + esc(tool.id_herramienta) + '" title="Desactivar" aria-label="Desactivar"><span class="ic material-symbols-rounded">delete</span></button>'
             : "") +
         "</div></td></tr>";
-    }).join("") : '<tr><td colspan="6"><div class="empty"><span class="ic material-symbols-rounded">handyman</span><h3>' +
+    }).join("") : '<tr><td colspan="7"><div class="empty"><span class="ic material-symbols-rounded">handyman</span><h3>' +
       (tools.length ? "No hay resultados" : "Aún no hay herramientas registradas") + "</h3><p>" +
       (tools.length ? "Ajusta los filtros o la búsqueda." : "Agrega una herramienta para comenzar el inventario.") + "</p></div></td></tr>";
   }
@@ -393,7 +412,7 @@
       if (!button) return;
       var key = button.getAttribute("data-tool-quick");
       if (key === "compliance") {
-        var complianceTab = document.querySelector('[data-tab="indicador"]');
+        var complianceTab = document.querySelector('[data-tab="cumplimiento"]');
         if (complianceTab) complianceTab.click();
         return;
       }
@@ -602,7 +621,19 @@
         '<div class="drawer-head"><div class="drawer-head-row"><div><div class="eyebrow">Inventario de herramientas</div><h2 id="toolDetailTitle"></h2><div class="drawer-sub" id="toolDetailSub"></div></div>' +
           '<button class="icon-btn" type="button" id="toolDetailClose" aria-label="Cerrar"><span class="ic material-symbols-rounded">close</span></button></div><div class="drawer-badges" id="toolDetailBadges"></div></div>' +
         '<div class="drawer-body" id="toolDetailBody"></div><div class="drawer-foot"><button class="btn" type="button" id="toolDetailDocs"><span class="ic material-symbols-rounded">attach_file</span>Documentos</button>' +
-          '<button class="btn primary" type="button" id="toolDetailEdit"><span class="ic material-symbols-rounded">edit</span>Editar</button></div></aside></div>');
+          '<button class="btn primary" type="button" id="toolDetailEdit"><span class="ic material-symbols-rounded">edit</span>Editar</button></div></aside></div>' +
+      '<div class="overlay" id="toolCustodyOverlay" aria-hidden="true"><div class="modal small" role="dialog" aria-modal="true" aria-labelledby="toolCustodyTitle">' +
+        '<div class="modal-head"><div><h2 class="modal-title" id="toolCustodyTitle">Resguardo / Préstamo</h2><div class="modal-sub" id="toolCustodySub"></div></div><button class="icon-btn" type="button" data-tool-custody-close aria-label="Cerrar"><span class="ic material-symbols-rounded">close</span></button></div>' +
+        '<form id="toolCustodyForm"><div class="modal-body form-grid">' +
+          '<div class="field full"><label for="custodyMode">Modalidad</label><select class="select" id="custodyMode"><option>Resguardo fijo</option><option>Préstamo interno</option><option>Préstamo externo saliente</option><option>Préstamo recibido entrante</option></select></div>' +
+          '<div class="field"><label for="custodyType">Tipo de responsable</label><select class="select" id="custodyType"><option>Persona UGEM</option><option>Institución</option></select></div>' +
+          '<div class="field"><label for="custodyResponsible">Responsable / institución</label><input class="input" id="custodyResponsible" maxlength="120"></div>' +
+          '<div class="field full"><label for="custodyDate">Fecha de retorno / devolución</label><input class="input" type="date" id="custodyDate"></div>' +
+        '</div><div class="modal-foot"><div></div><div class="modal-foot-actions"><button class="btn" type="button" data-tool-custody-close>Cancelar</button><button class="btn primary" type="submit">Guardar movimiento</button></div></div></form></div></div>' +
+      '<div class="overlay" id="toolExpedienteOverlay" aria-hidden="true"><div class="modal modal-form" role="dialog" aria-modal="true" aria-labelledby="toolExpedienteTitle">' +
+        '<div class="modal-head"><div><h2 class="modal-title" id="toolExpedienteTitle">Expediente</h2><div class="modal-sub" id="toolExpedienteSub"></div></div><button class="icon-btn" type="button" data-tool-expediente-close aria-label="Cerrar"><span class="ic material-symbols-rounded">close</span></button></div>' +
+        '<div class="tabs" id="toolExpedienteTabs"><button class="tab active" type="button" data-exp-tab="docs">Documentos</button><button class="tab" type="button" data-exp-tab="photos">Fotos</button><button class="tab" type="button" data-exp-tab="qr">QR / Identificación</button></div>' +
+        '<div class="modal-body" id="toolExpedienteBody"></div><div class="modal-foot"><div></div><div class="modal-foot-actions"><button class="btn" type="button" data-tool-expediente-close>Cerrar</button></div></div></div></div>');
     document.querySelectorAll("[data-tool-form-close]").forEach(function (button) {
       button.addEventListener("click", closeToolForm);
     });
@@ -619,6 +650,9 @@
     document.getElementById("toolDetailOverlay").addEventListener("click", function (event) {
       if (event.target === event.currentTarget) closeToolDetail();
     });
+    document.querySelectorAll("[data-tool-custody-close]").forEach(function (button) { button.addEventListener("click", closeToolCustody); });
+    document.querySelectorAll("[data-tool-expediente-close]").forEach(function (button) { button.addEventListener("click", closeToolExpediente); });
+    document.getElementById("toolCustodyForm").addEventListener("submit", saveToolCustody);
     document.getElementById("toolForm").addEventListener("submit", saveToolForm);
     document.getElementById("toolCalibrationForm").addEventListener("submit", saveCalibration);
     document.addEventListener("keydown", function (event) {
@@ -626,6 +660,8 @@
         closeToolForm();
         closeCalibrationForm();
         closeToolDetail();
+        closeToolCustody();
+        closeToolExpediente();
       }
     });
   }
@@ -670,6 +706,13 @@
       '<div class="field"><label for="toolEquipmentState">Estado del equipo</label><select class="select" id="toolEquipmentState">' +
         equipmentStates.map(function (item) { return '<option value="' + esc(item) + '"' + (item === (tool ? tool.estado_equipo : "Operativo") ? " selected" : "") + ">" + esc(item) + "</option>"; }).join("") +
       "</select></div>" +
+      '<div class="field full"><label for="toolCustodyMode">Modalidad de Resguardo / Préstamo</label><select class="select" id="toolCustodyMode">' +
+        ["Sin asignar","Resguardo fijo","Préstamo interno","Préstamo externo saliente","Préstamo recibido entrante"].map(function (item) {
+          return '<option value="' + esc(item) + '"' + (item === (tool ? tool.modalidad_resguardo || "Sin asignar" : "Sin asignar") ? " selected" : "") + ">" + esc(item) + "</option>";
+        }).join("") + "</select></div>" +
+      '<div class="field"><label for="toolResponsableType">Responsable</label><select class="select" id="toolResponsableType"><option' + (tool && tool.tipo_responsable === "Institución" ? "" : " selected") + '>Persona UGEM</option><option' + (tool && tool.tipo_responsable === "Institución" ? " selected" : "") + '>Institución</option></select></div>' +
+      '<div class="field"><label for="toolResponsibleName">Persona / institución responsable</label><input class="input" id="toolResponsibleName" maxlength="120" value="' + esc(tool ? (tool.tipo_responsable === "Institución" ? tool.institucion_resguardo : tool.responsable_resguardo) : "") + '"></div>' +
+      '<div class="field"><label for="toolCustodyDate">Fecha de retorno / devolución</label><input class="input" type="date" id="toolCustodyDate" value="' + esc(tool ? tool.fecha_retorno || "" : "") + '"></div>' +
       '<div class="field full"><label for="toolNotes">Observaciones</label><textarea class="input" id="toolNotes" rows="2" maxlength="500"></textarea></div>' +
       '<div class="field full tool-certificate-hint"><span class="material-symbols-rounded" aria-hidden="true">attach_file</span>El certificado se adjunta desde la acción Documentos y queda vinculado al registro.</div>';
     document.getElementById("toolBrand").value = tool ? tool.marca || "" : "";
@@ -749,6 +792,11 @@
     record.fecha_adquisicion = document.getElementById("toolAcquisitionDate").value;
     record.vida_util_anios = document.getElementById("toolUsefulLife").value ? Number(document.getElementById("toolUsefulLife").value) : null;
     record.estado_equipo = document.getElementById("toolEquipmentState").value;
+    record.modalidad_resguardo = document.getElementById("toolCustodyMode").value;
+    record.tipo_responsable = document.getElementById("toolResponsableType").value;
+    record.responsable_resguardo = record.tipo_responsable === "Persona UGEM" ? document.getElementById("toolResponsibleName").value.trim() : "";
+    record.institucion_resguardo = record.tipo_responsable === "Institución" ? document.getElementById("toolResponsibleName").value.trim() : "";
+    record.fecha_retorno = document.getElementById("toolCustodyDate").value;
     record.observaciones = document.getElementById("toolNotes").value.trim();
     record.creado_en = existing ? existing.creado_en : new Date().toISOString();
     record.actualizado_en = new Date().toISOString();
@@ -847,6 +895,105 @@
     detailToolId = null;
   }
 
+  function openToolCustody(id) {
+    ensureOverlays();
+    var tool = findTool(id);
+    if (!tool) return;
+    detailToolId = id;
+    document.getElementById("toolCustodySub").textContent = tool.codigo_interno + " · " + tool.nombre_equipo;
+    document.getElementById("custodyMode").value = tool.modalidad_resguardo && tool.modalidad_resguardo !== "Sin asignar"
+      ? tool.modalidad_resguardo : "Resguardo fijo";
+    document.getElementById("custodyType").value = tool.tipo_responsable === "Institución" ? "Institución" : "Persona UGEM";
+    document.getElementById("custodyResponsible").value = tool.tipo_responsable === "Institución"
+      ? (tool.institucion_resguardo || "") : (tool.responsable_resguardo || "");
+    document.getElementById("custodyDate").value = tool.fecha_retorno || "";
+    overlay("toolCustodyOverlay", true);
+  }
+
+  function closeToolCustody() {
+    overlay("toolCustodyOverlay", false);
+  }
+
+  function saveToolCustody(event) {
+    event.preventDefault();
+    var tool = detailToolId ? findTool(detailToolId) : null;
+    if (!tool) return;
+    var type = document.getElementById("custodyType").value;
+    tool.modalidad_resguardo = document.getElementById("custodyMode").value;
+    tool.tipo_responsable = type;
+    tool.responsable_resguardo = type === "Persona UGEM" ? document.getElementById("custodyResponsible").value.trim() : "";
+    tool.institucion_resguardo = type === "Institución" ? document.getElementById("custodyResponsible").value.trim() : "";
+    tool.fecha_retorno = document.getElementById("custodyDate").value;
+    tool.actualizado_en = new Date().toISOString();
+    saveTools();
+    closeToolCustody();
+    renderInventory();
+    notifyToolsUpdated();
+    toast("Resguardo / préstamo actualizado.");
+  }
+
+  function openToolExpediente(id, tabName) {
+    ensureOverlays();
+    var tool = findTool(id);
+    if (!tool) return;
+    detailToolId = id;
+    document.getElementById("toolExpedienteSub").textContent = tool.codigo_interno + " · " + tool.nombre_equipo;
+    overlay("toolExpedienteOverlay", true);
+    document.querySelectorAll("[data-exp-tab]").forEach(function (button) {
+      button.onclick = function () { renderToolExpediente(button.getAttribute("data-exp-tab")); };
+    });
+    renderToolExpediente(tabName || "docs");
+  }
+
+  function closeToolExpediente() {
+    overlay("toolExpedienteOverlay", false);
+  }
+
+  function renderToolExpediente(tabName) {
+    var tool = detailToolId ? findTool(detailToolId) : null;
+    if (!tool) return;
+    document.querySelectorAll("[data-exp-tab]").forEach(function (button) {
+      button.classList.toggle("active", button.getAttribute("data-exp-tab") === tabName);
+    });
+    var body = document.getElementById("toolExpedienteBody");
+    if (tabName === "docs") {
+      openToolDocuments(tool.id_herramienta);
+      closeToolExpediente();
+      return;
+    }
+    if (tabName === "photos") {
+      body.innerHTML =
+        '<div class="field"><label for="toolPhotoInput">Agregar fotografía</label><input class="input" type="file" id="toolPhotoInput" accept="image/*"></div>' +
+        '<div class="tools-photo-grid">' + (tool.fotos || []).map(function (photo) {
+          return '<img src="' + esc(photo.url) + '" alt="Fotografía de ' + esc(tool.nombre_equipo) + '">';
+        }).join("") + "</div>";
+      document.getElementById("toolPhotoInput").addEventListener("change", function (event) {
+        var file = event.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (loadEvent) {
+          tool.fotos = tool.fotos || [];
+          tool.fotos.unshift({ id_documento: uuid(), name:file.name, url:loadEvent.target.result, uploaded_at:new Date().toISOString() });
+          saveTools();
+          renderToolExpediente("photos");
+          toast("Fotografía agregada.");
+        };
+        reader.readAsDataURL(file);
+      });
+      return;
+    }
+    body.innerHTML =
+      '<div class="tool-qr-preview"><span class="material-symbols-rounded" aria-hidden="true">qr_code_2</span>' +
+      '<b>' + esc(tool.codigo_interno) + "</b><span>" + esc(tool.nombre_equipo) + "</span>" +
+      '<button class="btn" type="button" id="printToolQr"><span class="ic material-symbols-rounded">print</span>Imprimir etiqueta</button></div>';
+    document.getElementById("printToolQr").onclick = function () {
+      var win = window.open("", "_blank");
+      if (!win) return;
+      win.document.write('<html><body style="font-family:Arial;text-align:center"><h2>' + esc(tool.codigo_interno) + '</h2><p>' + esc(tool.nombre_equipo) + '</p><div style="font-size:72px">QR</div><script>print()<\\/script></body></html>');
+      win.document.close();
+    };
+  }
+
   function labName(id) {
     if (!id) return "";
     var supplier = supplierList().find(function (item) { return item.id_proveedor === id; });
@@ -854,15 +1001,19 @@
   }
 
   function handleToolAction(event) {
-    var button = event.target.closest("[data-tool-view],[data-tool-edit],[data-tool-docs],[data-tool-calibrate],[data-tool-deactivate]");
+    var button = event.target.closest("[data-tool-view],[data-tool-edit],[data-tool-docs],[data-tool-calibrate],[data-tool-deactivate],[data-tool-photos],[data-tool-qr],[data-tool-custody]");
     if (!button) return;
     var id = button.getAttribute("data-tool-view") || button.getAttribute("data-tool-edit") ||
       button.getAttribute("data-tool-docs") || button.getAttribute("data-tool-calibrate") ||
-      button.getAttribute("data-tool-deactivate");
+      button.getAttribute("data-tool-deactivate") || button.getAttribute("data-tool-photos") ||
+      button.getAttribute("data-tool-qr") || button.getAttribute("data-tool-custody");
     if (button.hasAttribute("data-tool-view")) openToolDetail(id);
     else if (button.hasAttribute("data-tool-edit")) openToolForm(id);
     else if (button.hasAttribute("data-tool-docs")) openToolDocuments(id);
     else if (button.hasAttribute("data-tool-calibrate")) openCalibrationForm(id);
+    else if (button.hasAttribute("data-tool-photos")) openToolExpediente(id, "photos");
+    else if (button.hasAttribute("data-tool-qr")) openToolExpediente(id, "qr");
+    else if (button.hasAttribute("data-tool-custody")) openToolCustody(id);
     else if (button.hasAttribute("data-tool-deactivate")) deactivateTool(id);
   }
 
@@ -1110,8 +1261,10 @@
     return items.map(function (item, index) {
       var existing = countExisting(category, item.name);
       var status = indicatorStatus(item.quantity, existing);
-      return "<tr><td>" + (index + 1) + "</td><td>" + esc(item.name) + "</td><td>" + item.quantity +
-        "</td><td>" + existing + '</td><td><span class="badge ' + status[1] + '">' +
+      var breach = Math.max(0, item.quantity - existing);
+      var base = category === "Equipamiento Básico UGEM" ? "Tabla 8 · Anexo 1" : "Tabla 9 · Anexo 1";
+      return "<tr><td>" + esc(item.name) + "</td><td>" + base + "</td><td>" + item.quantity +
+        "</td><td>" + existing + "</td><td>" + breach + '</td><td><span class="badge ' + status[1] + '">' +
         '<span class="ic material-symbols-rounded" aria-hidden="true">' + status[2] + "</span>" + status[0] +
         "</span></td></tr>";
     }).join("");
@@ -1125,31 +1278,36 @@
       host.innerHTML = '<div class="card"><p>No se pudo cargar el cálculo normativo de equipamiento.</p></div>';
       return;
     }
-    var requiredTotal = requirements.specialized.reduce(function (sum, item) { return sum + item.quantity; }, 0);
-    var existingTotal = tools.reduce(function (sum, tool) {
-      return tool.categoria === "Equipamiento Especializado UGEM" && tool.estado_equipo !== "Dado de Baja"
-        ? sum + Math.max(0, Number(tool.cantidad || 0)) : sum;
-    }, 0);
+    var combined = requirements.basic.map(function (item) { return { item:item, category:"Equipamiento Básico UGEM" }; })
+      .concat(requirements.specialized.map(function (item) { return { item:item, category:"Equipamiento Especializado UGEM" }; }));
+    var requiredTotal = combined.reduce(function (sum, row) { return sum + Number(row.item.quantity || 0); }, 0);
+    var existingTotal = combined.reduce(function (sum, row) { return sum + countExisting(row.category, row.item.name); }, 0);
+    var breachTotal = combined.reduce(function (sum, row) { return sum + Math.max(0, Number(row.item.quantity || 0) - countExisting(row.category, row.item.name)); }, 0);
+    var technicians = 0;
+    try {
+      var users = JSON.parse(localStorage.getItem("cmms_biomedico_usuarios_v1") || "[]");
+      technicians = Array.isArray(users) ? users.filter(function (u) { return u && u.estado !== "Inactivo" && /técnico.*mantenimiento/i.test(String(u.rol || "")); }).length : 0;
+    } catch (e) {}
+    var medicalInventory = tools.filter(function (tool) { return tool.estado_equipo !== "Dado de Baja"; }).reduce(function (sum, tool) { return sum + Math.max(0, Number(tool.cantidad || 0)); }, 0);
     var percent = requiredTotal > 0 ? existingTotal / requiredTotal * 100 : 0;
     var tone = percent >= 100 ? "ok" : percent >= 85 ? "warn" : "danger";
     var label = tone === "ok" ? "Sobresaliente" : tone === "warn" ? "Aceptable" : "No cumplida";
     host.innerHTML =
-      '<div class="tools-indicator-head"><div><h2>Equipamiento especializado de la UGEM</h2>' +
-        '<p>Indicador de estructura · Meta nacional: 100%</p></div><div class="tools-indicator-actions">' +
+      '<div class="tools-indicator-head"><div><h2>Cumplimiento Normativo (Anexo 1)</h2>' +
+        '<p>Comparación 1×1 · Tablas 8 y 9 · Meta nacional: 100%</p></div><div class="tools-indicator-actions">' +
           '<button class="btn" type="button" id="refreshToolIndicator"><span class="ic material-symbols-rounded" aria-hidden="true">refresh</span>Actualizar Conteo</button>' +
           '<button class="btn primary" type="button" id="exportToolIndicator"><span class="ic material-symbols-rounded" aria-hidden="true">description</span>Exportar Formulario Oficial (Anexo 1 - Secciones 3 y 4)</button></div></div>' +
       '<div class="ugem-compliance-summary">' +
-        '<div class="ugem-compliance-stat"><span>Equipamiento especializado existente</span><b>' + existingTotal + "</b></div>" +
-        '<div class="ugem-compliance-stat"><span>Equipamiento especializado requerido</span><b>' + requiredTotal + "</b></div>" +
-        '<div class="ugem-compliance-stat"><span>Cumplimiento · existente / requerido × 100</span><b>' + percent.toFixed(1) + "%</b></div></div>" +
+        '<div class="ugem-compliance-stat"><span>Técnicos activos</span><b>' + technicians + "</b></div>" +
+        '<div class="ugem-compliance-stat"><span>Equipos Médicos en inventario</span><b>' + medicalInventory + "</b></div>" +
+        '<div class="ugem-compliance-stat"><span>Cumplimiento global</span><b>' + percent.toFixed(1) + "% · " + existingTotal + " / " + requiredTotal + "</b></div>" +
+        '<div class="ugem-compliance-stat"><span>Brecha total detectada</span><b>' + breachTotal + "</b></div></div>" +
       '<div class="ugem-compliance-meter is-' + tone + '"><span style="width:' + Math.min(100, percent) + '%"></span></div>' +
       '<div class="ugem-compliance-status is-' + tone + '">' + label + ' · Meta nacional 100%</div>' +
-      '<p class="ugem-equipment-note">El conteo suma registros activos del inventario por categoría y nombre exacto. Los artículos «Dado de Baja» no se cuentan. El requerimiento especializado continúa simulado para las clases de equipos médicos.</p>' +
-      '<div class="card ugem-equipment-card"><h3>Sección A: Equipamiento Básico</h3><div class="table-wrap"><table class="data ugem-indicator-table"><thead><tr>' +
-        "<th>N°</th><th>Nombre del equipo</th><th>Cantidad requerida</th><th>Cantidad existente</th><th>Estado</th></tr></thead><tbody>" +
-        indicatorRows(requirements.basic, "Equipamiento Básico UGEM") + "</tbody></table></div></div>" +
-      '<div class="card ugem-equipment-card"><h3>Sección B: Equipamiento Especializado</h3><div class="table-wrap"><table class="data ugem-indicator-table"><thead><tr>' +
-        "<th>N°</th><th>Nombre del equipo</th><th>Cantidad requerida</th><th>Cantidad existente</th><th>Estado</th></tr></thead><tbody>" +
+      '<p class="ugem-equipment-note">El stock real se calcula por nombre exacto y excluye los registros «Dado de Baja». La brecha es Requerido menos En Stock.</p>' +
+      '<div class="card ugem-equipment-card"><div class="table-wrap"><table class="data ugem-indicator-table"><thead><tr>' +
+        "<th>Ítem</th><th>Base Normativa</th><th>Requerido</th><th>En Stock</th><th>Brecha</th><th>Estado</th></tr></thead><tbody>" +
+        indicatorRows(requirements.basic, "Equipamiento Básico UGEM") +
         indicatorRows(requirements.specialized, "Equipamiento Especializado UGEM") + "</tbody></table></div></div>";
     document.getElementById("refreshToolIndicator").addEventListener("click", renderIndicator);
     document.getElementById("exportToolIndicator").addEventListener("click", function () {
@@ -1159,7 +1317,7 @@
 
   function onTab(event) {
     if (!event.detail || event.detail.page !== "herramientas") return;
-    if (event.detail.tab === "indicador") renderIndicator();
+    if (event.detail.tab === "cumplimiento") renderIndicator();
   }
 
   document.addEventListener("cmms:tab", onTab);
@@ -1172,5 +1330,8 @@
     renderInventory();
     renderIndicator();
     document.addEventListener("cmms:tools-updated", renderIndicator);
+    window.addEventListener("storage", function (event) {
+      if (event.key === "cmms_biomedico_usuarios_v1") renderIndicator();
+    });
   });
 })();

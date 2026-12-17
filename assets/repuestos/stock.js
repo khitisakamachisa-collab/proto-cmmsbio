@@ -86,6 +86,15 @@ function repOpenStock(id) {
   if (type) type.value = "Entrada";
   const reason = document.getElementById("stockReason");
   if (reason) reason.value = "";
+  const mode = document.getElementById("stockCustodyMode");
+  if (mode) mode.value = record.modalidad_resguardo || "";
+  const custodyType = document.getElementById("stockCustodyType");
+  if (custodyType) custodyType.value = record.tipo_responsable === "Institución" ? "Institución" : "Persona UGEM";
+  const responsible = document.getElementById("stockCustodyResponsible");
+  if (responsible) responsible.value = record.tipo_responsable === "Institución"
+    ? (record.institucion_resguardo || "") : (record.responsable_resguardo || "");
+  const date = document.getElementById("stockCustodyDate");
+  if (date) date.value = record.fecha_retorno || "";
   repUpdateStockPreview();
   repOpenOverlay("stockOverlay");
   setTimeout(function () {
@@ -124,6 +133,13 @@ function repOnStockSubmit(e) {
   const before = res.current;
   const after = res.tipo === "Ajuste" ? res.qty : (res.tipo === "Entrada" ? before + res.qty : before - res.qty);
   record.stock_actual = after;
+  record.modalidad_resguardo = document.getElementById("stockCustodyMode").value || "Sin asignar";
+  record.tipo_responsable = document.getElementById("stockCustodyType").value;
+  record.responsable_resguardo = record.tipo_responsable === "Persona UGEM"
+    ? document.getElementById("stockCustodyResponsible").value.trim() : "";
+  record.institucion_resguardo = record.tipo_responsable === "Institución"
+    ? document.getElementById("stockCustodyResponsible").value.trim() : "";
+  record.fecha_retorno = document.getElementById("stockCustodyDate").value;
   record.actualizado_en = nowStamp();
   repAddMovement(
     record,

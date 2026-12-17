@@ -3,7 +3,6 @@
 
   var KEY = "cmms_biomedico_usuarios_v1";
   var SEED_IDS = ["U-01", "U-02", "U-03", "U-04", "U-05", "U-06"];
-  var STAFF_TARGET = 6;
   var ROLES = [
     { value: "Ingeniero Clínico Jefe UGEM", kind: "ingeniero", profile: "Administrador UGEM" },
     { value: "Ingeniero Clínico Resp. Mant.", kind: "ingeniero", profile: "Gestor / Ejecutor" },
@@ -49,7 +48,7 @@
       purpose.textContent = "Apoya el cumplimiento de RM 0129/2026 (Anexo 2 · MOF UGEM) y el control trazable de perfiles y accesos al CMMS.";
     }
     if (limitations) {
-      limitations.textContent = "Persiste en el navegador mediante localStorage; exportación e importación Excel son locales y sin servidor. La cuenta demo Administrador permanece separada del padrón MOF, que conserva " + STAFF_TARGET + "/" + STAFF_TARGET + " registros de referencia.";
+      limitations.textContent = "Persiste en el navegador mediante localStorage; exportación e importación Excel son locales y sin servidor. El padrón MOF contiene únicamente personal UGEM activo o inactivo.";
     }
   }
   function uuid() {
@@ -196,14 +195,6 @@
       }
     ];
   }
-  function legacyAdmin() {
-    return {
-      id_usuario: "00000000-0000-4000-8000-000000000001",
-      nombre_completo: "Administrador", correo: "admin@cmmsbioai.local", rol: "Administrador",
-      estado: "Activo", fecha_creacion: now().slice(0, 10), ultima_conexion: "",
-      password: "admin123"
-    };
-  }
   function normalizeUser(user) {
     var result = Object.assign({}, user);
     result.id_usuario = String(result.id_usuario || uuid());
@@ -247,13 +238,14 @@
     }
 
     if (raw === null) {
-      users = [legacyAdmin()];
+      users = seedStaff();
+      persist(users);
     } else {
       try {
         var parsed = JSON.parse(raw);
         if (!Array.isArray(parsed)) throw new Error("El formato de usuarios no es válido.");
         users = parsed.filter(function (user) { return user && typeof user === "object"; }).map(normalizeUser);
-        if (!users.length) users = [legacyAdmin()];
+        if (!users.length) users = seedStaff();
       } catch (error) {
         canPersist = false;
         users = [];
@@ -301,7 +293,7 @@
     var withSib = engineers.filter(function (user) { return user.registro_sib.trim(); });
     var complete = active.filter(isComplete).length;
     var percentage = active.length ? Math.round((complete / active.length) * 100) : 0;
-    document.getElementById("statStaff").textContent = active.length + " / " + STAFF_TARGET;
+    document.getElementById("statStaff").textContent = active.length + " activos";
     document.getElementById("statCompliance").textContent = percentage + "%";
     document.getElementById("statSib").textContent = withSib.length + " / " + engineers.length;
     document.getElementById("personalCount").textContent = personnel.length;
@@ -310,7 +302,6 @@
     document.getElementById("staffTotalCount").textContent = personnel.length;
     document.getElementById("engineerFilterCount").textContent = roster.filter(function (user) { return roleInfo(user.rol).kind === "ingeniero"; }).length;
     document.getElementById("technicianFilterCount").textContent = roster.filter(function (user) { return roleInfo(user.rol).kind === "tecnico"; }).length;
-    document.getElementById("legacyAdminNote").hidden = !users.some(function (user) { return user.rol === "Administrador"; });
   }
   function profileClass(role) {
     var kind = roleInfo(role);

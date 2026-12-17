@@ -528,7 +528,7 @@ table.data { width: 100%; border-collapse: collapse; min-width: 980px; }
 .tools-action-buttons .btn { justify-content:center; }
 .tools-summary { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:0 0 10px; color:var(--muted); font-size:11.5px; }
 .tools-table { min-width:1040px; }
-.tool-actions { display:inline-flex; gap:2px; }
+.tool-actions { display:grid; grid-template-columns:repeat(4, 28px); gap:2px; }
 .tools-form-dialog { max-width:790px; }
 .tools-form-dialog > form { display:flex; flex-direction:column; flex:1; min-height:0; }
 .tools-form-body { overflow:auto; padding:16px 22px; }

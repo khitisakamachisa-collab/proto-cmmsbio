@@ -64,6 +64,7 @@
                 <th>Ubicación</th>
                 <th>Costo</th>
                 <th>Vencimiento</th>
+                <th>Resguardo / Estado</th>
                 <th class="th-actions">Acciones</th>
               </tr>
             </thead>
@@ -230,6 +231,28 @@
         <div class="field full">
           <label for="stockReason">Motivo</label>
           <input class="input" type="text" id="stockReason" name="motivo" maxlength="120" placeholder="Ej.: Reposición de proveedor, cambio en equipo, merma…">
+        </div>
+        <div class="field">
+          <label for="stockCustodyMode">Modalidad de Resguardo / Préstamo</label>
+          <select class="select" id="stockCustodyMode">
+            <option value="">Sin asignar</option>
+            <option>Resguardo fijo</option>
+            <option>Préstamo interno</option>
+            <option>Préstamo externo saliente</option>
+            <option>Préstamo recibido entrante</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="stockCustodyType">Responsable</label>
+          <select class="select" id="stockCustodyType"><option>Persona UGEM</option><option>Institución</option></select>
+        </div>
+        <div class="field full">
+          <label for="stockCustodyResponsible">Persona / institución responsable</label>
+          <input class="input" id="stockCustodyResponsible" maxlength="120">
+        </div>
+        <div class="field full">
+          <label for="stockCustodyDate">Fecha de retorno / devolución</label>
+          <input class="input" type="date" id="stockCustodyDate">
         </div>
         <div class="stock-preview ok" id="stockPreview"></div>
       </form>

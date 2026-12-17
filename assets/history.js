@@ -36,6 +36,18 @@ function historyNowStamp() {
 
 const CHANGELOG = [
   {
+    version: "0.5.5",
+    date: "2026-12-17",
+    title: "Cumplimiento UGEM, expediente compacto y resguardos",
+    changes: [
+      "Tipo: Mejora.",
+      "Usuarios elimina referencias a la cuenta Administrador preexistente y Herramientas obtiene los Técnicos activos dinámicamente del padrón MOF.",
+      "Herramientas fusiona los requerimientos y el indicador en Cumplimiento Normativo (Anexo 1), con resumen, brecha global y comparación 1×1 de Tabla 8 y Tabla 9.",
+      "Inventarios compactos incorporan expediente de documentos, fotografías y QR, además de resguardo y las modalidades interna, externa e entrante.",
+      "Herramientas y Repuestos registran responsables como Persona UGEM o Institución por convenio, sin edificios."
+    ]
+  },
+  {
     version: "0.5.4",
     date: "2026-12-17",
     title: "Ficha técnica de Usuarios y centralización de plantillas Excel",
@@ -246,6 +258,12 @@ let historyFilter = "todos";
 /* ---------- Persistencia ---------- */
 function histSeed() {
   return [
+    {
+      id: historyUuid(), type: "system", at: "2026-12-17T16:18:32",
+      title: "Cumplimiento UGEM, expediente compacto y resguardos",
+      detail: "Versión v0.5.5 · Se fusionó el cumplimiento normativo en Herramientas; los Técnicos se leen del padrón activo de Usuarios; se muestran técnicos, inventario, barra global y brecha; se comparan los ítems 1×1 de Tabla 8 y Tabla 9. Se añadieron acciones compactas y expediente, y control de Personas/Instituciones en Herramientas y Repuestos.",
+      icon: "rule"
+    },
     {
       id: historyUuid(), type: "system", at: "2026-12-17T00:00:00",
       title: "Ficha técnica de Usuarios y centralización de plantillas",
@@ -799,6 +817,7 @@ function renderUsageRules() {
       '<div class="guide-card span-2">' +
         '<h3>F. Cumplimiento normativo, roles y Bitácora</h3>' +
         '<p>La gestión documental se alinea con la <b>Norma Nacional RM 0129/2026, Anexos 1 al 15</b>. Mantener separación de responsabilidades entre <b>UGEM</b> (gestión técnica de equipos médicos), <b>Servicios Médicos</b> (operación asistencial) y <b>Administración y Finanzas</b> (gestión administrativa y presupuestaria).</p>' +
+        '<p>Herramientas consolida en una sola pestaña el Cumplimiento Normativo (Anexo 1); los Técnicos se cuentan desde Usuarios y el stock se compara 1×1 con las Tablas 8 y 9. Herramientas y Repuestos usan exclusivamente Personas UGEM e Instituciones por convenio para resguardo y préstamos, y registran modalidad y fecha de retorno o devolución.</p>' +
         '<p>La regla de auditoría es append-only: conservar actor, fecha y acción sin editar ni borrar eventos; toda baja debe conservar su respaldo documental. El prototipo guarda datos localmente y no brinda inmutabilidad criptográfica ni protección contra manipulación del navegador; esa garantía requiere persistencia y controles de servidor.</p>' +
       '</div>' +
 

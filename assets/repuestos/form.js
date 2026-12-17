@@ -179,9 +179,25 @@ function repOpenForm(id) {
   repFormGroups.innerHTML = REP_GROUPS.map(function (g) {
     const n = REP_FIELDS.filter(function (f) { return f.grupo === g.id; }).length;
     return '<button type="button" class="form-group-btn" data-goto="' + g.id + '"><span>' + esc(g.label) + '</span><span class="count">' + n + "</span></button>";
-  }).join("");
+  }).join("") + '<button type="button" class="form-group-btn" data-goto="Resguardo"><span>Resguardo / Préstamo</span><span class="count">4</span></button>';
 
-  repFormScroll.innerHTML = REP_GROUPS.map(function (g) { return repRenderSection(g, record); }).join("");
+  repFormScroll.innerHTML = REP_GROUPS.map(function (g) { return repRenderSection(g, record); }).join("") +
+    '<section class="form-section" id="repsec_Resguardo" data-group="Resguardo"><h3>Resguardo / Préstamo</h3><p class="sec-desc">Modalidad exclusiva para personas UGEM e instituciones por convenio.</p>' +
+    '<div class="form-grid">' +
+      '<div class="field full"><label for="repCustodyMode">Modalidad</label><select class="select" id="repCustodyMode" name="modalidad_resguardo"><option value="">Sin asignar</option><option>Resguardo fijo</option><option>Préstamo interno</option><option>Préstamo externo saliente</option><option>Préstamo recibido entrante</option></select></div>' +
+      '<div class="field"><label for="repCustodyType">Responsable</label><select class="select" id="repCustodyType" name="tipo_responsable"><option>Persona UGEM</option><option>Institución</option></select></div>' +
+      '<div class="field"><label for="repCustodyResponsible">Persona / institución responsable</label><input class="input" id="repCustodyResponsible" name="responsable_resguardo" maxlength="120"></div>' +
+      '<div class="field full"><label for="repCustodyDate">Fecha de retorno / devolución</label><input class="input" type="date" id="repCustodyDate" name="fecha_retorno"></div>' +
+    '</div></section>';
+  const custodyMode = document.getElementById("repCustodyMode");
+  if (custodyMode) custodyMode.value = record.modalidad_resguardo || "";
+  const custodyType = document.getElementById("repCustodyType");
+  if (custodyType) custodyType.value = record.tipo_responsable === "Institución" ? "Institución" : "Persona UGEM";
+  const custodyResponsible = document.getElementById("repCustodyResponsible");
+  if (custodyResponsible) custodyResponsible.value = record.tipo_responsable === "Institución"
+    ? (record.institucion_resguardo || "") : (record.responsable_resguardo || "");
+  const custodyDate = document.getElementById("repCustodyDate");
+  if (custodyDate) custodyDate.value = record.fecha_retorno || "";
   repOpenOverlay("formOverlay");
   repFormScroll.scrollTop = 0;
   repUpdateProgress();
@@ -341,6 +357,11 @@ function repOnSubmit(e) {
     const raw = fd.get(f.campo);
     data[f.campo] = raw == null ? "" : String(raw).trim();
   });
+  data.modalidad_resguardo = fd.get("modalidad_resguardo") || "Sin asignar";
+  data.tipo_responsable = fd.get("tipo_responsable") || "Persona UGEM";
+  data.responsable_resguardo = data.tipo_responsable === "Persona UGEM" ? (fd.get("responsable_resguardo") || "").trim() : "";
+  data.institucion_resguardo = data.tipo_responsable === "Institución" ? (fd.get("responsable_resguardo") || "").trim() : "";
+  data.fecha_retorno = fd.get("fecha_retorno") || "";
 
   REP_FIELDS.forEach(function (f) {
     if (REP_NUMBERS.has(f.campo) && data[f.campo] !== "") {

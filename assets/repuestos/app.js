@@ -190,6 +190,15 @@ function repExpiryBadge(record) {
   if (!st) return '<span class="no">—</span>';
   return '<span class="badge ' + st.cls + '"><i></i>' + st.label + "</span>";
 }
+function repCustodyLabel(record) {
+  const mode = record.modalidad_resguardo || "Sin asignar";
+  const responsible = record.tipo_responsable === "Institución"
+    ? (record.institucion_resguardo || "")
+    : (record.responsable_resguardo || "");
+  const date = record.fecha_retorno || "";
+  return esc(mode) + (responsible ? '<br><span class="cell-muted">' + esc(responsible) + "</span>" : "") +
+    (date ? '<br><span class="cell-muted">Fecha: ' + esc(fmtDate(date)) + "</span>" : "");
+}
 function repStockBar(record, big) {
   const a = Number(record.stock_actual) || 0;
   const min = Number(record.stock_minimo) || 0;
@@ -337,7 +346,7 @@ function repRenderTable() {
 
   if (!visible.length) {
     document.getElementById("repuestosBody").innerHTML =
-      '<tr><td colspan="8"><div class="empty"><span class="ic">' + REP_ICONS.filter + '</span><h3>No hay repuestos que coincidan</h3><p>Ajusta la búsqueda o los filtros, o crea un repuesto nuevo.</p></div></td></tr>';
+      '<tr><td colspan="9"><div class="empty"><span class="ic">' + REP_ICONS.filter + '</span><h3>No hay repuestos que coincidan</h3><p>Ajusta la búsqueda o los filtros, o crea un repuesto nuevo.</p></div></td></tr>';
     return;
   }
 
@@ -367,6 +376,7 @@ function repRenderTable() {
       '<td><div class="cell-main mono">' + repMoney(r.costo_unitario, r.moneda) + '</div><div class="cell-muted">' +
         (r.tiempo_entrega_dias !== "" && r.tiempo_entrega_dias != null ? "Entrega " + esc(r.tiempo_entrega_dias) + " días" : "Plazo no definido") + '</div></td>' +
       '<td>' + expCell + '</td>' +
+      '<td>' + repCustodyLabel(r) + '</td>' +
       '<td class="td-actions"><div class="row-actions">' +
         '<button class="icon-btn" data-action="view" data-id="' + esc(r.id_repuesto) + '" title="Ver detalle" aria-label="Ver detalle">' + REP_ICONS.eye + '</button>' +
         '<button class="icon-btn" data-action="edit" data-id="' + esc(r.id_repuesto) + '" title="Editar" aria-label="Editar">' + REP_ICONS.pencil + '</button>' +
