@@ -36,6 +36,18 @@ function historyNowStamp() {
 
 const CHANGELOG = [
   {
+    version: "0.5.3",
+    date: "2026-12-16",
+    title: "Módulo de Usuarios, Roles y MOF UGEM (RM 0129/2026 Anexo 2)",
+    changes: [
+      "Tipo: Nuevo.",
+      "Se incorporaron 4 pestañas: Personal UGEM; Organigrama (Tabla 2); Requisitos y Perfiles CMMS; y Diccionario de Datos con 12 campos.",
+      "Se conserva la cuenta demo Administrador separada del padrón MOF, con una dotación de referencia de 6/6.",
+      "La ficha lateral presenta correo y última conexión; la baja lógica se audita y conserva la trazabilidad.",
+      "Se añadió la página de ayuda contextual AyudaUsuarios.html."
+    ]
+  },
+  {
     version: "0.5.2",
     date: "2026-12-15",
     title: "Completar módulo de Gestión de Herramientas",
@@ -222,6 +234,12 @@ let historyFilter = "todos";
 /* ---------- Persistencia ---------- */
 function histSeed() {
   return [
+    {
+      id: historyUuid(), type: "system", at: "2026-12-16T00:00:00",
+      title: "Módulo de Usuarios, Roles y MOF UGEM (RM 0129/2026 Anexo 2)",
+      detail: "Versión v0.5.3 · 4 pestañas: Personal UGEM, Organigrama (Tabla 2), Requisitos y Perfiles CMMS y Diccionario de Datos (12 campos). Se conserva la cuenta demo Administrador separada del padrón MOF (6/6); ficha lateral con correo y última conexión; baja lógica auditada y ayuda contextual AyudaUsuarios.html.",
+      icon: "group"
+    },
     {
       id: historyUuid(), type: "system", at: "2026-12-15T23:18:44",
       title: "Completar módulo de Gestión de Herramientas",
@@ -699,7 +717,7 @@ function renderUsageRules() {
         '<h3>A. Patrones de visualización</h3>' +
         '<p>La intención de cada acción determina el contenedor. La lectura de registros nunca se presenta en un modal centrado.</p>' +
         '<div class="usage-patterns">' +
-          '<article><div class="usage-pattern-demo drawer-demo"><span class="material-symbols-rounded">visibility</span><span>Panel derecho · detalle del registro</span></div><b>VER → Drawer lateral derecho</b><p>Siempre abre un panel derecho y conserva el contexto y posición de la tabla. Incluye cierre por X, overlay o Escape.</p></article>' +
+          '<article><div class="usage-pattern-demo drawer-demo"><span class="material-symbols-rounded">visibility</span><span>Panel derecho · detalle del registro</span></div><b>VER → Drawer lateral derecho</b><p>Siempre abre un panel derecho y conserva el contexto y posición de la tabla. Incluye cierre con el icono oficial <b>close</b>, clic en overlay o tecla Escape.</p></article>' +
           '<article><div class="usage-pattern-demo"><span class="material-symbols-rounded">edit</span><span>Formulario enfocado / modal</span></div><b>EDITAR / REGISTRAR → Modal o formulario</b><p>Abre el formulario enfocado del módulo; nunca uses el drawer de solo lectura para registrar cambios.</p></article>' +
           '<article><div class="usage-pattern-demo confirm-demo"><span class="material-symbols-rounded">delete</span><span>Confirmar acción destructiva</span></div><b>ELIMINAR / DAR DE BAJA → Confirmación</b><p>Exige modal centrado y respaldo documental antes de confirmar; por ejemplo, Estado C en Hoja de Vida del Anexo 7.</p></article>' +
         '</div>' +
@@ -709,7 +727,7 @@ function renderUsageRules() {
       '<div class="guide-card span-2">' +
         '<h3>Patrones de módulos CRUD</h3>' +
         '<h4>A. Estructura estándar</h4>' +
-        '<ol class="usage-list"><li>Título de página e icono de ayuda contextual (drawer derecho).</li><li>Cuatro tarjetas KPI con métricas de la entidad.</li><li>Filtros y buscador.</li><li>Acciones globales: Nuevo, Importar y Exportar.</li><li>Tabla con columnas de datos y Acciones.</li><li>Paginación al pie de la tabla.</li></ol>' +
+        '<ol class="usage-list"><li>Título de página y botón help de ayuda contextual: drawer rápido o página dedicada.</li><li>Cuatro tarjetas KPI con métricas de la entidad.</li><li>Filtros y buscador.</li><li>Acciones globales: Nuevo, Importar y Exportar.</li><li>Tabla con columnas de datos y Acciones.</li><li>Paginación al pie de la tabla.</li></ol>' +
         '<h4>B. Orden de acciones por fila</h4>' +
         '<ol class="usage-list"><li>Ver: abre siempre el drawer derecho sin perder el contexto de la tabla.</li><li>Editar o registrar: abre un modal o formulario enfocado.</li><li>Documentos: clip con contador solo cuando hay archivos; abre GestorDocumentos.</li><li>Eliminar o dar de baja: solicita confirmación centrada y exige respaldo documental (p. ej., Estado C, Hoja de Vida, Anexo 7).</li></ol>' +
         '<h4>C. Identificación visual de activos físicos</h4>' +
@@ -719,8 +737,9 @@ function renderUsageRules() {
       '</div>' +
 
       '<div class="guide-card">' +
-        '<h3>B. Iconografía Material Symbols Rounded</h3>' +
-        '<p>Usa los nombres de ligadura existentes y acompaña los iconos de acciones con título y etiqueta accesible.</p>' +
+        '<h3>B. Iconografía oficial · Google Material Symbols Rounded</h3>' +
+        '<p>Los botones de Ayuda (<b>help</b>), Retorno (<b>arrow_back</b>), Cierre (<b>close</b>) y las acciones de tabla DEBEN usar exclusivamente <code>&lt;span class="material-symbols-rounded"&gt;ligadura&lt;/span&gt;</code>; se permiten atributos accesibles y clases auxiliares. Usa <b>18 px</b> en botones estándar y <b>20 px</b> en encabezados. Se prohíben caracteres sueltos (<code>?</code>, <code>←</code>, <code>×</code>) y emojis. Acompaña cada icono de acción con título y etiqueta accesible.</p>' +
+        '<p><b>Ayuda:</b> usa uno de estos patrones: drawer rápido activado con <code>data-help</code>, o página dedicada <code>Ayuda&lt;Modulo&gt;.html</code>. La página dedicada lleva un botón <b>help</b> en el encabezado y un botón <b>arrow_back</b> con el texto «Volver a ...» para regresar al módulo.</p>' +
         '<div class="usage-icon-list">' +
           iconRule("visibility", "Ojo", "Ver detalle en drawer.") +
           iconRule("edit", "Lápiz", "Editar registro.") +
@@ -731,7 +750,9 @@ function renderUsageRules() {
           iconRule("upload", "Flecha hacia arriba", "Importar archivos o datos.") +
           iconRule("download", "Flecha hacia abajo", "Exportar o descargar.") +
           iconRule("add", "Más", "Crear un registro.") +
-          iconRule("help", "Ayuda", "Ayuda contextual en el encabezado.") +
+          iconRule("help", "Ayuda", "Abre el drawer rápido o la página dedicada de ayuda.") +
+          iconRule("arrow_back", "Retorno", "Volver a ... desde una página de ayuda dedicada.") +
+          iconRule("close", "Cierre", "Cerrar un modal o drawer.") +
           iconRule("star", "Estrella", "Elemento principal, por ejemplo contacto principal.") +
         '</div>' +
       '</div>' +
@@ -739,7 +760,7 @@ function renderUsageRules() {
       '<div class="guide-card">' +
         '<h3>C. Acciones por fila</h3>' +
         '<p>Orden obligatorio de izquierda a derecha:</p>' +
-        '<div class="usage-action-order"><span><i class="material-symbols-rounded">visibility</i>Ver</span><span><i class="material-symbols-rounded">edit</i>Editar</span><span><i class="material-symbols-rounded">attach_file</i>Documentos <b>3</b></span><span>Otros</span><span><i class="material-symbols-rounded">delete</i>Eliminar</span></div>' +
+        '<div class="usage-action-order"><span><span class="material-symbols-rounded">visibility</span>Ver</span><span><span class="material-symbols-rounded">edit</span>Editar</span><span><span class="material-symbols-rounded">attach_file</span>Documentos <b>3</b></span><span>Otros</span><span><span class="material-symbols-rounded">delete</span>Eliminar</span></div>' +
         '<ul class="usage-list"><li>Documentos usan <b>attach_file</b> y muestran el contador solo si hay archivos.</li><li>Contactos siempre usan <b>group + contador</b>.</li><li>Las acciones adicionales van entre Documentos y Eliminar.</li></ul>' +
       '</div>' +
 
@@ -753,7 +774,7 @@ function renderUsageRules() {
 
       '<div class="guide-card span-2">' +
         '<h3>E. Reglas responsive y accesibilidad</h3>' +
-        '<ul class="usage-list"><li>Drawer derecho: <b>420–450 px</b> en escritorio (patrón actual: 440 px), <b>100% del viewport</b> en móvil; overlay rgba(0,0,0,.5), animación de 0.3 s y scroll vertical interno.</li><li>Tarjetas de contactos: <b>2–3 columnas</b> en escritorio y una columna en móvil, sin desbordar el drawer.</li><li>Objetivo táctil mínimo: <b>44 × 44 px</b> para botones interactivos en móvil.</li><li>Evita scroll horizontal; permite que nombres, correos y rutas largas se ajusten o partan.</li><li>El drawer se cierra con botón X, clic en overlay y tecla Escape.</li></ul>' +
+        '<ul class="usage-list"><li>Drawer derecho: <b>420–450 px</b> en escritorio (patrón actual: 440 px), <b>100% del viewport</b> en móvil; overlay rgba(0,0,0,.5), animación de 0.3 s y scroll vertical interno.</li><li>Tarjetas de contactos: <b>2–3 columnas</b> en escritorio y una columna en móvil, sin desbordar el drawer.</li><li>Objetivo táctil mínimo: <b>44 × 44 px</b> para botones interactivos en móvil.</li><li>Evita scroll horizontal; permite que nombres, correos y rutas largas se ajusten o partan.</li><li>El drawer se cierra con el icono oficial <b>close</b>, clic en overlay y tecla Escape.</li></ul>' +
       '</div>' +
 
       '<div class="guide-card span-2">' +
