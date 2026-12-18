@@ -332,11 +332,12 @@
         '<td><div class="cell-main">' + esc(user.cargo_ugem || "Cargo pendiente") + '</div><div class="cell-muted">' + esc(user.servicios_asignados || "Servicios pendientes") + '</div></td>' +
         '<td><span class="badge ' + profileClass(user.rol) + '">' + esc(profile) + '</span></td>' +
         '<td><span class="badge ' + (user.estado === "Activo" ? "b-ok" : "b-danger") + '"><i></i>' + esc(user.estado) + '</span></td>' +
-        '<td class="td-actions"><div class="user-actions">' +
+        '<td class="td-actions"><div class="action-stack">' +
+          '<div class="action-line">' +
           '<button class="icon-btn" type="button" data-user-action="view" data-id="' + esc(user.id_usuario) + '" title="Ver ficha MOF" aria-label="Ver ficha MOF de ' + esc(user.nombre_completo) + '"><span class="ic material-symbols-rounded" aria-hidden="true">visibility</span></button>' +
           '<button class="icon-btn" type="button" data-user-action="edit" data-id="' + esc(user.id_usuario) + '" title="Editar" aria-label="Editar ' + esc(user.nombre_completo) + '"' + (canPersist ? "" : " disabled") + '><span class="ic material-symbols-rounded" aria-hidden="true">edit</span></button>' +
-          (user.estado === "Activo" ? '<button class="icon-btn danger" type="button" data-user-action="deactivate" data-id="' + esc(user.id_usuario) + '" title="Desactivar" aria-label="Desactivar ' + esc(user.nombre_completo) + '"' + (canPersist ? "" : " disabled") + '><span class="ic material-symbols-rounded" aria-hidden="true">person_off</span></button>' : "") +
-        '</div></td></tr>';
+          (user.estado === "Activo" ? '<button class="icon-btn danger" type="button" data-user-action="deactivate" data-id="' + esc(user.id_usuario) + '" title="Dar de baja" aria-label="Dar de baja ' + esc(user.nombre_completo) + '"' + (canPersist ? "" : " disabled") + '><span class="ic material-symbols-rounded" aria-hidden="true">delete</span></button>' : "") +
+          '</div></div></td></tr>';
     }).join("");
     renderStats();
     applyFilters();

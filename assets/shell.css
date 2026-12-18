@@ -1,64 +1,20 @@
 /* =========================================================
    CMMS-BioAI · Shell transversal
-   Menú lateral, temas, ayuda contextual, pestañas y móvil.
+   Menú lateral, tema clínico fijo, ayuda contextual, pestañas y móvil.
    Se carga después de styles.css y repuestos.css.
    ========================================================= */
 
-/* ---------- Temas ---------- */
-:root[data-theme="claro"] {
+/* ---------- Tema clínico claro ---------- */
+:root {
   color-scheme: light;
   --bg-surface: #F8FAFC; --bg-card: #FFFFFF; --bg-surface-low: #F1F5F9;
-  --text-primary: #0B1C30; --text-secondary: #3F4947; --border-hairline: #E2E8F0; --border-contrast: #71829A;
+  --text-primary: #0B1C30; --text-secondary: #3F4947; --border-hairline: #E2E8F0; --border-contrast: #E2E8F0;
   --color-primary: #0D5C53; --on-primary: #FFFFFF;
   --primary-tint: #E6F2F0; --on-primary-tint: #00433C;
   --success: #14532D; --success-bg: #DCFCE7;
   --warning: #78350F; --warning-bg: #FEF3C7;
   --error: #93000A; --error-bg: #FFDAD6;
   --info: #0C4A6E; --info-bg: #E0F2FE;
-}
-:root[data-theme="intermedio-claro"] {
-  color-scheme: light;
-  --bg-surface: #E5EEFF; --bg-card: #EFF4FF; --bg-surface-low: #DCE9FF;
-  --text-primary: #0B1C30; --text-secondary: #38485D; --border-hairline: #B7C8E1; --border-contrast: #71829A;
-  --color-primary: #00433C; --on-primary: #FFFFFF;
-  --primary-tint: #D3E4FE; --on-primary-tint: #003731;
-  --success: #14532D; --success-bg: #DCFCE7;
-  --warning: #78350F; --warning-bg: #FEF3C7;
-  --error: #93000A; --error-bg: #FFDAD6;
-  --info: #0C4A6E; --info-bg: #E0F2FE;
-}
-:root[data-theme="central"] {
-  color-scheme: dark;
-  --bg-surface: #38485D; --bg-card: #26364A; --bg-surface-low: #314155;
-  --text-primary: #F8F9FF; --text-secondary: #D3E4FE; --border-hairline: #505F76; --border-contrast: #909EB3;
-  --color-primary: #8FD3C7; --on-primary: #003731;
-  --primary-tint: #005048; --on-primary-tint: #ABF0E3;
-  --success: #ABF0E3; --success-bg: #005048;
-  --warning: #FDE68A; --warning-bg: #4A2E00;
-  --error: #FFDAD5; --error-bg: #5C0003;
-  --info: #CCE5FF; --info-bg: #003858;
-}
-:root[data-theme="intermedio-oscuro"] {
-  color-scheme: dark;
-  --bg-surface: #1B2B3F; --bg-card: #26364A; --bg-surface-low: #213145;
-  --text-primary: #D3E4FE; --text-secondary: #BEC9C6; --border-hairline: #38485D; --border-contrast: #9CACC5;
-  --color-primary: #8FD3C7; --on-primary: #003731;
-  --primary-tint: #003C36; --on-primary-tint: #A2E7DB;
-  --success: #ABF0E3; --success-bg: #005048;
-  --warning: #FDE68A; --warning-bg: #4A2E00;
-  --error: #FFDAD5; --error-bg: #5C0003;
-  --info: #CCE5FF; --info-bg: #003858;
-}
-:root[data-theme="oscuro"] {
-  color-scheme: dark;
-  --bg-surface: #031427; --bg-card: #0B1C30; --bg-surface-low: #102034;
-  --text-primary: #D3E4FE; --text-secondary: #9CACC5; --border-hairline: #1B2B3F; --border-contrast: #9CACC5;
-  --color-primary: #8FD3C7; --on-primary: #003731;
-  --primary-tint: #00302B; --on-primary-tint: #8FD3C7;
-  --success: #ABF0E3; --success-bg: #005048;
-  --warning: #FDE68A; --warning-bg: #4A2E00;
-  --error: #FFDAD5; --error-bg: #5C0003;
-  --info: #CCE5FF; --info-bg: #003858;
 }
 
 :root[data-theme] {
@@ -88,39 +44,6 @@ a.nav-item.active, a.nav-item.active:visited { color: var(--on-primary-tint); }
   background: var(--border-contrast);
 }
 .sidebar-foot .nav-sep { margin: 6px 2px; }
-
-/* ---------- Selector de tema ---------- */
-.theme-picker { position: relative; }
-.theme-btn { width: 100%; }
-.theme-btn b { color: var(--text); font-weight: 600; }
-.theme-menu {
-  position: absolute; left: 0; right: 0; bottom: calc(100% + 8px);
-  z-index: 40; padding: 6px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: 0 12px 32px rgba(16, 24, 40, 0.18);
-  display: none;
-}
-.theme-menu.open { display: block; }
-.theme-option {
-  display: flex; align-items: center; gap: 9px;
-  width: 100%; padding: 7px 9px;
-  border: 0; border-radius: 7px; background: none;
-  color: var(--text); font-size: 12.2px; text-align: left;
-}
-.theme-option:hover { background: var(--surface-2); }
-.theme-option.active { background: var(--accent-soft); color: var(--accent-dark); font-weight: 600; }
-.theme-dot {
-  width: 14px; height: 14px; border-radius: 50%; flex: none;
-  border: 1px solid rgba(16, 24, 40, 0.18);
-}
-.theme-option .check { margin-left: auto; opacity: 0; }
-.theme-option.active .check { opacity: 1; }
-html.sidebar-collapsed .theme-menu {
-  left: calc(100% + 10px); right: auto; bottom: 0; width: 190px;
-}
-html.sidebar-collapsed .theme-btn .nav-text { display: none; }
 
 /* ---------- Botón de ayuda ---------- */
 .help-btn {
@@ -292,7 +215,7 @@ html.sidebar-collapsed .theme-btn .nav-text { display: none; }
   .construction { padding: 40px 18px; }
 }
 
-/* Los tokens se aplican de forma uniforme en los cinco niveles de luminancia. */
+/* Los tokens se aplican de forma uniforme en el tema clínico claro. */
 :root[data-theme] body { background: var(--bg-surface); color: var(--text-primary); }
 :root[data-theme] .sidebar,
 :root[data-theme] .mobile-bar,
@@ -311,8 +234,6 @@ html.sidebar-collapsed .theme-btn .nav-text { display: none; }
 :root[data-theme] .modal-foot,
 :root[data-theme] .drawer-head,
 :root[data-theme] .drawer-foot { background: var(--bg-card); border-color: var(--border-contrast); }
-:root[data-theme] .data th,
-:root[data-theme] .dict-table th,
 :root[data-theme] .input,
 :root[data-theme] .select,
 :root[data-theme] .readonly,
@@ -346,7 +267,6 @@ html.sidebar-collapsed .theme-btn .nav-text { display: none; }
 :root[data-theme] .gchip:hover { background: var(--bg-surface-low); }
 :root[data-theme] .nav-item.active,
 :root[data-theme] .nav-item.active:visited,
-:root[data-theme] .theme-option.active,
 :root[data-theme] .gchip.active { background: var(--primary-tint); color: var(--on-primary-tint); border-color: var(--border-contrast); }
 :root[data-theme] .btn { background: var(--bg-card); border-color: var(--border-contrast); color: var(--text-primary); }
 :root[data-theme] .btn.primary { background: var(--color-primary); border-color: var(--color-primary); color: var(--on-primary); }
@@ -376,17 +296,12 @@ html.sidebar-collapsed .theme-btn .nav-text { display: none; }
 :root[data-theme] .no,
 :root[data-theme] .empty .ic,
 :root[data-theme] .doc-empty .ic { color: var(--text-secondary); }
-:root[data-theme] .theme-dot { border-color: var(--border-contrast); }
-:root[data-theme] .theme-btn,
-:root[data-theme] .theme-option { color: var(--text-primary); }
 :root[data-theme] .sidebar,
 :root[data-theme] .mobile-bar,
 :root[data-theme] .sidebar-toggle,
 :root[data-theme] .btn,
 :root[data-theme] .input,
 :root[data-theme] .select,
-:root[data-theme] .theme-menu,
-:root[data-theme] .theme-option,
 :root[data-theme] .help-btn,
 :root[data-theme] .modal,
 :root[data-theme] .drawer,
@@ -403,7 +318,6 @@ html.sidebar-collapsed .theme-btn .nav-text { display: none; }
 :root[data-theme] .inactive-tag,
 :root[data-theme] .media-card,
 :root[data-theme] .media-field-preview,
-:root[data-theme] .theme-dot,
 :root[data-theme] .badge,
 :root[data-theme] .chip { border-color: var(--border-contrast); }
 :root[data-theme] .btn.primary { border-color: var(--color-primary); }

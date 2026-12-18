@@ -110,9 +110,9 @@ Bosquejo de front-end para un CMMS de bioingeniería. Está hecho con HTML, CSS 
 
 - La pestaña **Equipo** del archivo `CMMS_Biomedico.xlsx` es un **diccionario de datos**, no una lista de equipos. Por eso el catálogo usa registros de ejemplo; puedes reemplazarlos por datos reales en `assets/seed.js`, en el Excel o desde tu backend.
 - Los campos con `*` son obligatorios. El motivo no operativo se exige cuando el estado no es *Operativo*.
-- Claves de almacenamiento: `cmms_biomedico_equipos_v1`, `cmms_biomedico_herramientas_v1`, `cmms_biomedico_ugem_v1` (incluye los requerimientos de equipamiento), `cmms_biomedico_repuestos_v1`, `cmms_biomedico_repuestos_movimientos_v1`, `cmms_biomedico_historial_v1`, `cmms_biomedico_notas_v1`, `cmms_biomedico_documentos_v1`, `cmms_biomedico_meta_v1`, `cmms_biomedico_rutas_seq_v1`, `cmms_biomedico_sidebar_v1` y `cmms_biomedico_theme_v1`.
-- Los temas se definen como variables CSS en `assets/shell.css` (`html[data-theme="…"]`). Para añadir uno, agrega el bloque de variables y regístralo en `THEMES` de `assets/shell.js`.
+- Claves de almacenamiento: `cmms_biomedico_equipos_v1`, `cmms_biomedico_herramientas_v1`, `cmms_biomedico_ugem_v1` (incluye los requerimientos de equipamiento), `cmms_biomedico_repuestos_v1`, `cmms_biomedico_repuestos_movimientos_v1`, `cmms_biomedico_historial_v1`, `cmms_biomedico_notas_v1`, `cmms_biomedico_documentos_v1`, `cmms_biomedico_meta_v1` y `cmms_biomedico_sidebar_v1`.
+- El sistema usa un único tema clínico Claro, fijo y de alto contraste. Sus tokens visuales se definen en `assets/shell.css`; no hay selector ni temas alternativos.
 - Las rutas de archivos en `uploads/` son relativas y usan prefijos obligatorios no reutilizables (`E`, `R`, `H`, `P`, `C`, `U`, `OT`, `REP_AAAAMMDD_Tipo`).
-- Para cambiar la paleta, edita las variables en `:root` dentro de `assets/styles.css`.
+- Para ajustar el tema clínico, edita sus variables en `assets/shell.css` y registra el cambio en la Bitácora.
 - Para cambiar etiquetas u opciones, edita `LABELS` y `ENUMS` en `assets/data.js`.
 - Este prototipo no tiene backend ni autenticación: es solo para revisar contenido, estructura y experiencia de uso antes de implementar el sistema real.

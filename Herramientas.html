@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CMMS-BioAI · Gestión de Herramientas</title>
-  <script>try { var allowedThemes = ["claro", "intermedio-claro", "central", "intermedio-oscuro", "oscuro"]; var t = localStorage.getItem("cmms_biomedico_theme_v1") || "claro"; if (allowedThemes.indexOf(t) < 0) t = "claro"; document.documentElement.setAttribute("data-theme", t); if (localStorage.getItem("cmms_biomedico_sidebar_v1") === "collapsed") document.documentElement.classList.add("sidebar-collapsed"); } catch (e) { document.documentElement.setAttribute("data-theme", "claro"); }</script>
+  <script>document.documentElement.setAttribute("data-theme", "claro"); try { if (localStorage.getItem("cmms_biomedico_sidebar_v1") === "collapsed") document.documentElement.classList.add("sidebar-collapsed"); } catch (e) { /* persistencia no disponible */ }</script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
@@ -27,7 +27,8 @@
     </header>
 
     <div class="tabs" data-tabs role="tablist" aria-label="Secciones de Gestión de Herramientas">
-      <button class="tab active" type="button" data-tab="inventario" role="tab" aria-selected="true"><span class="ic material-symbols-rounded" aria-hidden="true">handyman</span>Inventario de Herramientas</button>
+      <button class="tab active" type="button" data-tab="inventario" role="tab" aria-selected="true"><span class="ic material-symbols-rounded" aria-hidden="true">handyman</span>Inventario y Calibración</button>
+      <button class="tab" type="button" data-tab="requerimientos" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">rule</span>Requerimientos Normativos</button>
       <button class="tab" type="button" data-tab="cumplimiento" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">fact_check</span>Cumplimiento Normativo (Anexo 1)</button>
     </div>
 
@@ -35,8 +36,11 @@
       <div id="toolInventoryView"></div>
     </section>
 
-    <section class="tab-panel" data-panel="cumplimiento" hidden>
+    <section class="tab-panel" data-panel="requerimientos" hidden>
       <div id="ugemEquipamientoView"></div>
+    </section>
+
+    <section class="tab-panel" data-panel="cumplimiento" hidden>
       <div id="ugemComplianceView"></div>
     </section>
   </main>

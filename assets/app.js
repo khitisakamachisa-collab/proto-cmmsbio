@@ -261,11 +261,11 @@ function renderTable() {
       '<td>' + criticidadBadge(e.criticidad) + '</td>' +
       '<td>' + estadoBadge(e.estado_operativo) + '</td>' +
       '<td>' + vital + '</td>' +
-      '<td class="td-actions"><div class="row-actions">' +
-        '<button class="icon-btn" data-action="view" data-id="' + esc(e.id_equipo) + '" title="Ver detalle" aria-label="Ver detalle">' + ICONS.eye + '</button>' +
+      '<td class="td-actions"><div class="action-stack">' +
+        '<div class="action-line"><button class="icon-btn doc-action" data-action="docs" data-id="' + esc(e.id_equipo) + '" title="Documentos (' + docCount + ')" aria-label="Documentos: ' + docCount + '"><span class="ic material-symbols-rounded" aria-hidden="true">folder_open</span>' + (docCount ? '<span class="doc-badge">' + docCount + "</span>" : "") + "</button></div>" +
+        '<div class="action-line"><button class="icon-btn" data-action="view" data-id="' + esc(e.id_equipo) + '" title="Ver detalle" aria-label="Ver detalle">' + ICONS.eye + '</button>' +
         '<button class="icon-btn" data-action="edit" data-id="' + esc(e.id_equipo) + '" title="Editar" aria-label="Editar">' + ICONS.pencil + '</button>' +
-        '<button class="icon-btn doc-action" data-action="docs" data-id="' + esc(e.id_equipo) + '" title="Documentos (' + docCount + ')" aria-label="Documentos: ' + docCount + '">' + ICONS.attach + (docCount ? '<span class="doc-badge">' + docCount + "</span>" : "") + "</button>" +
-        '<button class="icon-btn danger" data-action="delete" data-id="' + esc(e.id_equipo) + '" title="Eliminar" aria-label="Eliminar">' + ICONS.trash + '</button>' +
+        '<button class="icon-btn danger" data-action="delete" data-id="' + esc(e.id_equipo) + '" title="Eliminar" aria-label="Eliminar">' + ICONS.trash + '</button></div>' +
       '</div></td>' +
     '</tr>';
   }).join("");

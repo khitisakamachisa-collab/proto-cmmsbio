@@ -377,12 +377,12 @@ function repRenderTable() {
         (r.tiempo_entrega_dias !== "" && r.tiempo_entrega_dias != null ? "Entrega " + esc(r.tiempo_entrega_dias) + " días" : "Plazo no definido") + '</div></td>' +
       '<td>' + expCell + '</td>' +
       '<td>' + repCustodyLabel(r) + '</td>' +
-      '<td class="td-actions"><div class="row-actions">' +
-        '<button class="icon-btn" data-action="view" data-id="' + esc(r.id_repuesto) + '" title="Ver detalle" aria-label="Ver detalle">' + REP_ICONS.eye + '</button>' +
+      '<td class="td-actions"><div class="action-stack">' +
+        '<div class="action-line"><button class="icon-btn doc-action" data-action="docs" data-id="' + esc(r.id_repuesto) + '" title="Documentos (' + docCount + ')" aria-label="Documentos: ' + docCount + '"><span class="ic material-symbols-rounded" aria-hidden="true">folder_open</span>' + (docCount ? '<span class="doc-badge">' + docCount + "</span>" : "") + "</button>" +
+        '<button class="icon-btn" data-action="stock" data-id="' + esc(r.id_repuesto) + '" title="Ajustar stock" aria-label="Ajustar stock">' + REP_ICONS.adjust + '</button></div>' +
+        '<div class="action-line"><button class="icon-btn" data-action="view" data-id="' + esc(r.id_repuesto) + '" title="Ver detalle" aria-label="Ver detalle">' + REP_ICONS.eye + '</button>' +
         '<button class="icon-btn" data-action="edit" data-id="' + esc(r.id_repuesto) + '" title="Editar" aria-label="Editar">' + REP_ICONS.pencil + '</button>' +
-        '<button class="icon-btn doc-action" data-action="docs" data-id="' + esc(r.id_repuesto) + '" title="Documentos (' + docCount + ')" aria-label="Documentos: ' + docCount + '">' + REP_ICONS.attach + (docCount ? '<span class="doc-badge">' + docCount + "</span>" : "") + "</button>" +
-        '<button class="icon-btn" data-action="stock" data-id="' + esc(r.id_repuesto) + '" title="Ajustar stock" aria-label="Ajustar stock">' + REP_ICONS.adjust + '</button>' +
-        '<button class="icon-btn danger" data-action="delete" data-id="' + esc(r.id_repuesto) + '" title="Eliminar" aria-label="Eliminar">' + REP_ICONS.trash + '</button>' +
+        '<button class="icon-btn danger" data-action="delete" data-id="' + esc(r.id_repuesto) + '" title="Eliminar" aria-label="Eliminar">' + REP_ICONS.trash + '</button></div>' +
       '</div></td>' +
     '</tr>';
   }).join("");

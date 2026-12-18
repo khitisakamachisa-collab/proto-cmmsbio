@@ -36,6 +36,27 @@ function historyNowStamp() {
 
 const CHANGELOG = [
   {
+    version: "0.5.7",
+    date: "2026-12-17",
+    title: "Herramientas: vistas normativas, modales y acciones estandarizadas",
+    changes: [
+      "Tipo: Mejora funcional y de consistencia.",
+      "Las descargas demo Excel y CSV comparten las columnas y el formato del inventario exportado e incluyen el dataset completo para reimportación; Herramientas separa inventario, requerimientos y cumplimiento en tres pestañas.",
+      "Documentos, fotografías y etiqueta UGEM se gestionan en modales independientes; el resguardo y el editor usan diseños más amplios con navegación maestro-detalle.",
+      "Se estandarizó la columna Acciones en dos filas: acciones específicas del módulo arriba y Ver, Editar, Eliminar abajo."
+    ]
+  },
+  {
+    version: "0.5.6",
+    date: "2026-12-17",
+    title: "Tema clínico único y refinamiento visual",
+    changes: [
+      "Tipo: Mejora visual.",
+      "Se unificó toda la aplicación en el tema clínico Claro de alto contraste y se retiró el selector de temas.",
+      "Se ajustaron fondos, tarjetas, tablas, bordes y espaciado para una interfaz más limpia; códigos, fechas y métricas usan tipografía tabular."
+    ]
+  },
+  {
     version: "0.5.5",
     date: "2026-12-17",
     title: "Cumplimiento UGEM, expediente compacto y resguardos",
@@ -258,6 +279,18 @@ let historyFilter = "todos";
 /* ---------- Persistencia ---------- */
 function histSeed() {
   return [
+    {
+      id: historyUuid(), type: "system", at: "2026-12-17T22:25:00",
+      title: "Herramientas: vistas normativas, modales y acciones estandarizadas",
+      detail: "Versión v0.5.7 · Las descargas demo Excel y CSV comparten las columnas y el formato del inventario exportado e incluyen el dataset completo para reimportación; Herramientas separa inventario, requerimientos y cumplimiento en tres pestañas. Documentos, fotografías y etiqueta UGEM se gestionan en modales independientes; el resguardo y el editor usan diseños más amplios con navegación maestro-detalle. Se estandarizó la columna Acciones en dos filas.",
+      icon: "handyman"
+    },
+    {
+      id: historyUuid(), type: "system", at: "2026-12-17T20:00:00",
+      title: "Tema clínico único y refinamiento visual",
+      detail: "Versión v0.5.6 · Se unificó toda la aplicación en el tema clínico Claro de alto contraste y se retiró el selector de temas. Se ajustaron fondos, tarjetas, tablas, bordes y espaciado; códigos, fechas y métricas usan tipografía tabular.",
+      icon: "palette"
+    },
     {
       id: historyUuid(), type: "system", at: "2026-12-17T16:18:32",
       title: "Cumplimiento UGEM, expediente compacto y resguardos",
@@ -573,13 +606,6 @@ function renderGuide() {
   const el = document.getElementById("guideContent");
   if (!el) return;
 
-  const themes = [
-    { id: "claro", label: "Claro", level: "Extremo Claro · Día Clínico", bg: "#F8FAFC", card: "#FFFFFF", low: "#F1F5F9", text: "#0B1C30", border: "#E2E8F0", contrast: "#71829A", primary: "#0D5C53", onPrimary: "#FFFFFF" },
-    { id: "intermedio-claro", label: "Intermedio Claro", level: "Papel Técnico · Anti-Fatiga", bg: "#E5EEFF", card: "#EFF4FF", low: "#DCE9FF", text: "#0B1C30", border: "#B7C8E1", contrast: "#71829A", primary: "#00433C", onPrimary: "#FFFFFF" },
-    { id: "central", label: "Central", level: "Pizarra Neutra · texto ≥7:1", bg: "#38485D", card: "#26364A", low: "#314155", text: "#F8F9FF", border: "#505F76", contrast: "#909EB3", primary: "#8FD3C7", onPrimary: "#003731" },
-    { id: "intermedio-oscuro", label: "Intermedio Oscuro", level: "Crepuscular · Turno Vespertino", bg: "#1B2B3F", card: "#26364A", low: "#213145", text: "#D3E4FE", border: "#38485D", contrast: "#9CACC5", primary: "#8FD3C7", onPrimary: "#003731" },
-    { id: "oscuro", label: "Oscuro", level: "Extremo Oscuro · Noche UCI", bg: "#031427", card: "#0B1C30", low: "#102034", text: "#D3E4FE", border: "#1B2B3F", contrast: "#9CACC5", primary: "#8FD3C7", onPrimary: "#003731" }
-  ];
   const typeRows =
     typeRow("H1 · título de página", "Catálogo de equipos", 24, 650, 1.2) +
     typeRow("H2 · detalle", "Ventilador mecánico", 19, 650, 1.25) +
@@ -606,13 +632,6 @@ function renderGuide() {
     statusSwatch("Alerta", "--warning", "--warning-bg") +
     statusSwatch("Error", "--error", "--error-bg") +
     statusSwatch("Información", "--info", "--info-bg");
-  const themeSamples = themes.map(function (theme) {
-    return '<button class="theme-sample" type="button" data-guide-theme="' + theme.id + '" aria-pressed="false" style="background:' + theme.bg + ';color:' + theme.text + ';border-color:' + theme.contrast + '">' +
-      '<b>' + theme.label + '</b><small>' + theme.level + '</small>' +
-      '<span class="theme-sample-swatches"><i style="background:' + theme.card + ';border-color:' + theme.border + '"></i><i style="background:' + theme.low + ';border-color:' + theme.border + '"></i><i style="background:' + theme.primary + ';color:' + theme.onPrimary + '">Aa</i></span>' +
-      '<span class="theme-sample-hint">Activar tema</span></button>';
-  }).join("");
-
   el.innerHTML =
     '<div class="guide-grid">' +
 
@@ -645,15 +664,14 @@ function renderGuide() {
 
       '<div class="guide-card">' +
         '<h3>Color</h3>' +
-        '<p>La paleta biomédica usa el ancla <code>#0D5C53</code> y cinco niveles continuos de luminancia. Los hex exactos de <code>--border-hairline</code> se conservan; los límites de componentes usan <code>--border-contrast</code> para cumplir el mínimo AA no textual de 3:1.</p>' +
+        '<p>La paleta biomédica usa el ancla <code>#0D5C53</code>, texto oscuro de alto contraste y bordes sutiles <code>#E2E8F0</code>. El contraste de texto normal mantiene un mínimo de <b>4.5:1</b> según WCAG AA.</p>' +
         '<div class="swatches">' + colors + '</div>' +
       '</div>' +
 
       '<div class="guide-card span-2">' +
-        '<h3>Paleta y cinco temas</h3>' +
-        '<p>Selecciona una muestra para aplicar el tema en toda la aplicación sin recargar. Texto normal: contraste mínimo <b>4.5:1</b>; límites y componentes no textuales: mínimo <b>3:1</b> según WCAG AA. Se prohíbe el negro puro <code>#000000</code> en fondos oscuros y el gris medio de bajo contraste en Central.</p>' +
-        '<div class="theme-sample-grid">' + themeSamples + '</div>' +
-        '<p style="margin:10px 0 0">La selección persiste en <code>localStorage</code>; los cinco conjuntos de tokens se declaran bajo <code>html[data-theme]</code>.</p>' +
+        '<h3>Tema clínico único</h3>' +
+        '<p>El sistema adopta un tema clínico Claro fijo de alto contraste; no hay selector ni cambio de paleta. El fondo general es <code>#F8FAFC</code>, las tarjetas y tablas son blancas (<code>#FFFFFF</code>), los bordes usan <code>#E2E8F0</code> y el primario es <code>#0D5C53</code> con tinte activo <code>#E6F2F0</code> y texto <code>#00433C</code>.</p>' +
+        '<p style="margin:10px 0 0">Códigos, fechas y métricas emplean <b>JetBrains Mono</b> con cifras tabulares. La claridad y el contraste se mantienen de forma consistente en todos los módulos.</p>' +
       '</div>' +
 
       '<div class="guide-card">' +
@@ -718,16 +736,6 @@ function renderGuide() {
       '</div>' +
 
     '</div>';
-  el.querySelectorAll("[data-guide-theme]").forEach(function (button) {
-    button.addEventListener("click", function () {
-      if (typeof window.setCMMSTheme !== "function") return;
-      window.setCMMSTheme(button.getAttribute("data-guide-theme"));
-      el.querySelectorAll("[data-guide-theme]").forEach(function (sample) {
-        sample.setAttribute("aria-pressed", sample.getAttribute("data-guide-theme") === document.documentElement.getAttribute("data-theme") ? "true" : "false");
-      });
-    });
-    button.setAttribute("aria-pressed", button.getAttribute("data-guide-theme") === document.documentElement.getAttribute("data-theme") ? "true" : "false");
-  });
 }
 
 function renderUsageRules() {
@@ -796,9 +804,9 @@ function renderUsageRules() {
 
       '<div class="guide-card">' +
         '<h3>C. Acciones por fila</h3>' +
-        '<p>Orden obligatorio de izquierda a derecha:</p>' +
-        '<div class="usage-action-order"><span><span class="material-symbols-rounded">visibility</span>Ver</span><span><span class="material-symbols-rounded">edit</span>Editar</span><span><span class="material-symbols-rounded">attach_file</span>Documentos <b>3</b></span><span>Otros</span><span><span class="material-symbols-rounded">delete</span>Eliminar</span></div>' +
-        '<ul class="usage-list"><li>Documentos usan <b>attach_file</b> y muestran el contador solo si hay archivos.</li><li>Contactos siempre usan <b>group + contador</b>.</li><li>Las acciones adicionales van entre Documentos y Eliminar.</li></ul>' +
+        '<p>La columna <b>Acciones</b> va alineada a la derecha y organiza los controles en dos filas verticales (<code>inline-flex flex-col items-end gap-1</code>):</p>' +
+        '<div class="usage-action-order"><div><b>Específicas</b><span><span class="material-symbols-rounded">folder_open</span>Documentos</span><span><span class="material-symbols-rounded">photo_camera</span>Fotos</span><span><span class="material-symbols-rounded">qr_code_2</span>QR</span><span><span class="material-symbols-rounded">swap_horiz</span>Resguardo</span></div><div><b>CRUD</b><span><span class="material-symbols-rounded">visibility</span>Ver</span><span><span class="material-symbols-rounded">edit</span>Editar</span><span><span class="material-symbols-rounded">delete</span>Eliminar</span></div></div>' +
+        '<ul class="usage-list"><li>La fila superior muestra, cuando apliquen, Documentos, Fotos, QR/Identificación y Resguardo/Préstamo en ese orden; otras acciones propias del módulo permanecen allí.</li><li>La fila CRUD es obligatoria y conserva el orden Ver, Editar, Eliminar.</li><li>Documentos usan <b>folder_open</b> y muestran contador solo si hay archivos; Contactos conservan <b>group + contador</b>.</li></ul>' +
       '</div>' +
 
       '<div class="guide-card span-2">' +
@@ -815,9 +823,15 @@ function renderUsageRules() {
       '</div>' +
 
       '<div class="guide-card span-2">' +
+        '<h3>G. Tema clínico y consistencia visual</h3>' +
+        '<p>Usar exclusivamente el tema clínico Claro fijo de alto contraste: fondo <code>#F8FAFC</code>, tarjetas y tablas blancas <code>#FFFFFF</code>, borde sutil de 1 px <code>#E2E8F0</code> y primario <code>#0D5C53</code>. El ítem activo del menú usa tinte <code>#E6F2F0</code> y texto <code>#00433C</code>. No añadir selector ni paletas alternativas.</p>' +
+        '<p>Dar separación suficiente entre encabezado, KPI, filtros y tablas. Usar <b>JetBrains Mono</b> con cifras tabulares para códigos, fechas y métricas; reservar Inter para lectura e interfaz.</p>' +
+      '</div>' +
+
+      '<div class="guide-card span-2">' +
         '<h3>F. Cumplimiento normativo, roles y Bitácora</h3>' +
         '<p>La gestión documental se alinea con la <b>Norma Nacional RM 0129/2026, Anexos 1 al 15</b>. Mantener separación de responsabilidades entre <b>UGEM</b> (gestión técnica de equipos médicos), <b>Servicios Médicos</b> (operación asistencial) y <b>Administración y Finanzas</b> (gestión administrativa y presupuestaria).</p>' +
-        '<p>Herramientas consolida en una sola pestaña el Cumplimiento Normativo (Anexo 1); los Técnicos se cuentan desde Usuarios y el stock se compara 1×1 con las Tablas 8 y 9. Herramientas y Repuestos usan exclusivamente Personas UGEM e Instituciones por convenio para resguardo y préstamos, y registran modalidad y fecha de retorno o devolución.</p>' +
+        '<p>Herramientas separa Inventario y Calibración, Requerimientos Normativos y Cumplimiento Normativo (Anexo 1) en pestañas independientes; los Técnicos se cuentan desde Usuarios y el stock se compara 1×1 con las Tablas 8 y 9. Herramientas y Repuestos usan exclusivamente Personas UGEM e Instituciones por convenio para resguardo y préstamos, y registran modalidad y fecha de retorno o devolución.</p>' +
         '<p>La regla de auditoría es append-only: conservar actor, fecha y acción sin editar ni borrar eventos; toda baja debe conservar su respaldo documental. El prototipo guarda datos localmente y no brinda inmutabilidad criptográfica ni protección contra manipulación del navegador; esa garantía requiere persistencia y controles de servidor.</p>' +
       '</div>' +
 

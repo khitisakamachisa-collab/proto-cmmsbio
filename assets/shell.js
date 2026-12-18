@@ -1,13 +1,12 @@
 /* =========================================================
    CMMS-BioAI · Shell transversal
-   Menú lateral de 14 módulos, temas, ayuda contextual,
+   Menú lateral de 14 módulos, tema clínico fijo, ayuda contextual,
    pestañas internas y menú hamburguesa en móvil.
    ========================================================= */
 (function () {
   "use strict";
 
   var SIDEBAR_KEY = "cmms_biomedico_sidebar_v1";
-  var THEME_KEY = "cmms_biomedico_theme_v1";
 
   var PAGES = [
     { id: "inicio", label: "Inicio", icon: "home", href: "index.html" },
@@ -24,14 +23,6 @@
     { id: "usuarios", label: "Usuarios", icon: "group", href: "Usuarios.html" },
     { id: "configuracion", label: "Configuración", icon: "settings", href: "Configuracion.html" },
     { id: "bitacora", label: "Bitácora", icon: "history_edu", href: "Bitacora.html", separated: true }
-  ];
-
-  var THEMES = [
-    { id: "claro", label: "Claro", dot: "#F8FAFC" },
-    { id: "intermedio-claro", label: "Intermedio Claro", dot: "#E5EEFF" },
-    { id: "central", label: "Central", dot: "#38485D" },
-    { id: "intermedio-oscuro", label: "Intermedio Oscuro", dot: "#1B2B3F" },
-    { id: "oscuro", label: "Oscuro", dot: "#031427" }
   ];
 
   /* Textos exactos de ayuda contextual (sección 4 del brief). */
@@ -168,14 +159,6 @@
         ico(p.icon) + '<span class="nav-text">' + esc(p.label) + "</span></a>";
     }).join("");
 
-    var themeOptions = THEMES.map(function (t) {
-      return '<button class="theme-option" type="button" role="menuitemradio" data-theme-choice="' + t.id + '" aria-checked="false">' +
-        '<span class="theme-dot" style="background:' + t.dot + '"></span>' +
-        '<span>' + esc(t.label) + "</span>" +
-        '<span class="ic material-symbols-rounded check">check</span>' +
-      "</button>";
-    }).join("");
-
     var resetHtml = (active === "equipos" || active === "repuestos")
       ? '<button class="reset-btn" id="resetBtn" data-label="Restablecer datos" title="Restablecer datos">' +
           ico("restart_alt") + '<span class="nav-text">Restablecer datos</span></button>'
@@ -197,12 +180,6 @@
       "</div>" +
       '<nav class="nav" aria-label="Navegación principal">' + nav + "</nav>" +
       '<div class="sidebar-foot">' +
-        '<div class="theme-picker" id="themePicker">' +
-          '<button class="reset-btn theme-btn" id="themeBtn" type="button" data-label="Tema: Claro" title="Tema: Claro" aria-label="Tema: Claro" aria-haspopup="true" aria-expanded="false">' +
-            ico("palette") + '<span class="nav-text">Tema: <b id="themeLabel">Claro</b></span>' +
-          "</button>" +
-          '<div class="theme-menu" id="themeMenu" role="menu" aria-label="Tema visual">' + themeOptions + "</div>" +
-        "</div>" +
         resetHtml +
         '<div class="nav-sep"></div>' +
         '<p class="sidebar-note">Prototipo local. Los cambios se guardan en este navegador.</p>' +
@@ -211,64 +188,8 @@
     app.insertBefore(aside, app.firstChild);
   }
 
-  /* ---------- Tema ---------- */
-  function storedTheme() {
-    var theme = null;
-    try { theme = localStorage.getItem(THEME_KEY); } catch (e) { /* sin almacenamiento */ }
-    if (!THEMES.some(function (t) { return t.id === theme; })) {
-      theme = document.documentElement.getAttribute("data-theme") || "claro";
-    }
-    return THEMES.some(function (t) { return t.id === theme; }) ? theme : "claro";
-  }
-  function themeLabel(id) {
-    for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i].label;
-    return "Claro";
-  }
-  function applyTheme(id) {
-    var valid = THEMES.some(function (t) { return t.id === id; });
-    if (!valid) id = "claro";
-    document.documentElement.setAttribute("data-theme", id);
-    var label = document.getElementById("themeLabel");
-    if (label) label.textContent = themeLabel(id);
-    var themeButton = document.getElementById("themeBtn");
-    if (themeButton) {
-      var activeLabel = "Tema: " + themeLabel(id);
-      themeButton.title = activeLabel;
-      themeButton.setAttribute("aria-label", activeLabel);
-      themeButton.setAttribute("data-label", activeLabel);
-    }
-    document.querySelectorAll("[data-theme-choice]").forEach(function (b) {
-      var on = b.getAttribute("data-theme-choice") === id;
-      b.classList.toggle("active", on);
-      b.setAttribute("aria-checked", on ? "true" : "false");
-    });
-    try { localStorage.setItem(THEME_KEY, id); } catch (e) { /* sin almacenamiento */ }
-  }
   function initTheme() {
-    applyTheme(storedTheme());
-    window.setCMMSTheme = applyTheme;
-    var picker = document.getElementById("themePicker");
-    var btn = document.getElementById("themeBtn");
-    var menu = document.getElementById("themeMenu");
-    if (!btn || !menu) return;
-    btn.addEventListener("click", function (e) {
-      e.stopPropagation();
-      var open = menu.classList.toggle("open");
-      btn.setAttribute("aria-expanded", open ? "true" : "false");
-    });
-    menu.addEventListener("click", function (e) {
-      var choice = e.target.closest("[data-theme-choice]");
-      if (!choice) return;
-      applyTheme(choice.getAttribute("data-theme-choice"));
-      menu.classList.remove("open");
-      btn.setAttribute("aria-expanded", "false");
-    });
-    document.addEventListener("click", function (e) {
-      if (picker && !picker.contains(e.target)) {
-        menu.classList.remove("open");
-        btn.setAttribute("aria-expanded", "false");
-      }
-    });
+    document.documentElement.setAttribute("data-theme", "claro");
   }
 
   /* ---------- Menú lateral retráctil y móvil ---------- */
@@ -491,9 +412,7 @@
 
   window.CMMS_SHELL = {
     pages: PAGES,
-    themes: THEMES,
     openHelp: openHelp,
-    applyTheme: applyTheme,
     applyTab: function (page, tab) {
       var group = document.querySelector("[data-tabs]");
       if (group && group.querySelector('[data-tab="' + tab + '"]')) activateTab(group, tab);

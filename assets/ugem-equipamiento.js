@@ -152,8 +152,8 @@
     if (!host || !state) return;
     var manual = state.mode === "Manual";
     host.innerHTML =
-      '<div class="ugem-equipment-head"><div><h2>Requerimientos normativos de Equipamiento UGEM</h2>' +
-        '<p>Secciones 3 y 4 del Anexo 1 · RM 0129/2026</p></div></div>' +
+      '<div class="ugem-equipment-head"><div><h2>Requerimientos Normativos</h2>' +
+        '<p>Equipamiento UGEM · Secciones 3 y 4 del Anexo 1 · RM 0129/2026</p></div></div>' +
       '<div class="ugem-mode-bar"><div><b>Modo de cálculo</b><div class="field" style="max-width:220px;margin-top:8px"><label>Técnicos activos en Mantenimiento</label><input class="input readonly" id="techniciansConfigModal" type="number" value="' + technicians + '" readonly></div><div class="cell-muted">Dato dinámico del padrón de Usuarios; no editable manualmente.</div></div>' +
         '<div class="mode-toggle ugem-equipment-mode-toggle" role="group" aria-label="Modo de cálculo de equipamiento">' +
           '<button type="button" data-equipment-mode="auto" class="' + (!manual ? "active" : "") + '">' +
