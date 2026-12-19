@@ -539,10 +539,12 @@ table.data { width: 100%; border-collapse: collapse; min-width: 980px; backgroun
 .user-actions .action-line,
 .contract-actions .action-line { display:inline-flex; align-items:center; gap:2px; }
 .tools-form-dialog { max-width:1024px; }
+.tools-form-dialog.editing-tool { max-width:640px; }
 .tools-form-dialog > form { display:flex; flex-direction:column; flex:1; min-height:0; }
 .tools-edit-layout { display:grid; grid-template-columns:230px minmax(0,1fr); flex:1; min-height:0; }
-.tools-edit-layout:not(.is-editing) { grid-template-columns:minmax(0,1fr); }
-.tools-edit-sidebar { display:none; min-width:0; flex-direction:column; gap:8px; padding:16px 12px; border-right:1px solid var(--border); background:var(--surface-2); }
+.tools-edit-layout:not(.is-editing) { grid-template-columns:230px minmax(0,1fr); }
+.tools-edit-sidebar { display:flex; min-width:0; flex-direction:column; gap:8px; padding:16px 12px; border-right:1px solid var(--border); background:var(--surface-2); }
+.tools-edit-layout.is-editing { grid-template-columns:230px minmax(0,1fr); }
 .tools-edit-layout.is-editing .tools-edit-sidebar { display:flex; }
 .tools-edit-sidebar h3 { margin:0; font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
 .tools-edit-list { display:flex; flex-direction:column; gap:4px; min-height:0; overflow:auto; }
@@ -576,6 +578,17 @@ table.data { width: 100%; border-collapse: collapse; min-width: 980px; backgroun
 .ugem-indicator-table { min-width:850px; }
 .ugem-compliance-status.is-ok { color:var(--ok); }
 .ugem-compliance-status.is-warn { color:var(--warn); }
+.tools-table .text-right { text-align:right; }
+.tools-table .tabular-nums { font-variant-numeric:tabular-nums; }
+.tool-location { margin-top:4px; }
+.tool-vigencia { height:5px; overflow:hidden; margin-top:6px; border-radius:999px; background:var(--surface-2); }
+.tool-vigencia span { display:block; height:100%; border-radius:999px; }
+.tool-vigencia .red { background:#c62828; }
+.tool-vigencia .amber { background:#b45309; }
+.tool-vigencia .green { background:#16803a; }
+.loan-history-table { min-width:900px; }
+.loan-row-worsened td { background:rgba(198,40,40,.06); }
+.loan-alert { display:flex; align-items:center; gap:4px; margin-top:5px; color:var(--danger); font-size:11px; font-weight:700; }
 .ugem-compliance-status.is-danger { color:var(--danger); }
 
 .suppliers-table { min-width: 1260px; }
@@ -752,6 +765,7 @@ table.data { width: 100%; border-collapse: collapse; min-width: 980px; backgroun
 .drawer-head .drawer-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; font-variant-numeric: tabular-nums; }
 .drawer-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; }
 .drawer-body { flex: 1; overflow-y: auto; padding: 2px 22px 24px; }
+.tool-detail-layout { display:grid; grid-template-columns:202px minmax(0,1fr); flex:1; min-height:0; }
 .drawer-foot {
   display: flex; justify-content: flex-end; gap: 8px;
   padding: 14px 22px; border-top: 1px solid var(--border);

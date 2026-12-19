@@ -30,6 +30,8 @@
       <button class="tab active" type="button" data-tab="inventario" role="tab" aria-selected="true"><span class="ic material-symbols-rounded" aria-hidden="true">handyman</span>Inventario y Calibración</button>
       <button class="tab" type="button" data-tab="requerimientos" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">rule</span>Requerimientos Normativos</button>
       <button class="tab" type="button" data-tab="cumplimiento" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">fact_check</span>Cumplimiento Normativo (Anexo 1)</button>
+      <button class="tab" type="button" data-tab="prestamos" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">swap_horiz</span>Historial de Préstamos</button>
+      <button class="tab" type="button" data-tab="diccionario" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">menu_book</span>Diccionario de Datos</button>
     </div>
 
     <section class="tab-panel" data-panel="inventario">
@@ -42,6 +44,12 @@
 
     <section class="tab-panel" data-panel="cumplimiento" hidden>
       <div id="ugemComplianceView"></div>
+    </section>
+    <section class="tab-panel" data-panel="prestamos" hidden>
+      <div id="toolLoanHistoryView"></div>
+    </section>
+    <section class="tab-panel" data-panel="diccionario" hidden>
+      <div id="toolDictionaryView"></div>
     </section>
   </main>
 </div>

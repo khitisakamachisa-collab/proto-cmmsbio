@@ -36,6 +36,21 @@ function historyNowStamp() {
 
 const CHANGELOG = [
   {
+    version: "0.5.8",
+    date: "2026-12-18",
+    title: "Herramientas: inventario individual, vigencias y trazabilidad",
+    changes: [
+      "Tipo: Mejora funcional y corrección normativa.",
+      "Herramientas incorpora Diccionario agrupado de 24 campos con tabla de 7 columnas, chips por categorías y Panel Técnico exclusivo de modo Desarrollador.",
+      "Crear, Editar y Ver usan navegación lateral por Identificación, Identificación Visual, Clasificación, Metrología, Inventario y Resguardo.",
+      "Inventario y Calibración reemplaza Norma por Precio (Bs), integra estado dentro de Próx. Calibración con vigencia visual y muestra ubicación física y desgaste por unidad.",
+      "Cada unidad conserva su propio N° de Serie, código/QR y resguardo; los datasets demo incluyen numeroSerie, ubicacion, costo, vidaUtil y desgaste.",
+      "KPI Cumplimiento Anexo 1 y pestaña normativa usan exactamente los mismos ítems y conteos evaluados.",
+      "Editar abre un modal compacto sin lista lateral, con campos editables para identificar y actualizar la unidad; el resguardo incorpora etapa, estado físico, nota, fotos, acta e Historial de Préstamos con alertas de deterioro.",
+      "La importación CSV usa UTF-8 para conservar tildes; la carga de Excel/CSV valida la hoja y muestra errores sin confirmar registros no guardados."
+    ]
+  },
+  {
     version: "0.5.7",
     date: "2026-12-17",
     title: "Herramientas: vistas normativas, modales y acciones estandarizadas",
@@ -279,6 +294,12 @@ let historyFilter = "todos";
 /* ---------- Persistencia ---------- */
 function histSeed() {
   return [
+    {
+      id: historyUuid(), type: "system", at: "2026-12-18T22:08:00",
+      title: "Herramientas: individualización y trazabilidad v0.5.8",
+      detail: "Versión v0.5.8 · Inventario individual por N° de Serie con Precio (Bs), ubicación, desgaste y barra de vigencia; Cumplimiento Anexo 1 comparte el mismo cálculo con la tabla normativa; editor compacto enfocado en una sola herramienta, sin lista lateral, con campos editables y cadena de custodia con historial de préstamos. La importación CSV conserva UTF-8 y la carga valida éxito y persistencia.",
+      icon: "handyman"
+    },
     {
       id: historyUuid(), type: "system", at: "2026-12-17T22:25:00",
       title: "Herramientas: vistas normativas, modales y acciones estandarizadas",
@@ -831,7 +852,8 @@ function renderUsageRules() {
       '<div class="guide-card span-2">' +
         '<h3>F. Cumplimiento normativo, roles y Bitácora</h3>' +
         '<p>La gestión documental se alinea con la <b>Norma Nacional RM 0129/2026, Anexos 1 al 15</b>. Mantener separación de responsabilidades entre <b>UGEM</b> (gestión técnica de equipos médicos), <b>Servicios Médicos</b> (operación asistencial) y <b>Administración y Finanzas</b> (gestión administrativa y presupuestaria).</p>' +
-        '<p>Herramientas separa Inventario y Calibración, Requerimientos Normativos y Cumplimiento Normativo (Anexo 1) en pestañas independientes; los Técnicos se cuentan desde Usuarios y el stock se compara 1×1 con las Tablas 8 y 9. Herramientas y Repuestos usan exclusivamente Personas UGEM e Instituciones por convenio para resguardo y préstamos, y registran modalidad y fecha de retorno o devolución.</p>' +
+        '<p>Todo módulo CRUD/operativo debe incluir una pestaña <b>Diccionario de Datos</b> agrupada con chips, tabla estándar de 7 columnas y Panel Técnico visible solo para Desarrollador. Los formularios Nuevo/Editar, el detalle y Excel/CSV deben compartir exactamente el mismo conjunto de campos y validaciones. Las ayudas dedicadas se centralizan en <code>ayuda/</code>.</p>' +
+        '<p>Herramientas separa Inventario y Calibración, Requerimientos Normativos, Cumplimiento Normativo (Anexo 1) e Historial de Préstamos. Cada unidad física conserva N° de Serie, ubicación, costo, vida útil y desgaste; el cumplimiento KPI y la tabla usan el mismo conteo 1×1 con las Tablas 8 y 9. Resguardo registra etapa, estado físico, nota, fotos, acta y alertas de empeoramiento al retorno.</p>' +
         '<p>La regla de auditoría es append-only: conservar actor, fecha y acción sin editar ni borrar eventos; toda baja debe conservar su respaldo documental. El prototipo guarda datos localmente y no brinda inmutabilidad criptográfica ni protección contra manipulación del navegador; esa garantía requiere persistencia y controles de servidor.</p>' +
       '</div>' +
 

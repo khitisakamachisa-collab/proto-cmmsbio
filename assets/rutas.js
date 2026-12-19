@@ -352,6 +352,12 @@
     };
   }
 
+  var HELP_PAGES = {
+    root: "ayuda",
+    assetBase: "../assets",
+    usuarios: "ayuda/AyudaUsuarios.html"
+  };
+
   window.CMMSRutas = {
     STORAGE_ROOT: STORAGE_ROOT,
     META_KEY: META_KEY,
@@ -367,6 +373,7 @@
     getEntityMeta: getEntityMeta,
     listMeta: listMeta,
     clearMetaEntries: clearMetaEntries,
-    getStorageSpec: getStorageSpec
+    getStorageSpec: getStorageSpec,
+    HELP_PAGES: HELP_PAGES
   };
 })();
