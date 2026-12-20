@@ -3,9 +3,43 @@
    Ajuste rápido de stock con registro en el kardex.
    ========================================================= */
 
+const REP_CUSTODY_KEY = "cmms_biomedico_repuestos_custodia_v1";
+let repCustodyMovements = [];
+
+function repLoadCustody() {
+  try {
+    repCustodyMovements = JSON.parse(localStorage.getItem(REP_CUSTODY_KEY) || "[]");
+    if (!Array.isArray(repCustodyMovements)) repCustodyMovements = [];
+  } catch (e) { repCustodyMovements = []; }
+}
+
+function repSaveCustody() {
+  try { localStorage.setItem(REP_CUSTODY_KEY, JSON.stringify(repCustodyMovements)); return true; }
+  catch (e) { return false; }
+}
+
+function repRenderCustody() {
+  repLoadCustody();
+  const body = document.getElementById("repCustodyBody");
+  if (!body) return;
+  if (!repCustodyMovements.length) {
+    body.innerHTML = '<tr><td colspan="7"><div class="empty"><span class="ic material-symbols-rounded">assignment_ind</span><h3>Sin movimientos de resguardo</h3><p>Las entregas y devoluciones aparecerán aquí.</p></div></td></tr>';
+    return;
+  }
+  body.innerHTML = repCustodyMovements.map(function (m) {
+    const evidence = (m.photos || 0) + " foto(s)" + (m.document ? " · 1 acta/documento" : "");
+    return '<tr><td><div class="cell-main">' + esc(fmtDate(m.at)) + '</div><div class="cell-muted">' + esc(m.date_return ? "Retorno: " + fmtDate(m.date_return) : "Sin plazo") + '</div></td>' +
+      '<td><div class="eq-name">' + esc(m.repuesto) + '</div><div class="eq-sub">' + esc(m.lote || "Sin lote") + '</div></td>' +
+      '<td>' + esc(m.mode) + '</td><td>' + esc(m.responsible) + '<div class="cell-muted">' + esc(m.type) + '</div></td>' +
+      '<td><span class="badge b-gray">' + esc(m.stage) + '</span><div class="cell-muted">' + esc(m.state) + '</div></td>' +
+      '<td>' + esc(m.note || "—") + '</td><td>' + esc(evidence) + '</td></tr>';
+  }).join("");
+}
+
 function repInitStock() {
   const form = document.getElementById("stockForm");
   if (!form) return;
+  repLoadCustody();
   form.addEventListener("submit", repOnStockSubmit);
   const type = document.getElementById("stockType");
   if (type) type.addEventListener("change", repUpdateStockPreview);
@@ -108,6 +142,22 @@ function repCloseStock() {
   repStockRecordId = null;
 }
 
+function repOpenCustody(id) {
+  repOpenStock(id);
+  document.getElementById("stockTitle").textContent = "Resguardo / Préstamo";
+  document.getElementById("stockCustodyStage").value = "Salida / Asignación";
+}
+
+function repOpenConsume(id) {
+  repOpenStock(id);
+  const type = document.getElementById("stockType");
+  if (type) {
+    type.value = "Salida";
+    repUpdateStockPreview();
+  }
+  document.getElementById("stockTitle").textContent = "Registrar consumo";
+}
+
 function repOnStockSubmit(e) {
   e.preventDefault();
   const record = repCurrentStockRecord();
@@ -149,6 +199,28 @@ function repOnStockSubmit(e) {
     after,
     motivo || (res.tipo === "Entrada" ? "Entrada de stock" : (res.tipo === "Salida" ? "Salida de stock" : "Ajuste de inventario"))
   );
+  const stage = document.getElementById("stockCustodyStage");
+  const state = document.getElementById("stockCustodyState");
+  const note = document.getElementById("stockCustodyNote");
+  const photos = document.getElementById("stockCustodyPhotos");
+  const documentFile = document.getElementById("stockCustodyDocument");
+  repLoadCustody();
+  repCustodyMovements.unshift({
+    id: uuid(),
+    at: nowStamp(),
+    date_return: document.getElementById("stockCustodyDate").value,
+    repuesto: record.nombre,
+    lote: record.lote || "",
+    mode: record.modalidad_resguardo,
+    responsible: record.tipo_responsable === "Institución" ? record.institucion_resguardo : record.responsable_resguardo,
+    type: record.tipo_responsable,
+    stage: stage ? stage.value : "Salida / Asignación",
+    state: state ? state.value : "Óptimo",
+    note: note ? note.value.trim() : "",
+    photos: photos && photos.files ? photos.files.length : 0,
+    document: documentFile && documentFile.files && documentFile.files.length ? documentFile.files[0].name : ""
+  });
+  repSaveCustody();
   repSave();
   repRenderAll();
   repCloseStock();

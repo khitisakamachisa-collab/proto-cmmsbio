@@ -58,6 +58,8 @@ let repMovFilters = { q: "", tipo: "" };
 let repStockRecordId = null;
 let repPager = null;
 let repMovPager = null;
+let repViewMode = "tabla";
+let repQuickFilter = "todos";
 
 /* ---------- Utilidades ---------- */
 function esc(value) {
@@ -209,6 +211,17 @@ function repStockBar(record, big) {
   return '<div class="stock-bar' + (big ? " big" : "") + ' st-' + st.id + '"><span style="width:' + pct + '%"></span></div>';
 }
 
+function repIsDeveloperMode() {
+  const keys = ["cmms_biomedico_modo", "cmms_biomedico_cuenta", "cmms_biomedico_role"];
+  for (let i = 0; i < keys.length; i++) {
+    try {
+      const value = String(localStorage.getItem(keys[i]) || "").toLowerCase();
+      if (/desarrollador|developer/.test(value)) return true;
+    } catch (e) { /* modo no disponible */ }
+  }
+  return false;
+}
+
 /* ---------- Persistencia ---------- */
 function repLoad() {
   let loaded = false;
@@ -289,6 +302,18 @@ function repGetFiltered() {
       ].join(" ").toLowerCase();
       if (hay.indexOf(q) === -1) return false;
     }
+    if (repQuickFilter === "critico") {
+      const st = repStockState(r);
+      if (st.id !== "critico" && st.id !== "sin") return false;
+    }
+    if (repQuickFilter === "porvencer") {
+      const exp = repExpiryState(r);
+      if (!exp || (exp.id !== "porvencer" && exp.id !== "vencido")) return false;
+    }
+    if (repQuickFilter === "apoyovital") {
+      const hay = [r.nombre, r.descripcion, r.categoria, r.subcategoria].join(" ").toLowerCase();
+      if (!/(vital|vida|cr[ií]tico|uci|respir|desfibr|anest|bomba|ventil)/.test(hay)) return false;
+    }
     return true;
   });
 }
@@ -343,12 +368,36 @@ function repRenderTable() {
   const visible = repPager.slice(list);
   const count = document.getElementById("repResultCount");
   if (count) count.textContent = list.length + " de " + repuestos.length + " repuestos";
+  const tableCard = document.getElementById("repTableCard");
+  const cardGrid = document.getElementById("repCardGrid");
+  if (tableCard) tableCard.hidden = repViewMode !== "tabla";
+  if (cardGrid) cardGrid.hidden = repViewMode !== "tarjetas";
 
   if (!visible.length) {
-    document.getElementById("repuestosBody").innerHTML =
-      '<tr><td colspan="9"><div class="empty"><span class="ic">' + REP_ICONS.filter + '</span><h3>No hay repuestos que coincidan</h3><p>Ajusta la búsqueda o los filtros, o crea un repuesto nuevo.</p></div></td></tr>';
+    const empty = '<tr><td colspan="9"><div class="empty"><span class="ic">' + REP_ICONS.filter + '</span><h3>No hay repuestos que coincidan</h3><p>Ajusta la búsqueda o los filtros, o crea un repuesto nuevo.</p></div></td></tr>';
+    document.getElementById("repuestosBody").innerHTML = empty;
+    if (cardGrid) cardGrid.innerHTML = '<div class="empty" style="grid-column:1/-1"><span class="ic">' + REP_ICONS.filter + '</span><h3>No hay repuestos que coincidan</h3><p>Ajusta la búsqueda o los filtros, o crea un repuesto nuevo.</p></div>';
     return;
   }
+
+  if (cardGrid) cardGrid.innerHTML = visible.map(function (r) {
+    const st = repStockState(r);
+    const exp = repExpiryState(r);
+    const docCount = typeof repDocumentsFor === "function" ? repDocumentsFor(r).length : 0;
+    const equipment = repEquipList(r).join(", ") || "Sin equipo asociado";
+    const provider = repSupplierName(r.proveedor_id) || "Sin proveedor";
+    return '<article class="rep-card" data-id="' + esc(r.id_repuesto) + '">' +
+      '<div class="rep-card-head"><div><span class="rep-card-pn">' + esc(r.codigo_interno || "Sin PN") + '</span><h3>' + esc(r.nombre || "Sin nombre") + '</h3></div>' +
+      '<span class="badge ' + st.cls + '"><i></i>' + esc(st.label) + '</span></div>' +
+      '<dl class="rep-card-meta"><div><dt>Marca / modelo</dt><dd>' + esc(r.marca_aplica || "—") + ' · ' + esc(r.codigo_fabricante || "Sin modelo") + '</dd></div>' +
+      '<div><dt>Equipo asociado</dt><dd>' + esc(equipment) + '</dd></div><div><dt>Proveedor</dt><dd>' + esc(provider) + '</dd></div></dl>' +
+      '<div class="rep-card-stock"><div><b>' + esc(r.stock_actual) + '</b><span>Stock / mínimo ' + esc(r.stock_minimo) + '</span></div>' + repStockBar(r, true) + '</div>' +
+      '<div class="rep-card-bottom"><span><b>Vencimiento</b> ' + esc(r.fecha_vencimiento ? fmtDate(r.fecha_vencimiento) : "—") + '</span>' +
+      '<span><b>Costo</b> ' + repMoney(r.costo_unitario, r.moneda) + '</span>' +
+      (exp ? '<span class="badge ' + exp.cls + '"><i></i>' + esc(exp.label) + '</span>' : '') + '</div>' +
+      '<div class="action-stack rep-card-actions">' + repCardActions(r, docCount) + '</div>' +
+    '</article>';
+  }).join("");
 
   document.getElementById("repuestosBody").innerHTML = visible.map(function (r) {
     const st = repStockState(r);
@@ -378,14 +427,26 @@ function repRenderTable() {
       '<td>' + expCell + '</td>' +
       '<td>' + repCustodyLabel(r) + '</td>' +
       '<td class="td-actions"><div class="action-stack">' +
-        '<div class="action-line"><button class="icon-btn doc-action" data-action="docs" data-id="' + esc(r.id_repuesto) + '" title="Documentos (' + docCount + ')" aria-label="Documentos: ' + docCount + '"><span class="ic material-symbols-rounded" aria-hidden="true">folder_open</span>' + (docCount ? '<span class="doc-badge">' + docCount + "</span>" : "") + "</button>" +
-        '<button class="icon-btn" data-action="stock" data-id="' + esc(r.id_repuesto) + '" title="Ajustar stock" aria-label="Ajustar stock">' + REP_ICONS.adjust + '</button></div>' +
-        '<div class="action-line"><button class="icon-btn" data-action="view" data-id="' + esc(r.id_repuesto) + '" title="Ver detalle" aria-label="Ver detalle">' + REP_ICONS.eye + '</button>' +
-        '<button class="icon-btn" data-action="edit" data-id="' + esc(r.id_repuesto) + '" title="Editar" aria-label="Editar">' + REP_ICONS.pencil + '</button>' +
-        '<button class="icon-btn danger" data-action="delete" data-id="' + esc(r.id_repuesto) + '" title="Eliminar" aria-label="Eliminar">' + REP_ICONS.trash + '</button></div>' +
-      '</div></td>' +
+        repCardActions(r, docCount) + '</div></td>' +
     '</tr>';
   }).join("");
+}
+
+function repCardActions(r, docCount) {
+  const id = esc(r.id_repuesto);
+  const disabled = (Number(r.stock_actual) || 0) <= 0 ? " disabled" : "";
+  return '<div class="action-line">' +
+    '<button class="icon-btn" data-action="purchase" data-id="' + id + '" title="Solicitar compra" aria-label="Solicitar compra"><span class="ic material-symbols-rounded" aria-hidden="true">shopping_cart</span></button>' +
+    '<button class="icon-btn" data-action="consume"' + disabled + ' data-id="' + id + '" title="Registrar consumo" aria-label="Registrar consumo"><span class="ic material-symbols-rounded" aria-hidden="true">output</span></button>' +
+    '<button class="icon-btn" data-action="custody" data-id="' + id + '" title="Resguardo / Préstamo" aria-label="Resguardo / Préstamo"><span class="ic material-symbols-rounded" aria-hidden="true">swap_horiz</span></button>' +
+    '<button class="icon-btn doc-action" data-action="docs" data-id="' + id + '" title="Documentos (' + docCount + ')" aria-label="Documentos: ' + docCount + '"><span class="ic material-symbols-rounded" aria-hidden="true">folder_open</span>' + (docCount ? '<span class="doc-badge">' + docCount + '</span>' : '') + '</button>' +
+    '<button class="icon-btn" data-action="photos" data-id="' + id + '" title="Fotos" aria-label="Fotos"><span class="ic material-symbols-rounded" aria-hidden="true">photo_camera</span></button>' +
+    '<button class="icon-btn" data-action="qr" data-id="' + id + '" title="Etiqueta QR" aria-label="Etiqueta QR"><span class="ic material-symbols-rounded" aria-hidden="true">qr_code_2</span></button>' +
+  '</div><div class="action-line">' +
+    '<button class="icon-btn" data-action="view" data-id="' + id + '" title="Ver detalle" aria-label="Ver detalle">' + REP_ICONS.eye + '</button>' +
+    '<button class="icon-btn" data-action="edit" data-id="' + id + '" title="Editar" aria-label="Editar">' + REP_ICONS.pencil + '</button>' +
+    '<button class="icon-btn danger" data-action="delete" data-id="' + id + '" title="Eliminar" aria-label="Eliminar">' + REP_ICONS.trash + '</button>' +
+  '</div>';
 }
 
 /* ---------- Render diccionario ---------- */
@@ -444,6 +505,23 @@ function repRenderDictionary() {
 
   document.getElementById("repDictGroups").innerHTML = html ||
     '<div class="card"><div class="empty"><span class="ic">' + REP_ICONS.search + '</span><h3>Sin resultados</h3><p>No hay campos que coincidan con la búsqueda.</p></div></div>';
+
+  const view = document.getElementById("view-diccionario");
+  if (view) {
+    const old = view.querySelector("[data-rep-developer]");
+    if (!repIsDeveloperMode()) {
+      if (old) old.remove();
+    } else if (!old) {
+      view.insertAdjacentHTML("beforeend",
+      '<article class="card users-section-card" data-rep-developer style="margin-top:14px">' +
+      '<div class="users-section-head"><span class="users-info-label">Solo Cuenta Desarrollador</span><h2>Panel Técnico · Repuestos</h2></div>' +
+      '<div class="users-card-grid three">' +
+      '<article class="users-info-card"><h3>Bitácora local del módulo</h3><p>v0.5.9 · Inventario, kardex, resguardos, fotografías y documentos se conservan en claves localStorage específicas del módulo.</p></article>' +
+      '<article class="users-info-card"><h3>Lógica técnica y relaciones</h3><p>Repuestos se relaciona con Equipos, Proveedores y Usuarios; el consumo futuro podrá recibir referencias de Órdenes y Preventivo.</p></article>' +
+      '<article class="users-info-card"><h3>Notas de cambio a futuro</h3><p>Sincronización con backend, trazabilidad criptográfica, permisos por rol y conciliación automática de lotes.</p></article>' +
+      '</div></article>');
+    }
+  }
 }
 
 /* ---------- Render movimientos ---------- */
@@ -505,6 +583,7 @@ function repRenderAll() {
   repRenderTable();
   repRenderDictionary();
   repRenderMovs();
+  if (typeof repRenderCustody === "function") repRenderCustody();
 }
 
 /* ---------- Overlays ---------- */
@@ -544,6 +623,21 @@ function repAskConfirm(opts) {
   repOpenOverlay("confirmOverlay");
 }
 
+function repRequestPurchase(id) {
+  const record = repuestos.find(function (r) { return r.id_repuesto === id; });
+  if (!record) return;
+  repAskConfirm({
+    title: "Solicitar compra",
+    message: "Crear solicitud de reposición para <strong>" + esc(record.nombre) + "</strong> (" + esc(record.codigo_interno) +
+      "). Cantidad sugerida: <strong>" + esc(Math.max((Number(record.stock_minimo) || 0) - (Number(record.stock_actual) || 0), 1)) + " unidad(es)</strong>.",
+    confirmLabel: "Registrar solicitud",
+    tone: "primary",
+    onConfirm: function () {
+      repToast("Solicitud de compra registrada en el flujo local del prototipo.");
+    }
+  });
+}
+
 /* ---------- Navegación ---------- */
 function repSwitchView(view) {
   repCurrentView = view;
@@ -551,6 +645,7 @@ function repSwitchView(view) {
     window.CMMS_SHELL.applyTab("repuestos", view);
   }
   if (view === "movimientos") repRenderMovs();
+  if (view === "resguardo" && typeof repRenderCustody === "function") repRenderCustody();
   if (view === "diccionario") repRenderDictionary();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -617,12 +712,29 @@ function repBindEvents() {
   const clear = document.getElementById("repClearFilters");
   if (clear) clear.addEventListener("click", function () {
     repFilters = { q: "", categoria: "", stock: "", proveedor: "" };
+    repQuickFilter = "todos";
+    document.querySelectorAll("[data-rep-filter]").forEach(function (b) { b.classList.toggle("active", b.dataset.repFilter === "todos"); });
     repPager.reset();
     document.getElementById("repSearchInput").value = "";
     document.getElementById("repFilterCategoria").value = "";
     document.getElementById("repFilterStock").value = "";
     document.getElementById("repFilterProveedor").value = "";
     repRenderTable();
+  });
+  document.querySelectorAll("[data-rep-filter]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      repQuickFilter = button.dataset.repFilter;
+      document.querySelectorAll("[data-rep-filter]").forEach(function (b) { b.classList.toggle("active", b === button); });
+      repPager.reset();
+      repRenderTable();
+    });
+  });
+  document.querySelectorAll("[data-rep-view]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      repViewMode = button.dataset.repView;
+      document.querySelectorAll("[data-rep-view]").forEach(function (b) { b.classList.toggle("active", b === button); });
+      repRenderTable();
+    });
   });
 
   document.querySelectorAll(".nav-item[data-view]").forEach(function (btn) {
@@ -651,12 +763,34 @@ function repBindEvents() {
       if (btn.dataset.action === "view") repOpenDetail(id);
       else if (btn.dataset.action === "edit") repOpenForm(id);
       else if (btn.dataset.action === "docs") repOpenDocuments(id);
+      else if (btn.dataset.action === "photos") repOpenPhotos(id);
+      else if (btn.dataset.action === "qr") repOpenQr(id);
+      else if (btn.dataset.action === "custody") repOpenCustody(id);
+      else if (btn.dataset.action === "consume") repOpenConsume(id);
+      else if (btn.dataset.action === "purchase") repRequestPurchase(id);
       else if (btn.dataset.action === "delete") repRequestDelete(id);
       else if (btn.dataset.action === "stock") repOpenStock(id);
       return;
     }
     const tr = e.target.closest("tr[data-id]");
     if (tr) repOpenDetail(tr.dataset.id);
+  });
+
+  const cards = document.getElementById("repCardGrid");
+  if (cards) cards.addEventListener("click", function (e) {
+    const btn = e.target.closest("button[data-action]");
+    if (!btn) return;
+    e.stopPropagation();
+    const id = btn.dataset.id;
+    if (btn.dataset.action === "view") repOpenDetail(id);
+    else if (btn.dataset.action === "edit") repOpenForm(id);
+    else if (btn.dataset.action === "docs") repOpenDocuments(id);
+    else if (btn.dataset.action === "photos") repOpenPhotos(id);
+    else if (btn.dataset.action === "qr") repOpenQr(id);
+    else if (btn.dataset.action === "custody") repOpenCustody(id);
+    else if (btn.dataset.action === "consume") repOpenConsume(id);
+    else if (btn.dataset.action === "purchase") repRequestPurchase(id);
+    else if (btn.dataset.action === "delete") repRequestDelete(id);
   });
 
   const movSearch = document.getElementById("repMovSearch");
@@ -751,6 +885,7 @@ function repInit() {
   repPager = window.CMMS_Pagination.create("repuestosPagination", repRenderTable);
   repMovPager = window.CMMS_Pagination.create("repMovPagination", repRenderMovs);
   if (typeof repInitDocuments === "function") repInitDocuments();
+  if (typeof repInitPhotos === "function") repInitPhotos();
   repFillSelect(document.getElementById("repFilterCategoria"), REP_ENUMS.categoria, "Todas las categorías");
   repFillStockSelect(document.getElementById("repFilterStock"));
   repFillSupplierSelect(document.getElementById("repFilterProveedor"));

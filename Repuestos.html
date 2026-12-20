@@ -26,6 +26,7 @@
         <button class="btn primary" id="newRepBtn"><span class="ic" data-icon="plus"></span>Nuevo repuesto</button>
         <button class="btn" id="repImportBtn" title="Importar repuestos desde Excel o CSV"><span class="ic" data-icon="upload"></span>Importar</button>
         <button class="btn" id="repExportBtn" title="Descargar Excel con repuestos, diccionario, alertas y movimientos"><span class="ic" data-icon="download"></span>Exportar Excel</button>
+        <button class="btn" id="repCsvBtn" title="Descargar CSV reimportable"><span class="ic material-symbols-rounded" aria-hidden="true">table_view</span>Plantilla CSV</button>
         <button class="help-btn" type="button" data-help="repuestos" title="Ayuda sobre Repuestos" aria-label="Ayuda sobre Repuestos"><span class="material-symbols-rounded" aria-hidden="true">help</span></button>
       </div>
     </header>
@@ -34,6 +35,7 @@
     <div class="tabs" data-tabs role="tablist" aria-label="Secciones de Repuestos">
       <button class="tab active" type="button" data-tab="inventario" role="tab" aria-selected="true"><span class="ic material-symbols-rounded" aria-hidden="true">inventory_2</span>Inventario Actual</button>
       <button class="tab" type="button" data-tab="movimientos" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">swap_horiz</span>Movimientos de Stock</button>
+      <button class="tab" type="button" data-tab="resguardo" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">assignment_ind</span>Resguardo y Préstamos</button>
       <button class="tab" type="button" data-tab="diccionario" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">menu_book</span>Diccionario de Datos</button>
     </div>
 
@@ -51,8 +53,20 @@
         <button class="link-btn" id="repClearFilters">Limpiar</button>
         <div class="result-count" id="repResultCount"></div>
       </div>
+      <div class="rep-view-row">
+        <div class="group-chips" id="repQuickFilters" aria-label="Filtros rápidos">
+          <button class="gchip active" type="button" data-rep-filter="todos">Todos</button>
+          <button class="gchip" type="button" data-rep-filter="critico">Stock Crítico</button>
+          <button class="gchip" type="button" data-rep-filter="porvencer">Por Vencer</button>
+          <button class="gchip" type="button" data-rep-filter="apoyovital">Apoyo Vital</button>
+        </div>
+        <div class="segmented rep-view-toggle" aria-label="Vista del inventario">
+          <button class="segment active" type="button" data-rep-view="tabla"><span class="ic material-symbols-rounded" aria-hidden="true">table_rows</span>Tabla</button>
+          <button class="segment" type="button" data-rep-view="tarjetas"><span class="ic material-symbols-rounded" aria-hidden="true">grid_view</span>Tarjetas</button>
+        </div>
+      </div>
 
-      <div class="card">
+      <div class="card" id="repTableCard">
         <div class="table-wrap">
           <table class="data rep-table">
             <thead>
@@ -72,6 +86,7 @@
           </table>
         </div>
       </div>
+      <div class="rep-card-grid" id="repCardGrid" hidden></div>
       <div class="pagination" id="repuestosPagination"></div>
     </section>
 
@@ -116,6 +131,30 @@
         </div>
       </div>
       <div class="pagination" id="repMovPagination"></div>
+    </section>
+
+    <section class="tab-panel" data-panel="resguardo" id="view-resguardo" hidden>
+      <div class="dict-toolbar">
+        <p class="panel-intro" style="margin:0;flex:1">Historial de envío, asignación y retorno de repuestos entre UGEM e instituciones.</p>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table class="data rep-table">
+            <thead>
+              <tr>
+                <th>Fecha / plazo</th>
+                <th>Repuesto / lote</th>
+                <th>Modalidad</th>
+                <th>Responsable</th>
+                <th>Estado salida → retorno</th>
+                <th>Nota operativa</th>
+                <th>Evidencia</th>
+              </tr>
+            </thead>
+            <tbody id="repCustodyBody"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <section class="tab-panel" data-panel="diccionario" id="view-diccionario" hidden>
@@ -232,14 +271,21 @@
           <label for="stockReason">Motivo</label>
           <input class="input" type="text" id="stockReason" name="motivo" maxlength="120" placeholder="Ej.: Reposición de proveedor, cambio en equipo, merma…">
         </div>
+        <div class="field full">
+          <label for="stockCustodyStage">Etapa</label>
+          <select class="select" id="stockCustodyStage">
+            <option value="Salida / Asignación">1. Salida / Asignación</option>
+            <option value="Retorno / Devolución">2. Retorno / Devolución</option>
+          </select>
+        </div>
         <div class="field">
           <label for="stockCustodyMode">Modalidad de Resguardo / Préstamo</label>
           <select class="select" id="stockCustodyMode">
             <option value="">Sin asignar</option>
             <option>Resguardo fijo</option>
-            <option>Préstamo interno</option>
-            <option>Préstamo externo saliente</option>
-            <option>Préstamo recibido entrante</option>
+            <option>Préstamo interno (UGEM)</option>
+            <option>Préstamo externo saliente (Institución)</option>
+            <option>Préstamo recibido (con devolución)</option>
           </select>
         </div>
         <div class="field">
@@ -253,6 +299,27 @@
         <div class="field full">
           <label for="stockCustodyDate">Fecha de retorno / devolución</label>
           <input class="input" type="date" id="stockCustodyDate">
+        </div>
+        <div class="field full">
+          <label for="stockCustodyState">Estado físico al envío / al retorno</label>
+          <select class="select" id="stockCustodyState">
+            <option>Óptimo</option>
+            <option>Desgaste leve</option>
+            <option>Incompleto</option>
+            <option>Dañado / Observado</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label for="stockCustodyNote">Nota operativa</label>
+          <textarea class="input" id="stockCustodyNote" rows="3" maxlength="1000" placeholder="Motivo, OS asociada o incidencia"></textarea>
+        </div>
+        <div class="field">
+          <label for="stockCustodyPhotos">Fotos de estado</label>
+          <input class="input" id="stockCustodyPhotos" type="file" accept="image/*" multiple>
+        </div>
+        <div class="field">
+          <label for="stockCustodyDocument">Acta / documento</label>
+          <input class="input" id="stockCustodyDocument" type="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
         </div>
         <div class="stock-preview ok" id="stockPreview"></div>
       </form>

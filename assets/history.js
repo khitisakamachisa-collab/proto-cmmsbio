@@ -36,6 +36,20 @@ function historyNowStamp() {
 
 const CHANGELOG = [
   {
+    version: "0.5.9",
+    date: "2026-12-20",
+    title: "Gestión de Repuestos: UI operativa completa",
+    changes: [
+      "Tipo: Mejora funcional y de consistencia.",
+      "Repuestos incorpora vista Tabla/Tarjetas, filtros rápidos y acciones estándar: compra, consumo, resguardo, documentos, fotos, QR, Ver, Editar y Eliminar.",
+      "Documentos, fotografías y etiqueta QR usan diálogos independientes; el drawer Ver elimina el menú lateral.",
+      "Crear y Editar comparten el modal completo de 1024 px con siete categorías del diccionario.",
+      "Se añadió la pestaña Resguardo y Préstamos con etapas, modalidades, responsables, evidencia y estados físico-operativos.",
+      "El Diccionario conserva tabla de 7 columnas y muestra el Panel Técnico únicamente a cuenta Desarrollador.",
+      "Las plantillas Excel/CSV mantienen paridad con el diccionario y el dataset demo reimportable."
+    ]
+  },
+  {
     version: "0.5.8",
     date: "2026-12-18",
     title: "Herramientas: inventario individual, vigencias y trazabilidad",
@@ -295,6 +309,12 @@ let historyFilter = "todos";
 /* ---------- Persistencia ---------- */
 function histSeed() {
   return [
+    {
+      id: historyUuid(), type: "system", at: "2026-12-20T19:09:50",
+      title: "Gestión de Repuestos v0.5.9",
+      detail: "Versión v0.5.9 · Repuestos incorpora vistas Tabla/Tarjetas, filtros rápidos y acciones estandarizadas en dos filas. Documentos, fotos y QR son modales independientes; Ver usa drawer sin menú lateral y Crear/Editar comparte el modal de 1024 px. Se agregó Resguardo y Préstamos y el Panel Técnico exclusivo de Desarrollador.",
+      icon: "inventory_2"
+    },
     {
       id: historyUuid(), type: "system", at: "2026-12-18T22:08:00",
       title: "Herramientas: individualización y trazabilidad v0.5.8",
@@ -855,6 +875,7 @@ function renderUsageRules() {
         '<p>La gestión documental se alinea con la <b>Norma Nacional RM 0129/2026, Anexos 1 al 15</b>. Mantener separación de responsabilidades entre <b>UGEM</b> (gestión técnica de equipos médicos), <b>Servicios Médicos</b> (operación asistencial) y <b>Administración y Finanzas</b> (gestión administrativa y presupuestaria).</p>' +
         '<p>Todo módulo CRUD/operativo debe incluir una pestaña <b>Diccionario de Datos</b> agrupada con chips, tabla estándar de 7 columnas y Panel Técnico visible solo para Desarrollador. Los formularios Nuevo/Editar, el detalle y Excel/CSV deben compartir exactamente el mismo conjunto de campos y validaciones. Las ayudas dedicadas se centralizan en <code>ayuda/</code>.</p>' +
         '<p>Herramientas separa Inventario y Calibración, Requerimientos Normativos, Cumplimiento Normativo (Anexo 1) e Historial de Préstamos. Cada unidad física conserva N° de Serie, ubicación, costo, vida útil y desgaste; el cumplimiento KPI y la tabla usan el mismo conteo 1×1 con las Tablas 8 y 9. Resguardo registra etapa, estado físico, nota, fotos, acta y alertas de empeoramiento al retorno.</p>' +
+        '<p>Repuestos v0.5.9 usa vista Tabla/Tarjetas, acciones de compra, consumo, resguardo, documentos, fotos y QR en dos filas, y conserva el historial de entregas/devoluciones. Crear y Editar comparten el modal de 1024 px; Ver usa drawer sin menú lateral.</p>' +
         '<p>La regla de auditoría es append-only: conservar actor, fecha y acción sin editar ni borrar eventos; toda baja debe conservar su respaldo documental. El prototipo guarda datos localmente y no brinda inmutabilidad criptográfica ni protección contra manipulación del navegador; esa garantía requiere persistencia y controles de servidor.</p>' +
       '</div>' +
 

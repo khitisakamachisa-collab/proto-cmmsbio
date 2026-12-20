@@ -193,6 +193,29 @@ function repExportMovements() {
   repToast("Movimientos descargados: " + name);
 }
 
+function repExportCsvTemplate() {
+  const headers = REP_FIELDS.map(function (f) { return REP_LABELS[f.campo] || f.campo; });
+  const rows = repuestos.length ? repuestos.map(function (r) {
+    return REP_FIELDS.map(function (f) { return repCellValue(f.campo, r[f.campo]); });
+  }) : [REP_FIELDS.map(function (f) { return f.ejemplo || ""; })];
+  const csvRows = [headers].concat(rows).map(function (row) {
+    return row.map(function (value) {
+      const text = String(value == null ? "" : value);
+      return /[",;\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+    }).join(",");
+  });
+  const blob = new Blob(["\ufeff" + csvRows.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "CMMS_Biomedico_Repuestos_Demo_" + repStampFile() + ".csv";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  repToast("Plantilla CSV descargada con el dataset demo.");
+}
+
 /* ---------- Importación ---------- */
 function repNormKey(value) {
   return String(value == null ? "" : value)
@@ -401,6 +424,8 @@ function repHandleImportFile(e) {
 function repInitExport() {
   const exp = document.getElementById("repExportBtn");
   if (exp) exp.addEventListener("click", repExportWorkbook);
+  const csv = document.getElementById("repCsvBtn");
+  if (csv) csv.addEventListener("click", repExportCsvTemplate);
   const imp = document.getElementById("repImportBtn");
   if (imp) imp.addEventListener("click", function () {
     document.getElementById("repImportFile").click();

@@ -1,6 +1,97 @@
 const REP_DOCS_KEY = "cmms_biomedico_documentos_repuestos_v1";
 const REP_DOC_MAX_BYTES = 1.2 * 1024 * 1024;
 let repDocuments = {};
+const REP_PHOTOS_KEY = "cmms_biomedico_fotos_repuestos_v1";
+let repPhotos = {};
+
+function repEnsureMediaOverlays() {
+  if (document.getElementById("repPhotosOverlay")) return;
+  document.body.insertAdjacentHTML("beforeend",
+    '<div class="overlay" id="repPhotosOverlay" aria-hidden="true"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="repPhotosTitle">' +
+      '<div class="modal-head"><div><div class="eyebrow">Fotografías del repuesto</div><h2 class="modal-title" id="repPhotosTitle"></h2><div class="modal-sub" id="repPhotosSub"></div></div>' +
+      '<button class="icon-btn" type="button" data-rep-media-close="photos" aria-label="Cerrar"><span class="ic material-symbols-rounded">close</span></button></div>' +
+      '<div class="modal-body rep-media-body"><input class="input" type="file" id="repPhotosInput" accept="image/*" multiple><div id="repPhotosList"></div></div>' +
+      '<div class="modal-foot"><div></div><div class="modal-foot-actions"><button class="btn" type="button" data-rep-media-close="photos">Cerrar</button></div></div></div></div>' +
+    '<div class="overlay" id="repQrOverlay" aria-hidden="true"><div class="modal small" role="dialog" aria-modal="true" aria-labelledby="repQrTitle">' +
+      '<div class="modal-head"><div><div class="eyebrow">Identificación UGEM</div><h2 class="modal-title" id="repQrTitle">Etiqueta QR</h2><div class="modal-sub" id="repQrSub"></div></div>' +
+      '<button class="icon-btn" type="button" data-rep-media-close="qr" aria-label="Cerrar"><span class="ic material-symbols-rounded">close</span></button></div>' +
+      '<div class="modal-body rep-qr-body" id="repQrBody"></div>' +
+      '<div class="modal-foot"><button class="btn" type="button" data-rep-media-close="qr">Cerrar</button><button class="btn primary" type="button" id="repQrPrint"><span class="ic material-symbols-rounded">print</span>Imprimir etiqueta</button></div></div></div>');
+  document.querySelectorAll("[data-rep-media-close]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      repCloseOverlay(button.dataset.repMediaClose === "photos" ? "repPhotosOverlay" : "repQrOverlay");
+    });
+  });
+  ["repPhotosOverlay", "repQrOverlay"].forEach(function (id) {
+    document.getElementById(id).addEventListener("click", function (event) {
+      if (event.target === event.currentTarget) repCloseOverlay(id);
+    });
+  });
+}
+
+function repInitPhotos() {
+  try {
+    repPhotos = JSON.parse(localStorage.getItem(REP_PHOTOS_KEY) || "{}");
+  } catch (e) { repPhotos = {}; }
+}
+
+function repOpenPhotos(id) {
+  const record = repDocumentRecord(id);
+  if (!record) return;
+  repEnsureMediaOverlays();
+  document.getElementById("repPhotosTitle").textContent = record.nombre || "Repuesto";
+  document.getElementById("repPhotosSub").textContent = record.codigo_interno || "Sin código";
+  const list = document.getElementById("repPhotosList");
+  const items = repPhotos[id] || [];
+  list.innerHTML = items.length ? items.map(function (photo) {
+    return '<div class="rep-photo-item"><img src="' + esc(photo.url) + '" alt="' + esc(photo.name) + '"><div><b>' + esc(photo.name) + '</b><button class="icon-btn danger" type="button" data-rep-photo-delete="' + esc(photo.id) + '" aria-label="Eliminar fotografía"><span class="ic material-symbols-rounded">delete</span></button></div></div>';
+  }).join("") : '<div class="empty"><span class="ic material-symbols-rounded">photo_camera</span><p>No hay fotografías registradas.</p></div>';
+  list.querySelectorAll("[data-rep-photo-delete]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      if (!confirm("¿Eliminar esta fotografía?")) return;
+      repPhotos[id] = (repPhotos[id] || []).filter(function (photo) { return photo.id !== button.dataset.repPhotoDelete; });
+      localStorage.setItem(REP_PHOTOS_KEY, JSON.stringify(repPhotos));
+      repOpenPhotos(id);
+      repToast("Fotografía eliminada.");
+    });
+  });
+  const input = document.getElementById("repPhotosInput");
+  input.value = "";
+  input.onchange = function () {
+    Array.from(input.files || []).forEach(function (file) {
+      if (file.size > REP_DOC_MAX_BYTES) { repToast("Una fotografía supera 1,2 MB."); return; }
+      const reader = new FileReader();
+      reader.onload = function (event) {
+        repPhotos[id] = repPhotos[id] || [];
+        repPhotos[id].push({ id: uuid(), name: file.name, url: event.target.result, added_at: nowStamp() });
+        try { localStorage.setItem(REP_PHOTOS_KEY, JSON.stringify(repPhotos)); repOpenPhotos(id); repToast("Fotografía agregada."); }
+        catch (e) { repToast("No hay espacio disponible para guardar la fotografía.", true); }
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+  repOpenOverlay("repPhotosOverlay");
+}
+
+function repOpenQr(id) {
+  const record = repDocumentRecord(id);
+  if (!record) return;
+  repEnsureMediaOverlays();
+  const code = "UGEM-" + (record.codigo_interno || record.codigo_fabricante || record.id_repuesto);
+  document.getElementById("repQrSub").textContent = record.nombre || "Repuesto";
+  document.getElementById("repQrBody").innerHTML =
+    '<div class="rep-qr-print"><span class="rep-qr-icon material-symbols-rounded">qr_code_2</span><div><b>' + esc(record.nombre || "Repuesto") + '</b><code>' + esc(code) + '</code></div></div>';
+  document.getElementById("repQrPrint").onclick = function () {
+    const win = window.open("", "_blank");
+    if (!win) { repToast("El navegador bloqueó la impresión."); return; }
+    win.document.write("<html><head><title>Etiqueta UGEM</title></head><body style='font-family:Arial;text-align:center;padding:30px'><div style='font-size:72px'>QR</div><h2>" +
+      esc(record.nombre || "Repuesto") + "</h2><h1>" + esc(code) + "</h1></body></html>");
+    win.document.close();
+    win.focus();
+    win.print();
+  };
+  repOpenOverlay("repQrOverlay");
+}
 
 function repInitDocuments() {
   try {
