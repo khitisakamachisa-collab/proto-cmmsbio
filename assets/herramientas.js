@@ -714,7 +714,7 @@
       '<div class="overlay drawer-overlay" id="toolDetailOverlay" aria-hidden="true"><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="toolDetailTitle">' +
         '<div class="drawer-head"><div class="drawer-head-row"><div><div class="eyebrow">Inventario de herramientas</div><h2 id="toolDetailTitle"></h2><div class="drawer-sub" id="toolDetailSub"></div></div>' +
           '<button class="icon-btn" type="button" id="toolDetailClose" aria-label="Cerrar"><span class="ic material-symbols-rounded">close</span></button></div><div class="drawer-badges" id="toolDetailBadges"></div></div>' +
-        '<div class="tool-detail-layout"><nav class="form-groups" id="toolDetailGroups"></nav><div class="drawer-body" id="toolDetailBody"></div></div><div class="drawer-foot"><button class="btn" type="button" id="toolDetailDocs"><span class="ic material-symbols-rounded">attach_file</span>Documentos</button>' +
+        '<div class="drawer-body" id="toolDetailBody"></div><div class="drawer-foot"><button class="btn" type="button" id="toolDetailDocs"><span class="ic material-symbols-rounded">attach_file</span>Documentos</button>' +
           '<button class="btn primary" type="button" id="toolDetailEdit"><span class="ic material-symbols-rounded">edit</span>Editar</button></div></aside></div>' +
       '<div class="overlay" id="toolCustodyOverlay" aria-hidden="true"><div class="modal tools-custody-dialog" role="dialog" aria-modal="true" aria-labelledby="toolCustodyTitle">' +
         '<div class="modal-head"><div><h2 class="modal-title" id="toolCustodyTitle">Resguardo / Préstamo</h2><div class="modal-sub" id="toolCustodySub"></div></div><button class="icon-btn" type="button" data-tool-custody-close aria-label="Cerrar"><span class="ic material-symbols-rounded">close</span></button></div>' +
@@ -847,7 +847,6 @@
     var tool = id ? findTool(id) : null;
     editingToolId = id || null;
     document.getElementById("toolEditLayout").classList.toggle("is-editing", !!tool);
-    document.querySelector(".tools-form-dialog").classList.toggle("editing-tool", !!tool);
     document.getElementById("toolFormTitle").textContent = tool ? "Editar herramienta" : "Nueva herramienta";
     document.getElementById("toolFormCode").textContent = "Código interno: " + (tool ? tool.codigo_interno : nextCode());
     var category = tool ? tool.categoria : categories[0];
@@ -1061,19 +1060,6 @@
       '<section class="detail-group" id="tool-detail-resguardo"><h4>Resguardo y Custodia</h4><dl>' +
       detailRow("Modalidad", tool.modalidad_resguardo) + detailRow("Responsable", tool.tipo_responsable === "Institución" ? tool.institucion_resguardo : tool.responsable_resguardo) +
       detailRow("Observaciones", tool.observaciones) + "</dl></section>";
-    var detailGroups = [
-      ["identificacion","Identificación"],["visual","Id. Visual"],["clasificacion","Clasificación"],
-      ["metrologia","Metrología"],["inventario","Inventario"],["resguardo","Resguardo"]
-    ];
-    document.getElementById("toolDetailGroups").innerHTML = detailGroups.map(function (group) {
-      return '<button type="button" class="form-group-btn" data-tool-detail-group="' + group[0] + '"><span>' + group[1] + "</span><span class=\"count\">" + TOOL_FORM_COUNTS[group[0]] + "</span></button>";
-    }).join("");
-    document.getElementById("toolDetailGroups").onclick = function (event) {
-      var button = event.target.closest("[data-tool-detail-group]");
-      if (!button) return;
-      var section = document.getElementById("tool-detail-" + button.getAttribute("data-tool-detail-group"));
-      if (section) section.scrollIntoView({ block:"start", behavior:"smooth" });
-    };
     document.getElementById("toolDetailEdit").onclick = function () { closeToolDetail(); openToolForm(id); };
     document.getElementById("toolDetailDocs").onclick = function () { openToolDocuments(id); };
     overlay("toolDetailOverlay", true);

@@ -42,11 +42,12 @@ const CHANGELOG = [
     changes: [
       "Tipo: Mejora funcional y corrección normativa.",
       "Herramientas incorpora Diccionario agrupado de 24 campos con tabla de 7 columnas, chips por categorías y Panel Técnico exclusivo de modo Desarrollador.",
-      "Crear, Editar y Ver usan navegación lateral por Identificación, Identificación Visual, Clasificación, Metrología, Inventario y Resguardo.",
+      "Crear y Editar usan navegación lateral por Identificación, Identificación Visual, Clasificación, Metrología, Inventario y Resguardo.",
+      "Se ajustó la consistencia visual v0.5.8: Crear y Editar usan el mismo modal de 1024 px y Ver presenta el detalle en un flujo vertical sin menú lateral.",
       "Inventario y Calibración reemplaza Norma por Precio (Bs), integra estado dentro de Próx. Calibración con vigencia visual y muestra ubicación física y desgaste por unidad.",
       "Cada unidad conserva su propio N° de Serie, código/QR y resguardo; los datasets demo incluyen numeroSerie, ubicacion, costo, vidaUtil y desgaste.",
       "KPI Cumplimiento Anexo 1 y pestaña normativa usan exactamente los mismos ítems y conteos evaluados.",
-      "Editar abre un modal compacto sin lista lateral, con campos editables para identificar y actualizar la unidad; el resguardo incorpora etapa, estado físico, nota, fotos, acta e Historial de Préstamos con alertas de deterioro.",
+      "Editar abre el mismo modal completo que Crear, con campos editables para identificar y actualizar la unidad; el resguardo incorpora etapa, estado físico, nota, fotos, acta e Historial de Préstamos con alertas de deterioro.",
       "La importación CSV usa UTF-8 para conservar tildes; la carga de Excel/CSV valida la hoja y muestra errores sin confirmar registros no guardados."
     ]
   },
@@ -297,7 +298,7 @@ function histSeed() {
     {
       id: historyUuid(), type: "system", at: "2026-12-18T22:08:00",
       title: "Herramientas: individualización y trazabilidad v0.5.8",
-      detail: "Versión v0.5.8 · Inventario individual por N° de Serie con Precio (Bs), ubicación, desgaste y barra de vigencia; Cumplimiento Anexo 1 comparte el mismo cálculo con la tabla normativa; editor compacto enfocado en una sola herramienta, sin lista lateral, con campos editables y cadena de custodia con historial de préstamos. La importación CSV conserva UTF-8 y la carga valida éxito y persistencia.",
+      detail: "Versión v0.5.8 · Inventario individual por N° de Serie con Precio (Bs), ubicación, desgaste y barra de vigencia; Cumplimiento Anexo 1 comparte el mismo cálculo con la tabla normativa; Crear y Editar usan el mismo modal de 1024 px con navegación por categorías y Ver muestra el detalle verticalmente sin menú lateral. La cadena de custodia conserva el historial de préstamos y la importación CSV valida UTF-8, éxito y persistencia.",
       icon: "handyman"
     },
     {

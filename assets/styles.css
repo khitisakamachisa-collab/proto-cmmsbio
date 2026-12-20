@@ -539,7 +539,6 @@ table.data { width: 100%; border-collapse: collapse; min-width: 980px; backgroun
 .user-actions .action-line,
 .contract-actions .action-line { display:inline-flex; align-items:center; gap:2px; }
 .tools-form-dialog { max-width:1024px; }
-.tools-form-dialog.editing-tool { max-width:640px; }
 .tools-form-dialog > form { display:flex; flex-direction:column; flex:1; min-height:0; }
 .tools-edit-layout { display:grid; grid-template-columns:230px minmax(0,1fr); flex:1; min-height:0; }
 .tools-edit-layout:not(.is-editing) { grid-template-columns:230px minmax(0,1fr); }
@@ -765,7 +764,6 @@ table.data { width: 100%; border-collapse: collapse; min-width: 980px; backgroun
 .drawer-head .drawer-sub { font-size: 11.5px; color: var(--muted); margin-top: 3px; font-variant-numeric: tabular-nums; }
 .drawer-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 11px; }
 .drawer-body { flex: 1; overflow-y: auto; padding: 2px 22px 24px; }
-.tool-detail-layout { display:grid; grid-template-columns:202px minmax(0,1fr); flex:1; min-height:0; }
 .drawer-foot {
   display: flex; justify-content: flex-end; gap: 8px;
   padding: 14px 22px; border-top: 1px solid var(--border);
