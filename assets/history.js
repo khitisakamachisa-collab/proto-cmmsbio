@@ -36,6 +36,18 @@ function historyNowStamp() {
 
 const CHANGELOG = [
   {
+    version: "0.5.13",
+    date: "2026-12-20",
+    title: "Corrección: orden vertical de Repuestos y compatibilidad visual en Edge",
+    changes: [
+      "Tipo: Corrección visual y de compatibilidad.",
+      "Repuestos.html se alineó al orden vertical único: Pestañas → 4 KPI → Fila 3 (Tabla | Tarjetas izquierda + Importar / Exportar / Nuevo repuesto derecha) → Fila 4 (buscador izquierda + selectores, filtros rápidos, Limpiar y contador derecha) → Tabla o Tarjetas.",
+      "Se eliminaron reglas duplicadas de .rep-view-row, .rep-view-toggle, .segment, .rep-card-grid, .rep-card* y media queries en assets/repuestos.css, conservando solo estilos propios de Repuestos.",
+      "Se normalizó en assets/styles.css el renderizado en Microsoft Edge (appearance: none, cursor: pointer, box-sizing: border-box en .btn y .segment; width: 100% en .rep-card-grid y .rep-card).",
+      "Se añadió ?v=0.5.13 a styles.css y repuestos.css en Repuestos.html para evitar caché obsoleta en Edge."
+    ]
+  },
+  {
     version: "0.5.12",
     date: "2026-12-20",
     title: "Corrección: CSS compartido global, orden vertical y Desarrollo visible por defecto",
@@ -348,6 +360,12 @@ let historyFilter = "todos";
 /* ---------- Persistencia ---------- */
 function histSeed() {
   return [
+    {
+      id: historyUuid(), type: "system", at: "2026-12-20T23:48:00",
+      title: "Repuestos alineado y normalización visual en Edge v0.5.13",
+      detail: "Versión 0.5.13 · Repuestos.html sigue el orden vertical único con Fila 3 sobre Fila 4. Se limpiaron estilos duplicados de assets/repuestos.css y se añadieron reglas de compatibilidad Edge en assets/styles.css con cache-busting ?v=0.5.13.",
+      icon: "build"
+    },
     {
       id: historyUuid(), type: "system", at: "2026-12-20T23:25:00",
       title: "Uniformización visual global y Desarrollo visible por defecto v0.5.12",

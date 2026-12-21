@@ -186,6 +186,7 @@ h1 { font-size: 24px; line-height: 1.2; letter-spacing: -0.022em; margin: 0; fon
   padding: 8px 13px; border: 1px solid var(--border-2); border-radius: 8px;
   background: var(--surface); color: var(--text);
   font-size: 12.8px; font-weight: 550; white-space: nowrap;
+  appearance: none; -webkit-appearance: none; cursor: pointer; box-sizing: border-box;
   box-shadow: var(--shadow);
   transition: background 0.12s, border-color 0.12s, color 0.12s;
 }
@@ -572,6 +573,10 @@ table.data { width: 100%; border-collapse: collapse; min-width: 980px; backgroun
   font-weight: 500;
   line-height: 1;
   white-space: nowrap;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  box-sizing: border-box;
   transition: background 0.12s, color 0.12s, box-shadow 0.12s;
 }
 .segmented.rep-view-toggle .segment:hover,
@@ -628,11 +633,13 @@ table.data { width: 100%; border-collapse: collapse; min-width: 980px; backgroun
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
+  width: 100%;
 }
 .rep-card {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  width: 100%;
   padding: 14px;
   border: 1px solid var(--border);
   border-radius: 10px;
