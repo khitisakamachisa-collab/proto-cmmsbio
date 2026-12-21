@@ -424,8 +424,6 @@ function repHandleImportFile(e) {
 function repInitExport() {
   const exp = document.getElementById("repExportBtn");
   if (exp) exp.addEventListener("click", repExportWorkbook);
-  const csv = document.getElementById("repCsvBtn");
-  if (csv) csv.addEventListener("click", repExportCsvTemplate);
   const imp = document.getElementById("repImportBtn");
   if (imp) imp.addEventListener("click", function () {
     document.getElementById("repImportFile").click();

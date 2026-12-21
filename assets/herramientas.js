@@ -302,11 +302,9 @@
     host.innerHTML =
       '<div class="stats" id="toolStats"></div>' +
       '<div class="tools-action-buttons">' +
-        '<button class="btn" type="button" id="templateToolBtn"><span class="ic material-symbols-rounded" aria-hidden="true">download</span>Descargar Datos Demo</button>' +
-        '<button class="btn" type="button" id="templateToolCsvBtn"><span class="ic material-symbols-rounded" aria-hidden="true">download</span>Descargar CSV Demo</button>' +
-        '<button class="btn" type="button" id="importToolBtn"><span class="ic material-symbols-rounded" aria-hidden="true">upload</span>Importar Excel/CSV</button>' +
-        '<button class="btn" type="button" id="exportToolBtn"><span class="ic material-symbols-rounded" aria-hidden="true">download</span>Exportar Excel</button>' +
-        '<button class="btn primary" type="button" id="newToolBtn"><span class="ic material-symbols-rounded" aria-hidden="true">add</span>Nueva Herramienta</button>' +
+        '<button class="btn" type="button" id="importToolBtn"><span class="ic material-symbols-rounded" aria-hidden="true">upload</span>Importar</button>' +
+        '<button class="btn" type="button" id="exportToolBtn"><span class="ic material-symbols-rounded" aria-hidden="true">download</span>Exportar</button>' +
+        '<button class="btn primary" type="button" id="newToolBtn"><span class="ic material-symbols-rounded" aria-hidden="true">add</span>Nueva herramienta</button>' +
       '</div>' +
       '<input type="file" id="importToolFile" accept=".xlsx,.xls,.csv" hidden>' +
       '<div class="tools-toolbar">' +
@@ -430,8 +428,6 @@
       renderInventory();
     });
     document.getElementById("newToolBtn").addEventListener("click", function () { openToolForm(null); });
-    document.getElementById("templateToolBtn").addEventListener("click", downloadToolTemplate);
-    document.getElementById("templateToolCsvBtn").addEventListener("click", downloadToolCsvTemplate);
     document.getElementById("exportToolBtn").addEventListener("click", exportTools);
     document.getElementById("importToolBtn").addEventListener("click", function () {
       document.getElementById("importToolFile").click();
@@ -1611,11 +1607,12 @@
         '<p>Comparación 1×1 · Tablas 8 y 9 · Meta nacional: 100%</p></div><div class="tools-indicator-actions">' +
           '<button class="btn" type="button" id="refreshToolIndicator"><span class="ic material-symbols-rounded" aria-hidden="true">refresh</span>Actualizar Conteo</button>' +
           '<button class="btn primary" type="button" id="exportToolIndicator"><span class="ic material-symbols-rounded" aria-hidden="true">description</span>Exportar Formulario Oficial (Anexo 1 - Secciones 3 y 4)</button></div></div>' +
-      '<div class="ugem-compliance-summary">' +
-        '<div class="ugem-compliance-stat"><span>Técnicos activos</span><b>' + technicians + "</b></div>" +
-        '<div class="ugem-compliance-stat"><span>Equipos Médicos en inventario</span><b>' + medicalInventory + "</b></div>" +
-        '<div class="ugem-compliance-stat"><span>Cumplimiento global</span><b>' + percent.toFixed(1) + "% · " + existingTotal + " / " + requiredTotal + "</b></div>" +
-        '<div class="ugem-compliance-stat"><span>Brecha total detectada</span><b>' + breachTotal + "</b></div></div>" +
+      '<div class="stats">' +
+        '<article class="stat"><div class="stat-top"><span>Técnicos Activos MOF</span><span class="stat-icon"><span class="ic material-symbols-rounded" aria-hidden="true">engineering</span></span></div><div class="stat-value">' + technicians + '</div><div class="stat-sub">personal activo disponible</div></article>' +
+        '<article class="stat"><div class="stat-top"><span>Requerido Anexo 1</span><span class="stat-icon"><span class="ic material-symbols-rounded" aria-hidden="true">rule</span></span></div><div class="stat-value">' + requiredTotal + '</div><div class="stat-sub">ítems normativos requeridos</div></article>' +
+        '<article class="stat"><div class="stat-top"><span>Cumplimiento Global %</span><span class="stat-icon"><span class="ic material-symbols-rounded" aria-hidden="true">fact_check</span></span></div><div class="stat-value">' + percent.toFixed(1) + '%</div><div class="stat-sub">' + existingTotal + ' / ' + requiredTotal + ' ítems en stock</div></article>' +
+        '<article class="stat"><div class="stat-top"><span>Brecha Normativa</span><span class="stat-icon"><span class="ic material-symbols-rounded" aria-hidden="true">warning</span></span></div><div class="stat-value">' + breachTotal + '</div><div class="stat-sub">requerido menos en stock</div></article>' +
+      '</div>' +
       '<div class="ugem-compliance-meter is-' + tone + '"><span style="width:' + Math.min(100, percent) + '%"></span></div>' +
       '<div class="ugem-compliance-status is-' + tone + '">' + label + ' · Meta nacional 100%</div>' +
       '<p class="ugem-equipment-note">El stock real se calcula por nombre exacto y excluye los registros «Dado de Baja». La brecha es Requerido menos En Stock.</p>' +

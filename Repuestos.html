@@ -23,10 +23,6 @@
         <p class="page-sub">Controla existencias, punto de reorden, compatibilidad y vencimientos de los repuestos del parque tecnológico.</p>
       </div>
       <div class="head-actions">
-        <button class="btn primary" id="newRepBtn"><span class="ic" data-icon="plus"></span>Nuevo repuesto</button>
-        <button class="btn" id="repImportBtn" title="Importar repuestos desde Excel o CSV"><span class="ic" data-icon="upload"></span>Importar</button>
-        <button class="btn" id="repExportBtn" title="Descargar Excel con repuestos, diccionario, alertas y movimientos"><span class="ic" data-icon="download"></span>Exportar Excel</button>
-        <button class="btn" id="repCsvBtn" title="Descargar CSV reimportable"><span class="ic material-symbols-rounded" aria-hidden="true">table_view</span>Plantilla CSV</button>
         <button class="help-btn" type="button" data-help="repuestos" title="Ayuda sobre Repuestos" aria-label="Ayuda sobre Repuestos"><span class="material-symbols-rounded" aria-hidden="true">help</span></button>
       </div>
     </header>
@@ -41,6 +37,11 @@
 
     <section class="tab-panel" data-panel="inventario" id="view-inventario">
       <div class="stats" id="repStats"></div>
+      <div class="tools-action-buttons rep-action-buttons" aria-label="Acciones principales de Repuestos">
+        <button class="btn" type="button" id="repImportBtn" title="Importar repuestos desde Excel o CSV"><span class="ic" data-icon="upload"></span>Importar</button>
+        <button class="btn" type="button" id="repExportBtn" title="Descargar Excel con diccionario y datos completos"><span class="ic" data-icon="download"></span>Exportar</button>
+        <button class="btn primary" type="button" id="newRepBtn"><span class="ic" data-icon="plus"></span>Nuevo repuesto</button>
+      </div>
 
       <div class="filters">
         <div class="search">

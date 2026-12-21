@@ -36,6 +36,19 @@ function historyNowStamp() {
 
 const CHANGELOG = [
   {
+    version: "0.5.10",
+    date: "2026-12-20",
+    title: "Estándar visual global: cabeceras y acciones",
+    changes: [
+      "Tipo: Mejora de consistencia visual.",
+      "Las cabeceras conservan únicamente Ayuda a la derecha; los botones operativos se trasladaron debajo de las tarjetas KPI.",
+      "Repuestos y Herramientas muestran exactamente Importar, Exportar y Nuevo en ese orden.",
+      "Se retiraron plantillas Demo/CSV de las barras operativas; esos datos se centralizan en Configuración.",
+      "Tabla/Tarjetas comparte la altura y tipografía de los controles estándar y las tarjetas alinean acciones a la derecha.",
+      "Cumplimiento Normativo del Anexo 1 usa el componente uniforme de cuatro tarjetas KPI."
+    ]
+  },
+  {
     version: "0.5.9",
     date: "2026-12-20",
     title: "Gestión de Repuestos: UI operativa completa",
@@ -309,6 +322,12 @@ let historyFilter = "todos";
 /* ---------- Persistencia ---------- */
 function histSeed() {
   return [
+    {
+      id: historyUuid(), type: "system", at: "2026-12-20T20:40:11",
+      title: "Estándar visual global v0.5.10",
+      detail: "Versión v0.5.10 · Se normalizaron cabeceras, barras de tres acciones, selector Tabla/Tarjetas y KPI de cumplimiento. Repuestos y Herramientas conservan Ayuda en la cabecera y los controles operativos bajo las tarjetas KPI.",
+      icon: "palette"
+    },
     {
       id: historyUuid(), type: "system", at: "2026-12-20T19:09:50",
       title: "Gestión de Repuestos v0.5.9",
@@ -803,6 +822,7 @@ function renderUsageRules() {
       '<div class="guide-card span-2">' +
         '<h3>A. Patrones de visualización</h3>' +
         '<p>La intención de cada acción determina el contenedor. La lectura de registros nunca se presenta en un modal centrado.</p>' +
+        '<p>La cabecera solo conserva Ayuda a la derecha. Debajo de las KPI, las páginas operativas usan exactamente tres acciones alineadas a la derecha: Importar, Exportar y Nuevo. El selector Tabla/Tarjetas comparte la estética estándar y las acciones de tarjetas se alinean verticalmente a la derecha.</p>' +
         '<div class="usage-patterns">' +
           '<article><div class="usage-pattern-demo drawer-demo"><span class="material-symbols-rounded">visibility</span><span>Panel derecho · detalle del registro</span></div><b>VER → Drawer lateral derecho</b><p>Siempre abre un panel derecho y conserva el contexto y posición de la tabla. Incluye cierre con el icono oficial <b>close</b>, clic en overlay o tecla Escape.</p></article>' +
           '<article><div class="usage-pattern-demo"><span class="material-symbols-rounded">edit</span><span>Formulario enfocado / modal</span></div><b>EDITAR / REGISTRAR → Modal o formulario</b><p>Abre el formulario enfocado del módulo; nunca uses el drawer de solo lectura para registrar cambios.</p></article>' +
