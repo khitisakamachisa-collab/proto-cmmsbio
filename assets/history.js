@@ -36,6 +36,19 @@ function historyNowStamp() {
 
 const CHANGELOG = [
   {
+    version: "0.5.12",
+    date: "2026-12-20",
+    title: "Corrección: CSS compartido global, orden vertical y Desarrollo visible por defecto",
+    changes: [
+      "Tipo: Corrección visual y funcional.",
+      "Desarrollo.html queda visible por defecto durante el prototipado (rol inicial Desarrollador cuando no hay rol guardado en localStorage); solo se oculta al elegir Hospital, UGEM o Auditoría en Configuración.",
+      "Se trasladaron a assets/styles.css los estilos compartidos de Fila 3 (.rep-view-row), selector Tabla | Tarjetas (36 px, 12.5 px, peso 500, icono 16 px), botones de acción (.rep-action-buttons), tarjetas (.rep-card-grid / .rep-card / .rep-card-actions), acciones en 2 filas (.row-actions-stack), modales de fotos/QR y panel colapsable Modo Desarrollador (.dev-panel).",
+      "Equipos incorpora alternancia Tabla/Tarjetas, modales independientes de Documentos, Fotos y Etiqueta QR imprimible, y bloque colapsable Modo Desarrollador en Diccionario de Datos.",
+      "Herramientas, Proveedores y Usuarios se alinearon al orden vertical único: Pestañas → 4 KPI → Fila 3 (Tabla | Tarjetas izquierda + Importar / Exportar / + Nuevo derecha) → Fila 4 (buscador izquierda + filtros/Limpiar/contador derecha) → Tabla o Tarjetas.",
+      "Se agregó la regla en AGENTS.md exigiendo que todo componente visual compartido viva en assets/styles.css."
+    ]
+  },
+  {
     version: "0.5.11",
     date: "2026-12-20",
     title: "Uniformización global, Desarrollo y Bitácora normativa",
@@ -335,6 +348,12 @@ let historyFilter = "todos";
 /* ---------- Persistencia ---------- */
 function histSeed() {
   return [
+    {
+      id: historyUuid(), type: "system", at: "2026-12-20T23:25:00",
+      title: "Uniformización visual global y Desarrollo visible por defecto v0.5.12",
+      detail: "Versión 0.5.12 · Desarrollo visible por defecto si no existe rol guardado. CSS compartido globalizado en assets/styles.css (.rep-view-row, Tabla/Tarjetas, .rep-card-grid, .row-actions-stack, .dev-panel). Equipos, Herramientas, Proveedores y Usuarios alineados al orden vertical único con vista Tabla/Tarjetas y acciones en 2 filas.",
+      icon: "dashboard_customize"
+    },
     {
       id: historyUuid(), type: "system", at: "2026-12-20T22:54:40",
       title: "Desarrollo y Bitácora normativa v0.5.11",
@@ -915,7 +934,8 @@ function renderUsageRules() {
         '<p>Todo módulo CRUD/operativo debe incluir una pestaña <b>Diccionario de Datos</b> agrupada con chips, tabla estándar de 7 columnas y Panel Técnico visible solo para Desarrollador. Los formularios Nuevo/Editar, el detalle y Excel/CSV deben compartir exactamente el mismo conjunto de campos y validaciones. Las ayudas dedicadas se centralizan en <code>ayuda/</code>.</p>' +
         '<p>Herramientas separa Inventario y Calibración, Requerimientos Normativos, Cumplimiento Normativo (Anexo 1) e Historial de Préstamos. Cada unidad física conserva N° de Serie, ubicación, costo, vida útil y desgaste; el cumplimiento KPI y la tabla usan el mismo conteo 1×1 con las Tablas 8 y 9. Resguardo registra etapa, estado físico, nota, fotos, acta y alertas de empeoramiento al retorno.</p>' +
         '<p>Repuestos v0.5.9 usa vista Tabla/Tarjetas, acciones de compra, consumo, resguardo, documentos, fotos y QR en dos filas, y conserva el historial de entregas/devoluciones. Crear y Editar comparten el modal de 1024 px; Ver usa drawer sin menú lateral.</p>' +
-        '<p>Desarrollo y Bitácora están separados: Desarrollo.html es interno y exclusivo de Desarrollador; Bitacora.html conserva la auditoría clínica-normativa, Cuidado Diario Anexo 11 y Registro de Uso/Tecnovigilancia Anexo 15.</p>' +
+        '<p>Desarrollo y Bitácora están separados: Desarrollo.html es interno y exclusivo de Desarrollador (visible por defecto cuando no hay rol explícito en <code>localStorage</code>); Bitacora.html conserva la auditoría clínica-normativa, Cuidado Diario Anexo 11 y Registro de Uso/Tecnovigilancia Anexo 15.</p>' +
+        '<p>Todo componente visual compartido (Fila 3 <code>.rep-view-row</code>, selector <code>Tabla | Tarjetas</code>, <code>.rep-card-grid</code>, <code>.rep-card-actions</code> y acciones en 2 filas <code>.row-actions-stack</code>) debe definirse en <code>assets/styles.css</code>, nunca únicamente en la hoja CSS de un módulo.</p>' +
         '<p>La regla de auditoría es append-only: conservar actor, fecha y acción sin editar ni borrar eventos; toda baja debe conservar su respaldo documental. El prototipo guarda datos localmente y no brinda inmutabilidad criptográfica ni protección contra manipulación del navegador; esa garantía requiere persistencia y controles de servidor.</p>' +
       '</div>' +
 

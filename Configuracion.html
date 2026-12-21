@@ -39,7 +39,7 @@
         <div class="card-head"><div><h3>Cuenta y modo de uso</h3><p class="panel-intro" style="margin:4px 0 0">Selecciona el rol activo para controlar la visibilidad de Desarrollo y las operaciones disponibles.</p></div></div>
         <div class="form-grid" style="max-width:720px">
           <div class="field"><label for="activeRole">Rol activo</label><select class="select" id="activeRole"><option value="Hospital">Hospital</option><option value="UGEM">UGEM</option><option value="Auditoría">Auditoría</option><option value="Desarrollador">Desarrollador</option></select></div>
-          <div class="field"><label>Acceso actual</label><div class="dict-summary"><span class="chip">Desarrollo: <b id="developmentAccess">Oculto</b></span><span class="chip">Bitácora: <b>Visible</b></span></div></div>
+          <div class="field"><label>Acceso actual</label><div class="dict-summary"><span class="chip">Desarrollo: <b id="developmentAccess">Visible</b></span><span class="chip">Bitácora: <b>Visible</b></span></div></div>
         </div>
       </div>
     </section>
@@ -85,8 +85,8 @@ document.addEventListener("DOMContentLoaded", function () {
   var access = document.getElementById("developmentAccess");
   if (roleSelect) {
     var saved = "";
-    try { saved = localStorage.getItem("cmms_biomedico_cuenta") || ""; } catch (e) {}
-    if (["Hospital","UGEM","Auditoría","Desarrollador"].indexOf(saved) >= 0) roleSelect.value = saved;
+    try { saved = localStorage.getItem("cmms_biomedico_cuenta") || localStorage.getItem("cmms_biomedico_rol") || ""; } catch (e) {}
+    roleSelect.value = ["Hospital","UGEM","Auditoría","Desarrollador"].indexOf(saved) >= 0 ? saved : "Desarrollador";
     if (access) access.textContent = roleSelect.value === "Desarrollador" ? "Visible" : "Oculto";
     roleSelect.addEventListener("change", function () {
       try {

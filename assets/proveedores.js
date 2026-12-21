@@ -14,6 +14,7 @@
   var thresholds={acceptable:2,optimal:3.5};
   var pagers={suppliers:null,evaluations:null,contracts:null};
   var quickFilter="all";
+  var supplierViewMode="tabla";
 
   function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
   function uuid(){return window.crypto&&crypto.randomUUID?crypto.randomUUID(): "PRO-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9);}
@@ -120,23 +121,48 @@
     sv.innerHTML='<option value="">Todos los estados</option>'+states.map(function(v){return'<option>'+esc(v)+"</option>";}).join("");
     var cf=document.getElementById("contractSupplierFilter");if(cf)cf.innerHTML='<option value="">Todos los proveedores</option>'+suppliers.map(function(s){return'<option value="'+esc(s.id_proveedor)+'">'+esc(s.razon_social)+"</option>";}).join("");
   }
+  function supplierActionStack(s,docCount,extraClass){
+    var id=esc(s.id_proveedor);
+    return "<div class=\"row-actions-stack"+(extraClass?" "+extraClass:"")+"\">" +
+      "<div class=\"action-line\"><button class=\"icon-btn doc-action\" type=\"button\" data-sdocs=\"" + id + "\" title=\"Documentos: " + docCount + "\" aria-label=\"Documentos: " + docCount + "\"><span class=\"ic material-symbols-rounded\" aria-hidden=\"true\">folder_open</span>" + (docCount?"<span class=\"doc-badge\">" + docCount + "</span>":"") + "</button>" +
+      "<button class=\"icon-btn\" type=\"button\" data-scontracts=\"" + id + "\" title=\"Ver contratos\" aria-label=\"Ver contratos asociados\"><span class=\"ic material-symbols-rounded\" aria-hidden=\"true\">description</span></button></div>" +
+      "<div class=\"action-line\"><button class=\"icon-btn\" type=\"button\" data-sdetail=\"" + id + "\" title=\"Ver detalle\" aria-label=\"Ver detalle del proveedor\"><span class=\"ic material-symbols-rounded\" aria-hidden=\"true\">visibility</span></button>" +
+      "<button class=\"icon-btn\" type=\"button\" data-sedit=\"" + id + "\" title=\"Editar\" aria-label=\"Editar proveedor\"><span class=\"ic material-symbols-rounded\" aria-hidden=\"true\">edit</span></button>" +
+      "<button class=\"icon-btn danger\" type=\"button\" data-sdisable=\"" + id + "\" title=\"Dar de baja\" aria-label=\"Dar de baja proveedor\"><span class=\"ic material-symbols-rounded\" aria-hidden=\"true\">delete</span></button></div>" +
+    "</div>";
+  }
   function renderSuppliers(){
     var q=(document.getElementById("supplierSearch").value||"").toLowerCase(),type=document.getElementById("supplierTypeFilter").value,city=document.getElementById("supplierCityFilter").value,state=document.getElementById("supplierStateFilter").value,from=document.getElementById("supplierDateFrom").value,to=document.getElementById("supplierDateTo").value;
     var rows=suppliers.filter(function(s){var date=String(s.creado_en||"").slice(0,10),due=certificationDays(s);return(!type||s.tipo_proveedor===type)&&(!city||s.ciudad===city)&&(!state||s.estado_proveedor===state)&&(!from||date>=from)&&(!to||date<=to)&&(quickFilter!=="active"||s.estado_proveedor==="Activo")&&(quickFilter!=="expiring"||(due!==null&&due>=0&&due<=90))&&(quickFilter!=="labs"||isAccreditedCalibrationLab(s))&&(!q||[s.codigo_interno,s.razon_social,s.nombre_comercial,s.tipo_proveedor,s.ciudad,s.email_empresa,s.contacto_principal_nombre].join(" ").toLowerCase().indexOf(q)>=0);});
     renderSupplierStats();
+    var countEl=document.getElementById("supplierResultCount");
+    if(countEl)countEl.textContent=rows.length+" de "+suppliers.length+" proveedores";
+    var tableCard=document.getElementById("suppliersTableCard");
+    var cardGrid=document.getElementById("suppliersCardGrid");
+    if(tableCard)tableCard.hidden=supplierViewMode!=="tabla";
+    if(cardGrid)cardGrid.hidden=supplierViewMode!=="tarjetas";
     var visible=pageRows(rows,"suppliers");
     document.getElementById("suppliersTableBody").innerHTML=visible.length?visible.map(function(s){
       var cls=s.estado_proveedor==="Activo"?"b-ok":s.estado_proveedor==="Suspendido"?"b-danger":"b-warn",docCount=supplierDocuments(s.id_proveedor).length;
       return "<tr><td><b>"+esc(s.codigo_interno)+"</b></td><td><div class='eq-name'>"+esc(s.razon_social)+"</div><div class='eq-sub'>"+esc(s.nombre_comercial||"")+"</div></td><td>"+esc(s.tipo_proveedor)+"</td><td>"+esc(s.ciudad||"—")+"</td><td>"+esc(s.contacto_principal_telefono||s.telefono_empresa||"—")+"</td><td>"+esc(s.email_empresa||s.contacto_principal_email||"—")+"</td><td><span class='badge "+cls+"'>"+esc(s.estado_proveedor)+"</span></td><td>"+esc(s.tiempo_respuesta_horas||"—")+(s.tiempo_respuesta_horas&&s.tiempo_respuesta_horas>72?" <span class='badge b-warn'>Norma</span>":"")+"</td>"+
       "<td><button class=\"supplier-contact-count\" type=\"button\" data-contacts=\"" + esc(s.id_proveedor) + "\" aria-label=\"Ver " + supplierContacts(s.id_proveedor).length + " contactos\"><span class=\"ic material-symbols-rounded\">group</span>" + supplierContacts(s.id_proveedor).length + "</button></td>" +
-      "<td class=\"td-actions\"><div class=\"action-stack\">" +
-        "<div class=\"action-line\"><button class=\"icon-btn doc-action\" data-sdocs=\"" + esc(s.id_proveedor) + "\" title=\"Documentos: " + docCount + "\" aria-label=\"Documentos: " + docCount + "\"><span class=\"ic material-symbols-rounded\">folder_open</span>" + (docCount?"<span class=\"doc-badge\">" + docCount + "</span>":"") + "</button>" +
-        "<button class=\"icon-btn\" data-scontracts=\"" + esc(s.id_proveedor) + "\" title=\"Ver contratos\" aria-label=\"Ver contratos asociados\"><span class=\"ic material-symbols-rounded\">description</span></button></div>" +
-        "<div class=\"action-line\"><button class=\"icon-btn\" data-sdetail=\"" + esc(s.id_proveedor) + "\" title=\"Ver detalle\" aria-label=\"Ver detalle del proveedor\"><span class=\"ic material-symbols-rounded\">visibility</span></button>" +
-        "<button class=\"icon-btn\" data-sedit=\"" + esc(s.id_proveedor) + "\" title=\"Editar\" aria-label=\"Editar proveedor\"><span class=\"ic material-symbols-rounded\">edit</span></button>" +
-        "<button class=\"icon-btn danger\" data-sdisable=\"" + esc(s.id_proveedor) + "\" title=\"Dar de baja\" aria-label=\"Dar de baja proveedor\"><span class=\"ic material-symbols-rounded\">delete</span></button></div>" +
-      "</div></td></tr>";
+      "<td class=\"td-actions\">"+supplierActionStack(s,docCount,"")+"</td></tr>";
     }).join(""):'<tr><td colspan="10"><div class="empty"><span class="ic material-symbols-rounded">apartment</span><h3>No hay proveedores</h3></div></td></tr>';
+    if(cardGrid){
+      cardGrid.innerHTML=visible.length?visible.map(function(s){
+        var cls=s.estado_proveedor==="Activo"?"b-ok":s.estado_proveedor==="Suspendido"?"b-danger":"b-warn",docCount=supplierDocuments(s.id_proveedor).length,contactCount=supplierContacts(s.id_proveedor).length;
+        return "<article class='rep-card'>"+
+          "<div class='rep-card-head'><div><span class='rep-card-pn'>"+esc(s.codigo_interno)+"</span><h3>"+esc(s.razon_social)+"</h3></div><span class='badge "+cls+"'>"+esc(s.estado_proveedor)+"</span></div>"+
+          "<dl class='rep-card-meta'>"+
+            "<div><dt>Tipo / ciudad</dt><dd>"+esc(s.tipo_proveedor||"—")+" · "+esc(s.ciudad||"—")+"</dd></div>"+
+            "<div><dt>Contacto</dt><dd>"+esc(s.contacto_principal_telefono||s.telefono_empresa||"—")+" · "+esc(s.email_empresa||s.contacto_principal_email||"—")+"</dd></div>"+
+            "<div><dt>Respuesta</dt><dd>"+esc(s.tiempo_respuesta_horas||"—")+" h"+(s.tiempo_respuesta_horas&&s.tiempo_respuesta_horas>72?" <span class='badge b-warn'>Norma</span>":"")+"</dd></div>"+
+          "</dl>"+
+          "<div class='rep-card-bottom'><button class=\"supplier-contact-count\" type=\"button\" data-contacts=\""+esc(s.id_proveedor)+"\" aria-label=\"Ver "+contactCount+" contactos\"><span class=\"ic material-symbols-rounded\">group</span>"+contactCount+" contacto(s)</button></div>"+
+          supplierActionStack(s,docCount,"rep-card-actions")+
+        "</article>";
+      }).join(""):'<div class="empty" style="grid-column:1/-1"><span class="ic material-symbols-rounded">apartment</span><h3>No hay proveedores</h3></div>';
+    }
   }
 
   function input(field,label,type,required){
@@ -482,10 +508,26 @@
     document.getElementById("supplierDetailDrawerOverlay").addEventListener("click",function(e){if(e.target===this||e.target.closest("[data-close-supplier-detail]"))closeSupplierDetail();});
     document.getElementById("supplierDetailEdit").addEventListener("click",function(){var id=supplierDetailId;closeSupplierDetail();openSupplier(id);});
     document.getElementById("supplierGroups").addEventListener("click",function(e){var b=e.target.closest("[data-sgroup]");if(!b)return;document.querySelectorAll("[data-sgroup]").forEach(function(x){x.classList.toggle("active",x===b);});var s=document.querySelector('[data-ssection="'+b.getAttribute("data-sgroup")+'"]');if(s)s.scrollIntoView({block:"start",behavior:"smooth"});});
-    document.getElementById("suppliersTableBody").addEventListener("click",function(e){
+    function handleSupplierAction(e){
       var d=e.target.closest("[data-sdetail]"),ed=e.target.closest("[data-sedit]"),docs=e.target.closest("[data-sdocs]"),dis=e.target.closest("[data-sdisable]"),co=e.target.closest("[data-scontracts]"),contactsBtn=e.target.closest("[data-contacts]");
       if(contactsBtn)return openContacts(contactsBtn.getAttribute("data-contacts"));
       if(d)return openSupplierDetail(d.getAttribute("data-sdetail"));if(ed)return openSupplier(ed.getAttribute("data-sedit"));if(docs)return openSupplierDocuments(docs.getAttribute("data-sdocs"));if(dis){var s=suppliers.find(function(x){return x.id_proveedor===dis.getAttribute("data-sdisable");});if(s){s.estado_proveedor="Inactivo";saveAll();renderSuppliers();toast("Proveedor desactivado");}}if(co){document.querySelector('[data-tab="contratos"]').click();document.getElementById("contractSupplierFilter").value=co.getAttribute("data-scontracts");renderContracts();}
+    }
+    document.getElementById("suppliersTableBody").addEventListener("click",handleSupplierAction);
+    var suppliersCardGrid=document.getElementById("suppliersCardGrid");
+    if(suppliersCardGrid)suppliersCardGrid.addEventListener("click",handleSupplierAction);
+    var clearSupplierBtn=document.getElementById("supplierClearFilters");
+    if(clearSupplierBtn)clearSupplierBtn.addEventListener("click",function(){applySupplierQuickFilter("all");});
+    document.querySelectorAll("[data-supplier-view]").forEach(function(button){
+      button.addEventListener("click",function(){
+        supplierViewMode=button.getAttribute("data-supplier-view");
+        document.querySelectorAll("[data-supplier-view]").forEach(function(b){
+          var active=b===button;
+          b.classList.toggle("active",active);
+          b.setAttribute("aria-pressed",active?"true":"false");
+        });
+        renderSuppliers();
+      });
     });
     document.getElementById("addContactBtn").addEventListener("click",function(){openContactForm();});
     document.getElementById("contactsDrawerOverlay").addEventListener("click",function(e){if(e.target===this||e.target.closest("[data-close-contacts]"))closeContacts();});

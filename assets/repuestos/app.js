@@ -212,14 +212,22 @@ function repStockBar(record, big) {
 }
 
 function repIsDeveloperMode() {
-  const keys = ["cmms_biomedico_modo", "cmms_biomedico_cuenta", "cmms_biomedico_role"];
+  if (window.CMMS_SHELL && typeof window.CMMS_SHELL.isDeveloperRole === "function") {
+    return window.CMMS_SHELL.isDeveloperRole();
+  }
+  const keys = ["cmms_biomedico_cuenta", "cmms_biomedico_rol", "cmms_biomedico_modo", "cmms_biomedico_role"];
+  let hasExplicit = false;
   for (let i = 0; i < keys.length; i++) {
     try {
-      const value = String(localStorage.getItem(keys[i]) || "").toLowerCase();
-      if (/desarrollador|developer/.test(value)) return true;
+      const raw = localStorage.getItem(keys[i]);
+      if (raw !== null && String(raw).trim() !== "") {
+        hasExplicit = true;
+        const value = String(raw).toLowerCase();
+        if (/desarrollador|developer/.test(value)) return true;
+      }
     } catch (e) { /* modo no disponible */ }
   }
-  return false;
+  return !hasExplicit;
 }
 
 /* ---------- Persistencia ---------- */

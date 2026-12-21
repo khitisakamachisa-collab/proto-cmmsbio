@@ -48,6 +48,7 @@
   var filterCalibration = "";
   var filterState = "";
   var quickFilter = "all";
+  var toolViewMode = "tabla";
 
   function seedTools() {
     var stamp = new Date().toISOString();
@@ -301,27 +302,42 @@
     if (!host) return;
     host.innerHTML =
       '<div class="stats" id="toolStats"></div>' +
-      '<div class="tools-action-buttons">' +
-        '<button class="btn" type="button" id="importToolBtn"><span class="ic material-symbols-rounded" aria-hidden="true">upload</span>Importar</button>' +
-        '<button class="btn" type="button" id="exportToolBtn"><span class="ic material-symbols-rounded" aria-hidden="true">download</span>Exportar</button>' +
-        '<button class="btn primary" type="button" id="newToolBtn"><span class="ic material-symbols-rounded" aria-hidden="true">add</span>Nueva herramienta</button>' +
+      '<div class="rep-view-row">' +
+        '<div class="segmented rep-view-toggle" aria-label="Vista del inventario">' +
+          '<button class="segment active" type="button" data-tool-view="tabla" aria-pressed="true"><span class="ic material-symbols-rounded" aria-hidden="true">table_rows</span>Tabla</button>' +
+          '<button class="segment" type="button" data-tool-view="tarjetas" aria-pressed="false"><span class="ic material-symbols-rounded" aria-hidden="true">grid_view</span>Tarjetas</button>' +
+        '</div>' +
+        '<div class="rep-action-buttons" aria-label="Acciones principales de Herramientas">' +
+          '<button class="btn" type="button" id="importToolBtn"><span class="ic material-symbols-rounded" aria-hidden="true">upload</span>Importar</button>' +
+          '<button class="btn" type="button" id="exportToolBtn"><span class="ic material-symbols-rounded" aria-hidden="true">download</span>Exportar</button>' +
+          '<button class="btn primary" type="button" id="newToolBtn"><span class="ic material-symbols-rounded" aria-hidden="true">add</span>Nueva herramienta</button>' +
+        '</div>' +
       '</div>' +
       '<input type="file" id="importToolFile" accept=".xlsx,.xls,.csv" hidden>' +
-      '<div class="tools-toolbar">' +
-        '<div class="field tools-search"><label for="toolSearch">Buscar por nombre o código</label><input class="input" type="search" id="toolSearch" placeholder="Nombre o código"></div>' +
-        '<div class="field"><label for="toolCategoryFilter">Categoría</label><select class="select" id="toolCategoryFilter">' +
-          '<option value="">Todas las categorías</option>' + categories.map(function (category) {
-            return '<option value="' + esc(category) + '">' + esc(category) + "</option>";
-          }).join("") + '</select></div>' +
-        '<div class="field"><label for="toolCalibrationFilter">Estado de calibración</label><select class="select" id="toolCalibrationFilter">' +
-          '<option value="">Todos</option><option>Vigente</option><option>Por Vencer</option><option>Vencida</option><option>No Aplica</option></select></div>' +
-        '<div class="field"><label for="toolStateFilter">Estado del equipo</label><select class="select" id="toolStateFilter">' +
-          '<option value="">Todos</option>' + equipmentStates.map(function (status) { return "<option>" + status + "</option>"; }).join("") +
-        '</select></div></div>' +
-      '<div class="tools-summary"><span id="toolResultCount"></span><span class="cell-muted">Cada registro representa una herramienta o equipo físico.</span></div>' +
-      '<div class="card"><div class="table-wrap"><table class="data tools-table"><thead><tr>' +
-        '<th>Código / N° de Serie</th><th>Nombre / Modelo</th><th>Categoría</th><th class="text-right">Precio (Bs)</th><th>Próx. Calibración</th><th>Resguardo / Estado</th><th>Acciones</th>' +
-      '</tr></thead><tbody id="toolTableBody"></tbody></table></div><div class="pagination" id="toolsPagination"></div></div>';
+      '<div class="filters">' +
+        '<div class="search">' +
+          '<span class="ic material-symbols-rounded" aria-hidden="true">search</span>' +
+          '<input class="input" type="search" id="toolSearch" placeholder="Buscar por nombre, código o serie…" autocomplete="off">' +
+        '</div>' +
+        '<div class="filters-controls">' +
+          '<select class="select filter-select" id="toolCategoryFilter" aria-label="Filtrar por categoría">' +
+            '<option value="">Todas las categorías</option>' + categories.map(function (category) {
+              return '<option value="' + esc(category) + '">' + esc(category) + "</option>";
+            }).join("") + '</select>' +
+          '<select class="select filter-select" id="toolCalibrationFilter" aria-label="Filtrar por estado de calibración">' +
+            '<option value="">Toda calibración</option><option>Vigente</option><option>Por Vencer</option><option>Vencida</option><option>No Aplica</option></select>' +
+          '<select class="select filter-select" id="toolStateFilter" aria-label="Filtrar por estado del equipo">' +
+            '<option value="">Todos los estados</option>' + equipmentStates.map(function (status) { return "<option>" + status + "</option>"; }).join("") +
+          '</select>' +
+          '<button class="link-btn" type="button" id="toolClearFilters">Limpiar</button>' +
+          '<div class="result-count" id="toolResultCount"></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="card" id="toolTableCard"><div class="table-wrap"><table class="data tools-table"><thead><tr>' +
+        '<th>Código / N° de Serie</th><th>Nombre / Modelo</th><th>Categoría</th><th class="text-right">Precio (Bs)</th><th>Próx. Calibración</th><th>Resguardo / Estado</th><th class="th-actions">Acciones</th>' +
+      '</tr></thead><tbody id="toolTableBody"></tbody></table></div></div>' +
+      '<div class="rep-card-grid" id="toolCardGrid" hidden></div>' +
+      '<div class="pagination" id="toolsPagination"></div>';
     bindInventoryControls();
   }
 
@@ -367,13 +383,33 @@
     }).join("");
   }
 
+  function toolActionStack(tool, count, extraClass) {
+    var id = esc(tool.id_herramienta);
+    return '<div class="row-actions-stack' + (extraClass ? " " + extraClass : "") + '">' +
+      '<div class="action-line">' +
+        '<button class="icon-btn doc-action" type="button" data-tool-docs="' + id + '" title="Documentos: ' + count + '" aria-label="Documentos: ' + count + '"><span class="ic material-symbols-rounded" aria-hidden="true">folder_open</span>' +
+          (count ? '<span class="doc-badge">' + count + "</span>" : "") + "</button>" +
+        '<button class="icon-btn" type="button" data-tool-photos="' + id + '" title="Fotografías" aria-label="Fotografías"><span class="ic material-symbols-rounded" aria-hidden="true">photo_camera</span></button>' +
+        '<button class="icon-btn" type="button" data-tool-qr="' + id + '" title="Etiqueta QR / Identificación" aria-label="Etiqueta QR o identificación"><span class="ic material-symbols-rounded" aria-hidden="true">qr_code_2</span></button>' +
+        '<button class="icon-btn" type="button" data-tool-custody="' + id + '" title="Resguardo / Préstamo" aria-label="Resguardo o préstamo"><span class="ic material-symbols-rounded" aria-hidden="true">swap_horiz</span></button>' +
+      '</div><div class="action-line">' +
+        '<button class="icon-btn" type="button" data-tool-view="' + id + '" title="Ver" aria-label="Ver"><span class="ic material-symbols-rounded" aria-hidden="true">visibility</span></button>' +
+        '<button class="icon-btn" type="button" data-tool-edit="' + id + '" title="Editar" aria-label="Editar"><span class="ic material-symbols-rounded" aria-hidden="true">edit</span></button>' +
+        '<button class="icon-btn danger" type="button" data-tool-deactivate="' + id + '" title="' + (tool.estado_equipo === "Dado de Baja" ? "Ya dado de baja" : "Dar de baja") + '" aria-label="' + (tool.estado_equipo === "Dado de Baja" ? "Ya dado de baja" : "Dar de baja") + '" ' + (tool.estado_equipo === "Dado de Baja" ? "disabled" : "") + '><span class="ic material-symbols-rounded" aria-hidden="true">delete</span></button>' +
+      '</div></div>';
+  }
+
   function renderInventory() {
     renderToolStats();
     var body = document.getElementById("toolTableBody");
+    var tableCard = document.getElementById("toolTableCard");
+    var cardGrid = document.getElementById("toolCardGrid");
     if (!body || !pager) return;
+    if (tableCard) tableCard.hidden = toolViewMode !== "tabla";
+    if (cardGrid) cardGrid.hidden = toolViewMode !== "tarjetas";
     var rows = filteredTools();
     var visible = pager.slice(rows);
-    document.getElementById("toolResultCount").textContent = rows.length + (rows.length === 1 ? " herramienta" : " herramientas");
+    document.getElementById("toolResultCount").textContent = rows.length + " de " + tools.length + " herramientas";
     body.innerHTML = visible.length ? visible.map(function (tool) {
       var count = documentCount(tool);
       var calibration = calibrationCell(tool);
@@ -385,21 +421,30 @@
         '<td class="text-right tabular-nums">Bs ' + Number(tool.costo_unitario || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "</td>" +
         "<td>" + calibration + "</td>" +
         "<td>" + custodyLabel(tool) + "</td>" +
-        '<td class="td-actions"><div class="action-stack">' +
-          '<div class="action-line">' +
-            '<button class="icon-btn doc-action" type="button" data-tool-docs="' + esc(tool.id_herramienta) + '" title="Documentos: ' + count + '" aria-label="Documentos: ' + count + '"><span class="ic material-symbols-rounded">folder_open</span>' +
-              (count ? '<span class="doc-badge">' + count + "</span>" : "") + "</button>" +
-            '<button class="icon-btn" type="button" data-tool-photos="' + esc(tool.id_herramienta) + '" title="Fotografías" aria-label="Fotografías"><span class="ic material-symbols-rounded">photo_camera</span></button>' +
-            '<button class="icon-btn" type="button" data-tool-qr="' + esc(tool.id_herramienta) + '" title="Etiqueta QR / Identificación" aria-label="Etiqueta QR o identificación"><span class="ic material-symbols-rounded">qr_code_2</span></button>' +
-            '<button class="icon-btn" type="button" data-tool-custody="' + esc(tool.id_herramienta) + '" title="Resguardo / Préstamo" aria-label="Resguardo o préstamo"><span class="ic material-symbols-rounded">swap_horiz</span></button>' +
-          '</div><div class="action-line">' +
-            '<button class="icon-btn" type="button" data-tool-view="' + esc(tool.id_herramienta) + '" title="Ver" aria-label="Ver"><span class="ic material-symbols-rounded">visibility</span></button>' +
-            '<button class="icon-btn" type="button" data-tool-edit="' + esc(tool.id_herramienta) + '" title="Editar" aria-label="Editar"><span class="ic material-symbols-rounded">edit</span></button>' +
-            '<button class="icon-btn danger" type="button" data-tool-deactivate="' + esc(tool.id_herramienta) + '" title="' + (tool.estado_equipo === "Dado de Baja" ? "Ya dado de baja" : "Dar de baja") + '" aria-label="' + (tool.estado_equipo === "Dado de Baja" ? "Ya dado de baja" : "Dar de baja") + '" ' + (tool.estado_equipo === "Dado de Baja" ? "disabled" : "") + '><span class="ic material-symbols-rounded">delete</span></button>' +
-          '</div></div></td></tr>';
+        '<td class="td-actions">' + toolActionStack(tool, count, "") + '</td></tr>';
     }).join("") : '<tr><td colspan="7"><div class="empty"><span class="ic material-symbols-rounded">handyman</span><h3>' +
       (tools.length ? "No hay resultados" : "Aún no hay herramientas registradas") + "</h3><p>" +
       (tools.length ? "Ajusta los filtros o la búsqueda." : "Agrega una herramienta para comenzar el inventario.") + "</p></div></td></tr>";
+    if (cardGrid) {
+      cardGrid.innerHTML = visible.length ? visible.map(function (tool) {
+        var count = documentCount(tool);
+        var wear = Math.max(0, Math.min(100, Number(tool.desgaste_acumulado || 0)));
+        return '<article class="rep-card">' +
+          '<div class="rep-card-head"><div><span class="rep-card-pn">' + esc(tool.codigo_interno) + (tool.numero_serie ? " · " + esc(tool.numero_serie) : "") + '</span><h3>' + esc(tool.nombre_equipo) + '</h3></div>' +
+            '<span class="badge ' + equipmentBadgeClass(tool.estado_equipo) + '">' + esc(tool.estado_equipo || "Operativo") + '</span></div>' +
+          '<dl class="rep-card-meta">' +
+            '<div><dt>Categoría</dt><dd>' + esc(tool.categoria) + '</dd></div>' +
+            '<div><dt>Marca / modelo</dt><dd>' + esc([tool.marca, tool.modelo].filter(Boolean).join(" · ") || "—") + '</dd></div>' +
+            '<div><dt>Ubicación / desgaste</dt><dd>' + esc(tool.ubicacion || "Sin ubicación") + " · " + wear + '%</dd></div>' +
+            '<div><dt>Calibración</dt><dd><span class="badge ' + calibrationBadgeClass(tool.estado_calibracion) + '">' + esc(tool.estado_calibracion || "No Aplica") + '</span>' + (tool.fecha_proxima_calibracion ? " · " + esc(tool.fecha_proxima_calibracion) : "") + '</dd></div>' +
+          '</dl>' +
+          '<div class="rep-card-bottom"><span><b>Bs ' + Number(tool.costo_unitario || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</b></span><span>' + esc(tool.modalidad_resguardo || "Sin asignar") + '</span></div>' +
+          toolActionStack(tool, count, "rep-card-actions") +
+        '</article>';
+      }).join("") : '<div class="empty" style="grid-column:1/-1"><span class="ic material-symbols-rounded">handyman</span><h3>' +
+        (tools.length ? "No hay resultados" : "Aún no hay herramientas registradas") + '</h3><p>' +
+        (tools.length ? "Ajusta los filtros o la búsqueda." : "Agrega una herramienta para comenzar el inventario.") + '</p></div>';
+    }
   }
 
   function bindInventoryControls() {
@@ -457,7 +502,33 @@
       pager.reset();
       renderInventory();
     });
+    document.getElementById("toolClearFilters").addEventListener("click", function () {
+      quickFilter = "all";
+      searchText = "";
+      filterCategory = "";
+      filterCalibration = "";
+      filterState = "";
+      document.getElementById("toolSearch").value = "";
+      document.getElementById("toolCategoryFilter").value = "";
+      document.getElementById("toolCalibrationFilter").value = "";
+      document.getElementById("toolStateFilter").value = "";
+      pager.reset();
+      renderInventory();
+    });
+    document.querySelectorAll("[data-tool-view]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        toolViewMode = button.getAttribute("data-tool-view");
+        document.querySelectorAll("[data-tool-view]").forEach(function (b) {
+          var active = b === button;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+        renderInventory();
+      });
+    });
     document.getElementById("toolTableBody").addEventListener("click", handleToolAction);
+    var toolCardGrid = document.getElementById("toolCardGrid");
+    if (toolCardGrid) toolCardGrid.addEventListener("click", handleToolAction);
   }
 
   var TOOL_EXPORT_HEADERS = [
@@ -1668,14 +1739,22 @@
   var toolDictQuery = "";
 
   function isDeveloperMode() {
-    var keys = ["cmms_biomedico_modo","cmms_biomedico_cuenta","cmms_biomedico_role"];
+    if (window.CMMS_SHELL && typeof window.CMMS_SHELL.isDeveloperRole === "function") {
+      return window.CMMS_SHELL.isDeveloperRole();
+    }
+    var keys = ["cmms_biomedico_cuenta","cmms_biomedico_rol","cmms_biomedico_modo","cmms_biomedico_role"];
+    var hasExplicit = false;
     for (var i = 0; i < keys.length; i++) {
       try {
-        var value = String(localStorage.getItem(keys[i]) || "").toLowerCase();
-        if (/desarrollador|developer/.test(value)) return true;
+        var raw = localStorage.getItem(keys[i]);
+        if (raw !== null && String(raw).trim() !== "") {
+          hasExplicit = true;
+          var value = String(raw).toLowerCase();
+          if (/desarrollador|developer/.test(value)) return true;
+        }
       } catch (e) {}
     }
-    return false;
+    return !hasExplicit;
   }
 
   function renderToolDictionary() {
@@ -1708,10 +1787,13 @@
     var developer = "";
     if (isDeveloperMode()) {
       developer =
-        '<article class="card users-section-card" style="margin-top:14px"><div class="users-section-head"><span class="users-info-label">Solo Cuenta Desarrollador</span><h2>Panel Técnico · Herramientas</h2></div>' +
-        '<div class="users-card-grid three"><article class="users-info-card"><h3>Bitácora local del módulo</h3><p>Cambios propios de Herramientas, calibraciones, resguardos e importaciones quedan en localStorage y se pueden auditar desde este panel.</p></article>' +
-        '<article class="users-info-card"><h3>Lógica técnica y relaciones</h3><p>Herramientas lee proveedores/laboratorios y usuarios UGEM; alimenta el Anexo 1 y puede vincularse a Órdenes de Trabajo. Los cálculos se persisten en la clave cmms_biomedico_herramientas_v1.</p></article>' +
-        '<article class="users-info-card"><h3>Notas de cambio a futuro</h3><p>API backend, certificados criptográficos, sincronización de resguardos y permisos por rol institucional.</p></article></div></article>';
+        '<details class="dev-panel" data-tool-developer>' +
+          '<summary><span class="dev-summary-left"><span class="ic material-symbols-rounded" aria-hidden="true">code</span>Modo Desarrollador · Panel Técnico de Herramientas</span><span class="ic material-symbols-rounded dev-chevron" aria-hidden="true">expand_more</span></summary>' +
+          '<div class="dev-panel-body"><div class="users-card-grid three">' +
+            '<article class="users-info-card"><h3>Bitácora local del módulo</h3><p>Cambios propios de Herramientas, calibraciones, resguardos e importaciones quedan en localStorage y se pueden auditar desde este panel.</p></article>' +
+            '<article class="users-info-card"><h3>Lógica técnica y relaciones</h3><p>Herramientas lee proveedores/laboratorios y usuarios UGEM; alimenta el Anexo 1 y puede vincularse a Órdenes de Trabajo. Los cálculos se persisten en la clave <code>cmms_biomedico_herramientas_v1</code>.</p></article>' +
+            '<article class="users-info-card"><h3>Notas de cambio a futuro</h3><p>API backend, certificados criptográficos, sincronización de resguardos y permisos por rol institucional.</p></article>' +
+          '</div></div></details>';
     }
     host.innerHTML =
       '<article class="card users-section-card"><div class="users-section-head"><span class="users-info-label">Ficha Técnica del Módulo</span><h2>Gestión de Herramientas</h2></div>' +

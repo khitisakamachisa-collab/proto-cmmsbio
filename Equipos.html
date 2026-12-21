@@ -37,10 +37,10 @@
       <div class="stats" id="stats"></div>
       <div class="rep-view-row">
         <div class="segmented rep-view-toggle" aria-label="Vista del inventario">
-          <button class="segment active" type="button" data-equipo-view="tabla"><span class="ic material-symbols-rounded" aria-hidden="true">table_rows</span>Tabla</button>
-          <button class="segment" type="button" data-equipo-view="tarjetas"><span class="ic material-symbols-rounded" aria-hidden="true">grid_view</span>Tarjetas</button>
+          <button class="segment active" type="button" data-equipo-view="tabla" aria-pressed="true"><span class="ic material-symbols-rounded" aria-hidden="true">table_rows</span>Tabla</button>
+          <button class="segment" type="button" data-equipo-view="tarjetas" aria-pressed="false"><span class="ic material-symbols-rounded" aria-hidden="true">grid_view</span>Tarjetas</button>
         </div>
-        <div class="tools-action-buttons rep-action-buttons" aria-label="Acciones principales de Equipos">
+        <div class="rep-action-buttons" aria-label="Acciones principales de Equipos">
           <button class="btn" type="button" id="importBtn" title="Importar equipos desde Excel o CSV"><span class="ic" data-icon="upload"></span>Importar</button>
           <button class="btn" type="button" id="exportBtn" title="Descargar Excel con equipos y diccionario"><span class="ic" data-icon="download"></span>Exportar</button>
           <button class="btn primary" type="button" id="newBtn"><span class="ic" data-icon="plus"></span>Nuevo equipo</button>
@@ -52,14 +52,16 @@
           <span class="ic" data-icon="search"></span>
           <input class="input" id="searchInput" type="search" placeholder="Buscar por nombre, código, marca, serie o área…" autocomplete="off">
         </div>
-        <select class="select filter-select" id="filterEstado" aria-label="Filtrar por estado"></select>
-        <select class="select filter-select" id="filterCriticidad" aria-label="Filtrar por criticidad"></select>
-        <select class="select filter-select" id="filterCategoria" aria-label="Filtrar por categoría"></select>
-        <button class="link-btn" id="clearFilters">Limpiar</button>
-        <div class="result-count" id="resultCount"></div>
+        <div class="filters-controls">
+          <select class="select filter-select" id="filterEstado" aria-label="Filtrar por estado"></select>
+          <select class="select filter-select" id="filterCriticidad" aria-label="Filtrar por criticidad"></select>
+          <select class="select filter-select" id="filterCategoria" aria-label="Filtrar por categoría"></select>
+          <button class="link-btn" id="clearFilters" type="button">Limpiar</button>
+          <div class="result-count" id="resultCount"></div>
+        </div>
       </div>
 
-      <div class="card">
+      <div class="card" id="equiposTableCard">
         <div class="table-wrap">
           <table class="data">
             <thead>

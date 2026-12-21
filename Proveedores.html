@@ -34,21 +34,32 @@
 
     <section class="tab-panel" data-panel="listado">
       <div class="stats" id="supplierStats"></div>
+      <div class="rep-view-row">
+        <div class="segmented rep-view-toggle" aria-label="Vista de proveedores">
+          <button class="segment active" type="button" data-supplier-view="tabla" aria-pressed="true"><span class="ic material-symbols-rounded" aria-hidden="true">table_rows</span>Tabla</button>
+          <button class="segment" type="button" data-supplier-view="tarjetas" aria-pressed="false"><span class="ic material-symbols-rounded" aria-hidden="true">grid_view</span>Tarjetas</button>
+        </div>
+        <div class="rep-action-buttons" aria-label="Acciones principales de Proveedores">
+          <button class="btn" id="importSupplierBtn" type="button"><span class="ic material-symbols-rounded" aria-hidden="true">upload</span>Importar</button>
+          <input id="supplierImportFile" type="file" accept=".xlsx,.xls,.csv" hidden>
+          <button class="btn" id="exportSupplierBtn" type="button"><span class="ic material-symbols-rounded" aria-hidden="true">download</span>Exportar</button>
+          <button class="btn primary" id="newSupplierBtn" type="button"><span class="ic material-symbols-rounded" aria-hidden="true">add</span>Nuevo Proveedor</button>
+        </div>
+      </div>
       <div class="filters">
-        <select class="select filter-select" id="supplierTypeFilter" aria-label="Filtrar por tipo"></select>
-        <select class="select filter-select" id="supplierCityFilter" aria-label="Filtrar por ciudad"></select>
-        <select class="select filter-select" id="supplierStateFilter" aria-label="Filtrar por estado"></select>
-        <label class="filter-date"><span>Desde</span><input class="input" type="date" id="supplierDateFrom" aria-label="Fecha de registro desde"></label>
-        <label class="filter-date"><span>Hasta</span><input class="input" type="date" id="supplierDateTo" aria-label="Fecha de registro hasta"></label>
-        <div class="search"><span class="ic material-symbols-rounded" aria-hidden="true">search</span><input class="input" id="supplierSearch" placeholder="Buscar proveedor"></div>
+        <div class="search"><span class="ic material-symbols-rounded" aria-hidden="true">search</span><input class="input" id="supplierSearch" type="search" placeholder="Buscar por razón social, código, ciudad o contacto…" autocomplete="off"></div>
+        <div class="filters-controls">
+          <select class="select filter-select" id="supplierTypeFilter" aria-label="Filtrar por tipo"></select>
+          <select class="select filter-select" id="supplierCityFilter" aria-label="Filtrar por ciudad"></select>
+          <select class="select filter-select" id="supplierStateFilter" aria-label="Filtrar por estado"></select>
+          <label class="filter-date"><span>Desde</span><input class="input" type="date" id="supplierDateFrom" aria-label="Fecha de registro desde"></label>
+          <label class="filter-date"><span>Hasta</span><input class="input" type="date" id="supplierDateTo" aria-label="Fecha de registro hasta"></label>
+          <button class="link-btn" type="button" id="supplierClearFilters">Limpiar</button>
+          <div class="result-count" id="supplierResultCount"></div>
+        </div>
       </div>
-      <div class="head-actions" style="margin-bottom:12px">
-        <button class="btn primary" id="newSupplierBtn" type="button"><span class="ic material-symbols-rounded">add</span>Nuevo Proveedor</button>
-        <button class="btn" id="importSupplierBtn" type="button"><span class="ic material-symbols-rounded">upload</span>Importar Excel/CSV</button>
-        <input id="supplierImportFile" type="file" accept=".xlsx,.xls,.csv" hidden>
-        <button class="btn" id="exportSupplierBtn" type="button"><span class="ic material-symbols-rounded">download</span>Exportar Excel</button>
-      </div>
-      <div class="card"><div class="table-wrap"><table class="data suppliers-table"><thead><tr><th>Código</th><th>Razón Social</th><th>Tipo</th><th>Ciudad</th><th>Teléfono</th><th>Email</th><th>Estado</th><th>Respuesta (h)</th><th>Contactos</th><th class="th-actions">Acciones</th></tr></thead><tbody id="suppliersTableBody"></tbody></table></div></div>
+      <div class="card" id="suppliersTableCard"><div class="table-wrap"><table class="data suppliers-table"><thead><tr><th>Código</th><th>Razón Social</th><th>Tipo</th><th>Ciudad</th><th>Teléfono</th><th>Email</th><th>Estado</th><th>Respuesta (h)</th><th>Contactos</th><th class="th-actions">Acciones</th></tr></thead><tbody id="suppliersTableBody"></tbody></table></div></div>
+      <div class="rep-card-grid" id="suppliersCardGrid" hidden></div>
       <div class="pagination" id="suppliersPagination"></div>
     </section>
 

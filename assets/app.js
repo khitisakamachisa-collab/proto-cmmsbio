@@ -61,6 +61,27 @@ let dictGroup = "todos";
 let dictQuery = "";
 let equiposPager = null;
 let equipoViewMode = "tabla";
+let equipoPhotoId = null;
+let equipoQrId = null;
+const EQUIPO_MAX_PHOTO_BYTES = 1.2 * 1024 * 1024;
+
+function isEquipoDeveloperMode() {
+  if (window.CMMS_SHELL && typeof window.CMMS_SHELL.isDeveloperRole === "function") {
+    return window.CMMS_SHELL.isDeveloperRole();
+  }
+  const keys = ["cmms_biomedico_cuenta", "cmms_biomedico_rol", "cmms_biomedico_modo", "cmms_biomedico_role"];
+  let hasExplicit = false;
+  for (let i = 0; i < keys.length; i++) {
+    try {
+      const raw = localStorage.getItem(keys[i]);
+      if (raw !== null && String(raw).trim() !== "") {
+        hasExplicit = true;
+        if (/desarrollador|developer/i.test(String(raw))) return true;
+      }
+    } catch (e) { /* sin almacenamiento */ }
+  }
+  return !hasExplicit;
+}
 
 /* ---------- Utilidades ---------- */
 function esc(value) {
@@ -238,7 +259,7 @@ function renderTable() {
   const visible = equiposPager.slice(list);
   const count = document.getElementById("resultCount");
   count.textContent = list.length + " de " + equipos.length + " equipos";
-  const tableCard = document.querySelector("#view-inventario .card");
+  const tableCard = document.getElementById("equiposTableCard") || document.querySelector("#view-inventario .card");
   const cardGrid = document.getElementById("equiposCardGrid");
   if (tableCard) tableCard.hidden = equipoViewMode !== "tabla";
   if (cardGrid) cardGrid.hidden = equipoViewMode !== "tarjetas";
@@ -246,16 +267,38 @@ function renderTable() {
   if (!visible.length) {
     document.getElementById("equiposBody").innerHTML =
       '<tr><td colspan="8"><div class="empty"><span class="ic">' + ICONS.filter + '</span><h3>No hay equipos que coincidan</h3><p>Ajusta la búsqueda o los filtros, o crea un equipo nuevo.</p></div></td></tr>';
-    if (cardGrid) cardGrid.innerHTML = '<div class="empty" style="grid-column:1/-1"><h3>No hay equipos que coincidan</h3></div>';
+    if (cardGrid) cardGrid.innerHTML = '<div class="empty" style="grid-column:1/-1"><span class="ic">' + ICONS.filter + '</span><h3>No hay equipos que coincidan</h3><p>Ajusta la búsqueda o los filtros, o crea un equipo nuevo.</p></div>';
     return;
+  }
+
+  function equipoActionStack(e, docCount, extraClass) {
+    const id = esc(e.id_equipo);
+    return '<div class="row-actions-stack' + (extraClass ? " " + extraClass : "") + '">' +
+      '<div class="action-line">' +
+        '<button class="icon-btn doc-action" type="button" data-action="docs" data-id="' + id + '" title="Documentos (' + docCount + ')" aria-label="Documentos: ' + docCount + '"><span class="ic material-symbols-rounded" aria-hidden="true">folder_open</span>' + (docCount ? '<span class="doc-badge">' + docCount + "</span>" : "") + "</button>" +
+        '<button class="icon-btn" type="button" data-action="photos" data-id="' + id + '" title="Fotos" aria-label="Fotos"><span class="ic material-symbols-rounded" aria-hidden="true">photo_camera</span></button>' +
+        '<button class="icon-btn" type="button" data-action="qr" data-id="' + id + '" title="Etiqueta QR" aria-label="Etiqueta QR"><span class="ic material-symbols-rounded" aria-hidden="true">qr_code_2</span></button>' +
+      '</div>' +
+      '<div class="action-line">' +
+        '<button class="icon-btn" type="button" data-action="view" data-id="' + id + '" title="Ver detalle" aria-label="Ver detalle">' + ICONS.eye + '</button>' +
+        '<button class="icon-btn" type="button" data-action="edit" data-id="' + id + '" title="Editar" aria-label="Editar">' + ICONS.pencil + '</button>' +
+        '<button class="icon-btn danger" type="button" data-action="delete" data-id="' + id + '" title="Eliminar" aria-label="Eliminar">' + ICONS.trash + '</button>' +
+      '</div></div>';
   }
 
   if (cardGrid) cardGrid.innerHTML = visible.map(function (e) {
     const docCount = typeof docsFor === "function" ? docsFor(e).length : 0;
-    return '<article class="rep-card"><div class="rep-card-head"><div><span class="rep-card-pn">' + esc(e.codigo_interno || "Sin código") + '</span><h3>' + esc(e.nombre_equipo || "Sin nombre") + '</h3></div>' + estadoBadge(e.estado_operativo) + '</div>' +
-      '<dl class="rep-card-meta"><div><dt>Marca / modelo</dt><dd>' + esc(e.marca || "—") + ' · ' + esc(e.modelo || "") + '</dd></div><div><dt>Ubicación</dt><dd>' + esc(e.area_servicio || "—") + '</dd></div></dl>' +
-      '<div class="rep-card-bottom"><span><b>Criticidad</b> ' + esc(e.criticidad || "—") + '</span></div>' +
-      '<div class="action-stack rep-card-actions"><div class="action-line"><button class="icon-btn" data-action="docs" data-id="' + esc(e.id_equipo) + '" title="Documentos (' + docCount + ')"><span class="ic material-symbols-rounded">folder_open</span></button><button class="icon-btn" data-action="photos" data-id="' + esc(e.id_equipo) + '" title="Fotos"><span class="ic material-symbols-rounded">photo_camera</span></button><button class="icon-btn" data-action="qr" data-id="' + esc(e.id_equipo) + '" title="Etiqueta QR"><span class="ic material-symbols-rounded">qr_code_2</span></button></div><div class="action-line"><button class="icon-btn" data-action="view" data-id="' + esc(e.id_equipo) + '" title="Ver"><span class="ic material-symbols-rounded">visibility</span></button><button class="icon-btn" data-action="edit" data-id="' + esc(e.id_equipo) + '" title="Editar"><span class="ic material-symbols-rounded">edit</span></button><button class="icon-btn danger" data-action="delete" data-id="' + esc(e.id_equipo) + '" title="Eliminar"><span class="ic material-symbols-rounded">delete</span></button></div></div></article>';
+    const vital = isTrue(e.soporte_vital) ? '<span class="yes">' + ICONS.check + "Soporte vital</span>" : "";
+    return '<article class="rep-card" data-id="' + esc(e.id_equipo) + '">' +
+      '<div class="rep-card-head"><div><span class="rep-card-pn">' + esc(e.codigo_interno || "Sin código") + '</span><h3>' + esc(e.nombre_equipo || "Sin nombre") + '</h3></div>' + estadoBadge(e.estado_operativo) + '</div>' +
+      '<dl class="rep-card-meta">' +
+        '<div><dt>Categoría</dt><dd>' + esc(e.categoria || "—") + (e.subcategoria ? " · " + esc(e.subcategoria) : "") + '</dd></div>' +
+        '<div><dt>Marca / modelo</dt><dd>' + esc(e.marca || "—") + (e.modelo ? " · " + esc(e.modelo) : "") + '</dd></div>' +
+        '<div><dt>Ubicación</dt><dd>' + esc(e.area_servicio || "—") + (e.sala_o_ambiente ? " · " + esc(e.sala_o_ambiente) : "") + '</dd></div>' +
+      '</dl>' +
+      '<div class="rep-card-bottom">' + criticidadBadge(e.criticidad) + vital + '</div>' +
+      equipoActionStack(e, docCount, "rep-card-actions") +
+    '</article>';
   }).join("");
 
   document.getElementById("equiposBody").innerHTML = visible.map(function (e) {
@@ -275,14 +318,7 @@ function renderTable() {
       '<td>' + criticidadBadge(e.criticidad) + '</td>' +
       '<td>' + estadoBadge(e.estado_operativo) + '</td>' +
       '<td>' + vital + '</td>' +
-      '<td class="td-actions"><div class="action-stack">' +
-        '<div class="action-line"><button class="icon-btn doc-action" data-action="docs" data-id="' + esc(e.id_equipo) + '" title="Documentos (' + docCount + ')" aria-label="Documentos: ' + docCount + '"><span class="ic material-symbols-rounded" aria-hidden="true">folder_open</span>' + (docCount ? '<span class="doc-badge">' + docCount + "</span>" : "") + "</button>" +
-        '<button class="icon-btn" data-action="photos" data-id="' + esc(e.id_equipo) + '" title="Fotos" aria-label="Fotos"><span class="ic material-symbols-rounded" aria-hidden="true">photo_camera</span></button>' +
-        '<button class="icon-btn" data-action="qr" data-id="' + esc(e.id_equipo) + '" title="Etiqueta QR" aria-label="Etiqueta QR"><span class="ic material-symbols-rounded" aria-hidden="true">qr_code_2</span></button></div>' +
-        '<div class="action-line"><button class="icon-btn" data-action="view" data-id="' + esc(e.id_equipo) + '" title="Ver detalle" aria-label="Ver detalle">' + ICONS.eye + '</button>' +
-        '<button class="icon-btn" data-action="edit" data-id="' + esc(e.id_equipo) + '" title="Editar" aria-label="Editar">' + ICONS.pencil + '</button>' +
-        '<button class="icon-btn danger" data-action="delete" data-id="' + esc(e.id_equipo) + '" title="Eliminar" aria-label="Eliminar">' + ICONS.trash + '</button></div>' +
-      '</div></td>' +
+      '<td class="td-actions">' + equipoActionStack(e, docCount, "") + '</td>' +
     '</tr>';
   }).join("");
 }
@@ -342,6 +378,187 @@ function renderDictionary() {
 
   document.getElementById("dictGroups").innerHTML = html ||
     '<div class="card"><div class="empty"><span class="ic">' + ICONS.search + '</span><h3>Sin resultados</h3><p>No hay campos que coincidan con la búsqueda.</p></div></div>';
+
+  const dictView = document.getElementById("view-diccionario");
+  if (dictView) {
+    const oldDev = dictView.querySelector("[data-equipo-developer]");
+    if (!isEquipoDeveloperMode()) {
+      if (oldDev) oldDev.remove();
+    } else if (!oldDev) {
+      dictView.insertAdjacentHTML("beforeend",
+        '<details class="dev-panel" data-equipo-developer>' +
+          '<summary>' +
+            '<span class="dev-summary-left"><span class="ic material-symbols-rounded" aria-hidden="true">code</span>Modo Desarrollador · Panel Técnico de Equipos</span>' +
+            '<span class="ic material-symbols-rounded dev-chevron" aria-hidden="true">expand_more</span>' +
+          '</summary>' +
+          '<div class="dev-panel-body">' +
+            '<div class="users-card-grid three">' +
+              '<article class="users-info-card"><h3>Bitácora local del módulo</h3><p>Persiste catálogo, documentos y medios en <code>cmms_biomedico_equipos_v1</code>, <code>cmms_biomedico_documentos_v1</code> y <code>cmms_biomedico_medios_v1</code>.</p></article>' +
+              '<article class="users-info-card"><h3>Lógica técnica y relaciones</h3><p>Equipos alimenta compatibilidad en Repuestos, trazabilidad de Bitácora (Anexos 11 y 15) y futuras Órdenes de Trabajo, Preventivo y Contratos. Paridad 1:1 con <code>plantillas/</code>.</p></article>' +
+              '<article class="users-info-card"><h3>Notas de cambio a futuro</h3><p>Migrar adjuntos binarios a IndexedDB/backend documental, retirar límite temporal de 1,2 MB y conectar clasificación EMDN y servicio DICOM.</p></article>' +
+            '</div>' +
+          '</div>' +
+        '</details>');
+    }
+  }
+}
+
+/* ---------- Modales independientes: Fotos y Etiqueta QR ---------- */
+function ensureEquipoModals() {
+  if (!document.getElementById("equipoPhotosOverlay")) {
+    document.body.insertAdjacentHTML("beforeend",
+      '<div class="overlay" id="equipoPhotosOverlay" aria-hidden="true">' +
+        '<div class="modal tools-photo-dialog" role="dialog" aria-modal="true" aria-labelledby="equipoPhotosTitle">' +
+          '<div class="modal-head"><div><h2 class="modal-title" id="equipoPhotosTitle">Fotografías del equipo</h2><div class="modal-sub" id="equipoPhotosSub"></div></div>' +
+            '<button class="icon-btn" type="button" data-equipo-photos-close aria-label="Cerrar">' + ICONS.x + '</button></div>' +
+          '<div class="modal-body rep-media-body" id="equipoPhotosBody"></div>' +
+          '<div class="modal-foot"><div class="doc-foot-note">Imágenes locales guardadas en el navegador (máx. 1,2 MB c/u).</div><div class="modal-foot-actions"><button class="btn" type="button" data-equipo-photos-close>Cerrar</button></div></div>' +
+        '</div>' +
+      '</div>');
+    document.querySelectorAll("[data-equipo-photos-close]").forEach(function (btn) {
+      btn.addEventListener("click", closeEquipoPhotos);
+    });
+    const ov = document.getElementById("equipoPhotosOverlay");
+    ov.addEventListener("click", function (e) { if (e.target === ov) closeEquipoPhotos(); });
+    document.getElementById("equipoPhotosBody").addEventListener("change", function (e) {
+      if (e.target.id !== "equipoPhotoUpload") return;
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (file.size > EQUIPO_MAX_PHOTO_BYTES) {
+        toast("La imagen supera el límite de 1,2 MB.");
+        e.target.value = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        const record = equipos.find(function (item) { return item.id_equipo === equipoPhotoId; });
+        if (!record) return;
+        if (!Array.isArray(record.fotos)) record.fotos = [];
+        record.fotos.unshift({ id: uuid(), name: file.name, url: ev.target.result, at: nowStamp() });
+        saveState();
+        renderEquipoPhotos(record);
+        toast("Fotografía agregada");
+      };
+      reader.onerror = function () { toast("No se pudo leer la imagen."); };
+      reader.readAsDataURL(file);
+      e.target.value = "";
+    });
+    document.getElementById("equipoPhotosBody").addEventListener("click", function (e) {
+      const del = e.target.closest("[data-equipo-photo-del]");
+      if (!del) return;
+      const record = equipos.find(function (item) { return item.id_equipo === equipoPhotoId; });
+      if (!record || !Array.isArray(record.fotos)) return;
+      const pid = del.getAttribute("data-equipo-photo-del");
+      record.fotos = record.fotos.filter(function (f) { return f.id !== pid; });
+      saveState();
+      renderEquipoPhotos(record);
+      toast("Fotografía eliminada");
+    });
+  }
+  if (!document.getElementById("equipoQrOverlay")) {
+    document.body.insertAdjacentHTML("beforeend",
+      '<div class="overlay" id="equipoQrOverlay" aria-hidden="true">' +
+        '<div class="modal small" role="dialog" aria-modal="true" aria-labelledby="equipoQrTitle">' +
+          '<div class="modal-head"><div><h2 class="modal-title" id="equipoQrTitle">Etiqueta QR / Identificación</h2><div class="modal-sub" id="equipoQrSub"></div></div>' +
+            '<button class="icon-btn" type="button" data-equipo-qr-close aria-label="Cerrar">' + ICONS.x + '</button></div>' +
+          '<div class="modal-body rep-qr-body" id="equipoQrBody"></div>' +
+          '<div class="modal-foot"><button class="btn" type="button" data-equipo-qr-close>Cerrar</button>' +
+            '<div class="modal-foot-actions"><button class="btn primary" type="button" id="printEquipoQr"><span class="ic material-symbols-rounded" aria-hidden="true">print</span>Imprimir etiqueta</button></div></div>' +
+        '</div>' +
+      '</div>');
+    document.querySelectorAll("[data-equipo-qr-close]").forEach(function (btn) {
+      btn.addEventListener("click", closeEquipoQr);
+    });
+    const ov = document.getElementById("equipoQrOverlay");
+    ov.addEventListener("click", function (e) { if (e.target === ov) closeEquipoQr(); });
+    document.getElementById("printEquipoQr").addEventListener("click", printEquipoQr);
+  }
+}
+
+function equipoResolveMedia(path) {
+  if (!path) return "";
+  if (typeof resolveMediaSrc === "function") return resolveMediaSrc(path);
+  return String(path);
+}
+
+function renderEquipoPhotos(record) {
+  const body = document.getElementById("equipoPhotosBody");
+  if (!body || !record) return;
+  const fixed = [
+    { label: "Fotografía del equipo", url: equipoResolveMedia(record.foto_url) },
+    { label: "Etiqueta / placa", url: equipoResolveMedia(record.etiqueta_placa_url) }
+  ].filter(function (item) { return Boolean(item.url); });
+  const gallery = Array.isArray(record.fotos) ? record.fotos : [];
+  const cards = fixed.map(function (item) {
+    return '<div class="rep-photo-item"><img src="' + esc(item.url) + '" alt="' + esc(item.label) + '"><div><span class="cell-muted">' + esc(item.label) + '</span><span class="badge b-gray">Ficha</span></div></div>';
+  }).concat(gallery.map(function (p) {
+    return '<div class="rep-photo-item"><img src="' + esc(p.url) + '" alt="' + esc(p.name || "Fotografía") + '"><div><span class="tools-photo-name">' + esc(p.name || "Foto") + '</span><button class="icon-btn danger" type="button" data-equipo-photo-del="' + esc(p.id) + '" title="Eliminar foto" aria-label="Eliminar foto">' + ICONS.trash + '</button></div></div>';
+  }));
+  body.innerHTML =
+    '<div class="field"><label for="equipoPhotoUpload">Agregar fotografía</label><input class="input doc-file-input" id="equipoPhotoUpload" type="file" accept="image/*"></div>' +
+    (cards.length
+      ? '<div class="rep-media-grid">' + cards.join("") + '</div>'
+      : '<div class="doc-empty" style="margin-top:14px"><span class="ic material-symbols-rounded" aria-hidden="true">photo_camera</span><p>Sin fotografías registradas</p><span>Sube una imagen o adjunta la foto principal desde Editar.</span></div>');
+}
+
+function openEquipoPhotos(id) {
+  const record = equipos.find(function (item) { return item.id_equipo === id; });
+  if (!record) return;
+  ensureEquipoModals();
+  equipoPhotoId = id;
+  document.getElementById("equipoPhotosSub").textContent = (record.codigo_interno || "Sin código") + " · " + (record.nombre_equipo || "Equipo");
+  renderEquipoPhotos(record);
+  openOverlay("equipoPhotosOverlay");
+}
+
+function closeEquipoPhotos() {
+  closeOverlay("equipoPhotosOverlay");
+  equipoPhotoId = null;
+}
+
+function openEquipoQr(id) {
+  const record = equipos.find(function (item) { return item.id_equipo === id; });
+  if (!record) return;
+  ensureEquipoModals();
+  equipoQrId = id;
+  const label = "UGEM-" + (record.codigo_interno || record.id_equipo);
+  const qrSrc = equipoResolveMedia(record.qr_imagen_url);
+  document.getElementById("equipoQrSub").textContent = (record.codigo_interno || "Sin código") + " · " + (record.nombre_equipo || "Equipo");
+  document.getElementById("equipoQrBody").innerHTML =
+    '<div class="rep-qr-print">' +
+      (qrSrc ? '<img src="' + esc(qrSrc) + '" alt="Código QR ' + esc(label) + '">' : '<span class="material-symbols-rounded rep-qr-icon" aria-hidden="true">qr_code_2</span>') +
+      '<code>' + esc(label) + '</code>' +
+      '<b>' + esc(record.nombre_equipo || "Equipo biomédico") + '</b>' +
+      '<span class="cell-muted">' + esc([record.marca, record.modelo, record.numero_serie ? "S/N " + record.numero_serie : ""].filter(Boolean).join(" · ") || "Sin detalle adicional") + '</span>' +
+      '<span class="cell-muted">' + esc(record.area_servicio || "Sin servicio asignado") + '</span>' +
+    '</div>';
+  openOverlay("equipoQrOverlay");
+}
+
+function closeEquipoQr() {
+  closeOverlay("equipoQrOverlay");
+  equipoQrId = null;
+}
+
+function printEquipoQr() {
+  const record = equipos.find(function (item) { return item.id_equipo === equipoQrId; });
+  if (!record) return;
+  const label = "UGEM-" + (record.codigo_interno || record.id_equipo);
+  const win = window.open("", "_blank");
+  if (!win) {
+    toast("El navegador bloqueó la ventana de impresión.");
+    return;
+  }
+  win.document.open();
+  win.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>' + esc(label) +
+    '</title><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded&display=block" rel="stylesheet"><style>' +
+    'body{font-family:Arial,sans-serif;margin:0;padding:16px;text-align:center}main{border:1px solid #dbe3ea;padding:18px;max-width:320px;margin:auto}' +
+    '.material-symbols-rounded{display:block;color:#0D5C53;font-size:72px}b{display:block;font:600 16px monospace;margin:10px 0}p{font-size:13px;margin:4px 0}</style></head>' +
+    '<body><main><span class="material-symbols-rounded">qr_code_2</span><b>' + esc(label) + "</b><p>" + esc(record.nombre_equipo || "") +
+    "</p><p>" + esc(record.area_servicio || "") + "</p></main></body></html>");
+  win.document.close();
+  win.focus();
+  window.setTimeout(function () { win.print(); }, 250);
 }
 
 function renderAll() {
@@ -464,7 +681,11 @@ function bindEvents() {
   document.querySelectorAll("[data-equipo-view]").forEach(function (button) {
     button.addEventListener("click", function () {
       equipoViewMode = button.dataset.equipoView;
-      document.querySelectorAll("[data-equipo-view]").forEach(function (b) { b.classList.toggle("active", b === button); });
+      document.querySelectorAll("[data-equipo-view]").forEach(function (b) {
+        const active = b === button;
+        b.classList.toggle("active", active);
+        b.setAttribute("aria-pressed", active ? "true" : "false");
+      });
       renderTable();
     });
   });
@@ -484,44 +705,33 @@ function bindEvents() {
     renderDictionary();
   });
 
-  document.getElementById("equiposBody").addEventListener("click", function (e) {
+  function handleEquipoAction(e) {
     const btn = e.target.closest("button[data-action]");
     if (btn) {
       e.stopPropagation();
       const id = btn.dataset.id;
-      if (btn.dataset.action === "view" && typeof openDetail === "function") openDetail(id);
-      else if (btn.dataset.action === "edit" && typeof openForm === "function") openForm(id);
-      else if (btn.dataset.action === "delete" && typeof requestDelete === "function") requestDelete(id);
-      else if (btn.dataset.action === "docs" && typeof openDocuments === "function") openDocuments(id);
-      else if (btn.dataset.action === "photos" && typeof openForm === "function") openForm(id);
-      else if (btn.dataset.action === "qr") {
-        const record = equipos.find(function (item) { return item.id_equipo === id; });
-        if (record) {
-          askConfirm({
-            title: "Etiqueta QR / Identificación",
-            message: "Código UGEM asignado: <strong>UGEM-" + esc(record.codigo_interno || record.id_equipo) + "</strong>",
-            confirmLabel: "Aceptar",
-            tone: "primary",
-            onConfirm: function () {}
-          });
-        }
-      }
-      return;
+      const action = btn.dataset.action;
+      if (action === "view" && typeof openDetail === "function") openDetail(id);
+      else if (action === "edit" && typeof openForm === "function") openForm(id);
+      else if (action === "delete" && typeof requestDelete === "function") requestDelete(id);
+      else if (action === "docs" && typeof openDocuments === "function") openDocuments(id);
+      else if (action === "photos") openEquipoPhotos(id);
+      else if (action === "qr") openEquipoQr(id);
+      return true;
     }
+    return false;
+  }
+
+  document.getElementById("equiposBody").addEventListener("click", function (e) {
+    if (handleEquipoAction(e)) return;
     const tr = e.target.closest("tr[data-id]");
     if (tr && typeof openDetail === "function") openDetail(tr.dataset.id);
   });
 
   document.getElementById("equiposCardGrid").addEventListener("click", function (e) {
-    const btn = e.target.closest("button[data-action]");
-    if (!btn) return;
-    e.stopPropagation();
-    const id = btn.dataset.id;
-    if (btn.dataset.action === "view" && typeof openDetail === "function") openDetail(id);
-    else if (btn.dataset.action === "edit" && typeof openForm === "function") openForm(id);
-    else if (btn.dataset.action === "delete" && typeof requestDelete === "function") requestDelete(id);
-    else if (btn.dataset.action === "docs" && typeof openDocuments === "function") openDocuments(id);
-    else if (btn.dataset.action === "photos" && typeof openForm === "function") openForm(id);
+    if (handleEquipoAction(e)) return;
+    const card = e.target.closest("article[data-id]");
+    if (card && typeof openDetail === "function") openDetail(card.dataset.id);
   });
 
   document.getElementById("resetBtn").addEventListener("click", function () {
@@ -573,6 +783,10 @@ function bindEvents() {
     if (document.getElementById("confirmOverlay").classList.contains("open")) {
       closeOverlay("confirmOverlay");
       confirmAction = null;
+    } else if (document.getElementById("equipoPhotosOverlay") && document.getElementById("equipoPhotosOverlay").classList.contains("open")) {
+      closeEquipoPhotos();
+    } else if (document.getElementById("equipoQrOverlay") && document.getElementById("equipoQrOverlay").classList.contains("open")) {
+      closeEquipoQr();
     } else if (document.getElementById("formOverlay").classList.contains("open") && typeof closeForm === "function") {
       closeForm();
     } else if (document.getElementById("docOverlay").classList.contains("open")) {

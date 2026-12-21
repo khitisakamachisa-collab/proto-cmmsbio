@@ -30,6 +30,7 @@
   var pendingDeactivateId = null;
   var activeRoleFilter = "all";
   var activeDictionaryFilter = "all";
+  var userViewMode = "tabla";
   var returnFocus = null;
 
   function esc(value) {
@@ -311,11 +312,24 @@
     if (kind.kind === "servicio") return "b-ok";
     return "b-gray";
   }
+  function userActionStack(user, extraClass) {
+    return '<div class="row-actions-stack' + (extraClass ? " " + extraClass : "") + '">' +
+      '<div class="action-line">' +
+      '<button class="icon-btn" type="button" data-user-action="view" data-id="' + esc(user.id_usuario) + '" title="Ver ficha MOF" aria-label="Ver ficha MOF de ' + esc(user.nombre_completo) + '"><span class="ic material-symbols-rounded" aria-hidden="true">visibility</span></button>' +
+      '<button class="icon-btn" type="button" data-user-action="edit" data-id="' + esc(user.id_usuario) + '" title="Editar" aria-label="Editar ' + esc(user.nombre_completo) + '"' + (canPersist ? "" : " disabled") + '><span class="ic material-symbols-rounded" aria-hidden="true">edit</span></button>' +
+      (user.estado === "Activo" ? '<button class="icon-btn danger" type="button" data-user-action="deactivate" data-id="' + esc(user.id_usuario) + '" title="Dar de baja" aria-label="Dar de baja ' + esc(user.nombre_completo) + '"' + (canPersist ? "" : " disabled") + '><span class="ic material-symbols-rounded" aria-hidden="true">delete</span></button>' : "") +
+      '</div></div>';
+  }
   function renderTable() {
     var tbody = document.getElementById("users-tbody");
+    var tableCard = document.getElementById("usersTableCard");
+    var cardGrid = document.getElementById("usersCardGrid");
+    if (tableCard) tableCard.hidden = userViewMode !== "tabla";
+    if (cardGrid) cardGrid.hidden = userViewMode !== "tarjetas";
     var staff = staffUsers();
     if (!staff.length) {
       tbody.innerHTML = '<tr><td colspan="6"><div class="empty"><span class="ic material-symbols-rounded" aria-hidden="true">group_off</span><h3>No hay personal UGEM registrado</h3><p>Registra personal para completar el padrón MOF.</p></div></td></tr>';
+      if (cardGrid) cardGrid.innerHTML = '<div class="empty" style="grid-column:1/-1"><span class="ic material-symbols-rounded" aria-hidden="true">group_off</span><h3>No hay personal UGEM registrado</h3><p>Registra personal para completar el padrón MOF.</p></div>';
       renderStats();
       return;
     }
@@ -332,13 +346,29 @@
         '<td><div class="cell-main">' + esc(user.cargo_ugem || "Cargo pendiente") + '</div><div class="cell-muted">' + esc(user.servicios_asignados || "Servicios pendientes") + '</div></td>' +
         '<td><span class="badge ' + profileClass(user.rol) + '">' + esc(profile) + '</span></td>' +
         '<td><span class="badge ' + (user.estado === "Activo" ? "b-ok" : "b-danger") + '"><i></i>' + esc(user.estado) + '</span></td>' +
-        '<td class="td-actions"><div class="action-stack">' +
-          '<div class="action-line">' +
-          '<button class="icon-btn" type="button" data-user-action="view" data-id="' + esc(user.id_usuario) + '" title="Ver ficha MOF" aria-label="Ver ficha MOF de ' + esc(user.nombre_completo) + '"><span class="ic material-symbols-rounded" aria-hidden="true">visibility</span></button>' +
-          '<button class="icon-btn" type="button" data-user-action="edit" data-id="' + esc(user.id_usuario) + '" title="Editar" aria-label="Editar ' + esc(user.nombre_completo) + '"' + (canPersist ? "" : " disabled") + '><span class="ic material-symbols-rounded" aria-hidden="true">edit</span></button>' +
-          (user.estado === "Activo" ? '<button class="icon-btn danger" type="button" data-user-action="deactivate" data-id="' + esc(user.id_usuario) + '" title="Dar de baja" aria-label="Dar de baja ' + esc(user.nombre_completo) + '"' + (canPersist ? "" : " disabled") + '><span class="ic material-symbols-rounded" aria-hidden="true">delete</span></button>' : "") +
-          '</div></div></td></tr>';
+        '<td class="td-actions">' + userActionStack(user, "") + '</td></tr>';
     }).join("");
+    if (cardGrid) {
+      cardGrid.innerHTML = staff.map(function (user) {
+        var role = roleInfo(user.rol);
+        var profile = user.perfil_cmms || role.profile;
+        var search = [
+          user.nombre_completo, user.correo, user.rol, user.registro_sib, user.cargo_ugem,
+          user.formacion_academica, user.servicios_asignados, profile
+        ].join(" ").toLowerCase();
+        return '<article class="rep-card" data-user-id="' + esc(user.id_usuario) + '" data-role-kind="' + role.kind + '" data-state="' + esc(user.estado) + '" data-search="' + esc(search) + '">' +
+          '<div class="rep-card-head"><div><span class="rep-card-pn">' + esc(user.registro_sib || user.id_usuario) + '</span><h3>' + esc(user.nombre_completo) + '</h3></div>' +
+          '<span class="badge ' + (user.estado === "Activo" ? "b-ok" : "b-danger") + '"><i></i>' + esc(user.estado) + '</span></div>' +
+          '<dl class="rep-card-meta">' +
+            '<div><dt>Rol normativo</dt><dd><span class="badge ' + profileClass(user.rol) + '">' + esc(user.rol) + '</span></dd></div>' +
+            '<div><dt>Cargo UGEM</dt><dd>' + esc(user.cargo_ugem || "Cargo pendiente") + '</dd></div>' +
+            '<div><dt>Servicios</dt><dd>' + esc(user.servicios_asignados || "Servicios pendientes") + '</dd></div>' +
+          '</dl>' +
+          '<div class="rep-card-bottom"><span class="badge ' + profileClass(user.rol) + '">' + esc(profile) + '</span></div>' +
+          userActionStack(user, "rep-card-actions") +
+        '</article>';
+      }).join("");
+    }
     renderStats();
     applyFilters();
   }
@@ -352,6 +382,12 @@
       var stateMatch = !state || row.getAttribute("data-state") === state;
       row.hidden = !(roleMatch && searchMatch && stateMatch);
       if (!row.hidden) visible++;
+    });
+    document.querySelectorAll("#usersCardGrid article[data-user-id]").forEach(function (card) {
+      var roleMatch = activeRoleFilter === "all" || card.getAttribute("data-role-kind") === activeRoleFilter;
+      var searchMatch = !search || (card.getAttribute("data-search") || "").indexOf(search) >= 0;
+      var stateMatch = !state || card.getAttribute("data-state") === state;
+      card.hidden = !(roleMatch && searchMatch && stateMatch);
     });
     document.getElementById("userResultCount").textContent = visible + " de " + staffUsers().length + " perfiles";
   }
@@ -568,6 +604,58 @@
     renderTable();
     toast("Usuario desactivado con baja lógica.");
   }
+  function importUsers(file) {
+    if (!file || typeof XLSX === "undefined") {
+      if (file) toast("No se encontró el motor de Excel.");
+      return;
+    }
+    var isCsv = /\.csv$/i.test(file.name || "");
+    var reader = new FileReader();
+    reader.onload = function (event) {
+      try {
+        var wb = XLSX.read(event.target.result, { type: isCsv ? "string" : "array", codepage: 65001 });
+        var ws = wb.Sheets[wb.SheetNames[0]];
+        var rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
+        var count = 0;
+        var nextUsers = users.slice();
+        rows.forEach(function (row) {
+          var norm = {};
+          Object.keys(row).forEach(function (k) {
+            var key = k.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+            norm[key] = String(row[k] == null ? "" : row[k]).trim();
+          });
+          if (!norm.nombre_completo || !norm.correo) return;
+          var idx = nextUsers.findIndex(function (u) { return u.correo.toLowerCase() === norm.correo.toLowerCase(); });
+          var prior = idx >= 0 ? nextUsers[idx] : null;
+          var record = normalizeUser(Object.assign({}, prior || {}, norm, {
+            id_usuario: (prior && prior.id_usuario) || norm.id_usuario || uuid(),
+            experiencia_anios: norm.experiencia_anios === "" ? (prior ? prior.experiencia_anios : 0) : Number(norm.experiencia_anios)
+          }));
+          if (idx >= 0) nextUsers[idx] = record;
+          else nextUsers.push(record);
+          count++;
+        });
+        if (!count) { toast("No se encontraron registros válidos para importar."); return; }
+        if (!persist(nextUsers)) return;
+        renderTable();
+        log("import", "Usuarios importados", count + " perfiles procesados desde " + file.name + ".", "upload");
+        toast(count + " usuarios importados.");
+      } catch (e) {
+        toast("No se pudo importar el archivo.");
+      }
+    };
+    if (isCsv) reader.readAsText(file, "UTF-8");
+    else reader.readAsArrayBuffer(file);
+  }
+  function handleUserAction(event) {
+    var button = event.target.closest("[data-user-action]");
+    if (!button) return;
+    var id = button.getAttribute("data-id");
+    var action = button.getAttribute("data-user-action");
+    if (action === "view") openDrawer(id);
+    else if (action === "edit" && canPersist) openUser(id);
+    else if (action === "deactivate" && canPersist) openDeactivate(id);
+  }
   function exportMof() {
     var fields = DICTIONARY.map(function (row) { return row[0]; });
     var quote = function (value) { return '"' + String(value == null ? "" : value).replace(/"/g, '""') + '"'; };
@@ -614,19 +702,38 @@
     });
     document.getElementById("newUserBtn").addEventListener("click", function () { if (canPersist) openUser(null); });
     document.getElementById("exportMofBtn").addEventListener("click", exportMof);
+    var importUsersBtn = document.getElementById("importUsersBtn");
+    var importUsersFile = document.getElementById("importUsersFile");
+    if (importUsersBtn && importUsersFile) {
+      importUsersBtn.addEventListener("click", function () { importUsersFile.click(); });
+      importUsersFile.addEventListener("change", function (event) { importUsers(event.target.files[0]); event.target.value = ""; });
+    }
+    var clearUserFilters = document.getElementById("clearUserFilters");
+    if (clearUserFilters) {
+      clearUserFilters.addEventListener("click", function () {
+        document.getElementById("search-users").value = "";
+        document.getElementById("userStateFilter").value = "";
+        setRoleFilter("all");
+      });
+    }
+    document.querySelectorAll("[data-user-view]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        userViewMode = button.getAttribute("data-user-view");
+        document.querySelectorAll("[data-user-view]").forEach(function (b) {
+          var active = b === button;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+        renderTable();
+      });
+    });
     document.getElementById("userRole").addEventListener("change", updateSibRequirement);
     document.getElementById("userForm").addEventListener("submit", saveUser);
     document.getElementById("userCancel").addEventListener("click", closeUser);
     document.getElementById("userClose").addEventListener("click", closeUser);
-    document.getElementById("users-tbody").addEventListener("click", function (event) {
-      var button = event.target.closest("[data-user-action]");
-      if (!button) return;
-      var id = button.getAttribute("data-id");
-      var action = button.getAttribute("data-user-action");
-      if (action === "view") openDrawer(id);
-      else if (action === "edit" && canPersist) openUser(id);
-      else if (action === "deactivate" && canPersist) openDeactivate(id);
-    });
+    document.getElementById("users-tbody").addEventListener("click", handleUserAction);
+    var usersCardGrid = document.getElementById("usersCardGrid");
+    if (usersCardGrid) usersCardGrid.addEventListener("click", handleUserAction);
     document.getElementById("userDrawerClose").addEventListener("click", function () { closeOverlay("userDrawerOverlay"); });
     document.querySelectorAll("[data-close-drawer]").forEach(function (button) {
       button.addEventListener("click", function () { closeOverlay("userDrawerOverlay"); });

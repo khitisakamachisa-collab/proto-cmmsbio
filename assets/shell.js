@@ -153,14 +153,19 @@
   }
 
   function isDeveloperRole() {
-    var keys = ["cmms_biomedico_modo", "cmms_biomedico_cuenta", "cmms_biomedico_role", "cmms_biomedico_rol"];
+    var keys = ["cmms_biomedico_cuenta", "cmms_biomedico_rol", "cmms_biomedico_modo", "cmms_biomedico_role"];
+    var hasExplicit = false;
     for (var i = 0; i < keys.length; i++) {
       try {
-        var value = String(localStorage.getItem(keys[i]) || "").toLowerCase();
-        if (/desarrollador|developer/.test(value)) return true;
+        var raw = localStorage.getItem(keys[i]);
+        if (raw !== null && String(raw).trim() !== "") {
+          hasExplicit = true;
+          var value = String(raw).toLowerCase();
+          if (/desarrollador|developer/.test(value)) return true;
+        }
       } catch (e) { /* almacenamiento no disponible */ }
     }
-    return false;
+    return !hasExplicit;
   }
 
   function visiblePages() {
@@ -443,6 +448,7 @@
   window.CMMS_SHELL = {
     pages: PAGES,
     openHelp: openHelp,
+    isDeveloperRole: isDeveloperRole,
     applyTab: function (page, tab) {
       var group = document.querySelector("[data-tabs]");
       if (group && group.querySelector('[data-tab="' + tab + '"]')) activateTab(group, tab);

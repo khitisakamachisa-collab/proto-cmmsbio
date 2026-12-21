@@ -42,26 +42,36 @@
         <article class="stat"><div class="stat-top"><span>Capacitación Continua</span><span class="stat-icon"><span class="ic material-symbols-rounded" aria-hidden="true">school</span></span></div><div class="stat-value">92%</div><div class="stat-sub">Meta trimestral RM 0129/2026</div></article>
       </div>
 
-      <div class="users-toolbar">
-        <div class="users-toolbar-main">
-          <div class="users-filter-group" role="group" aria-label="Buscar y filtrar personal UGEM">
-            <div class="search"><span class="ic material-symbols-rounded" aria-hidden="true">search</span><input class="input" type="search" id="search-users" placeholder="Buscar profesional, cargo, SIB o servicio..." aria-label="Buscar personal"></div>
-            <button class="btn users-filter active" type="button" data-user-filter="all" aria-pressed="true">Todos (<span id="staffTotalCount">6</span>)</button>
-            <button class="btn users-filter" type="button" data-user-filter="ingeniero" aria-pressed="false">Ingeniero Clínico (<span id="engineerFilterCount">2</span>)</button>
-            <button class="btn users-filter" type="button" data-user-filter="tecnico" aria-pressed="false">Técnico Mant. (<span id="technicianFilterCount">4</span>)</button>
-            <select class="select filter-select" id="userStateFilter" aria-label="Filtrar por estado">
-              <option value="">Todos los estados</option><option value="Activo">Activo</option><option value="Inactivo">Inactivo</option>
-            </select>
-          </div>
-          <span class="users-result-count" id="userResultCount" aria-live="polite">6 de 6 perfiles</span>
+      <div class="rep-view-row">
+        <div class="segmented rep-view-toggle" aria-label="Vista de usuarios">
+          <button class="segment active" type="button" data-user-view="tabla" aria-pressed="true"><span class="ic material-symbols-rounded" aria-hidden="true">table_rows</span>Tabla</button>
+          <button class="segment" type="button" data-user-view="tarjetas" aria-pressed="false"><span class="ic material-symbols-rounded" aria-hidden="true">grid_view</span>Tarjetas</button>
         </div>
-        <div class="users-toolbar-actions">
-          <button class="btn" type="button" id="exportMofBtn"><span class="ic material-symbols-rounded" aria-hidden="true">download</span>Exportar MOF</button>
-          <button class="btn primary" type="button" id="newUserBtn"><span class="ic material-symbols-rounded" aria-hidden="true">person_add</span>Registrar Personal</button>
+        <div class="rep-action-buttons" aria-label="Acciones principales de Usuarios">
+          <button class="btn" type="button" id="importUsersBtn"><span class="ic material-symbols-rounded" aria-hidden="true">upload</span>Importar</button>
+          <input type="file" id="importUsersFile" accept=".xlsx,.xls,.csv" hidden>
+          <button class="btn" type="button" id="exportMofBtn"><span class="ic material-symbols-rounded" aria-hidden="true">download</span>Exportar</button>
+          <button class="btn primary" type="button" id="newUserBtn"><span class="ic material-symbols-rounded" aria-hidden="true">add</span>Nuevo Usuario</button>
         </div>
       </div>
 
-      <div class="card">
+      <div class="filters">
+        <div class="search"><span class="ic material-symbols-rounded" aria-hidden="true">search</span><input class="input" type="search" id="search-users" placeholder="Buscar profesional, cargo, SIB o servicio…" aria-label="Buscar personal" autocomplete="off"></div>
+        <div class="filters-controls" role="group" aria-label="Filtros de personal UGEM">
+          <div class="group-chips">
+            <button class="gchip active" type="button" data-user-filter="all" aria-pressed="true">Todos (<span id="staffTotalCount">6</span>)</button>
+            <button class="gchip" type="button" data-user-filter="ingeniero" aria-pressed="false">Ingeniero Clínico (<span id="engineerFilterCount">2</span>)</button>
+            <button class="gchip" type="button" data-user-filter="tecnico" aria-pressed="false">Técnico Mant. (<span id="technicianFilterCount">4</span>)</button>
+          </div>
+          <select class="select filter-select" id="userStateFilter" aria-label="Filtrar por estado">
+            <option value="">Todos los estados</option><option value="Activo">Activo</option><option value="Inactivo">Inactivo</option>
+          </select>
+          <button class="link-btn" type="button" id="clearUserFilters">Limpiar</button>
+          <span class="result-count" id="userResultCount" aria-live="polite">6 de 6 perfiles</span>
+        </div>
+      </div>
+
+      <div class="card" id="usersTableCard">
         <div class="table-wrap">
           <table class="data users-table">
             <thead><tr><th>Profesional / Registro</th><th>Rol Normativo (Anexo 2)</th><th>Cargo y Servicios Asignados</th><th>Perfil CMMS</th><th>Estado</th><th class="th-actions">Acciones</th></tr></thead>
@@ -69,6 +79,7 @@
           </table>
         </div>
       </div>
+      <div class="rep-card-grid" id="usersCardGrid" hidden></div>
     </section>
 
     <section class="tab-panel" id="panel-organigrama" data-panel="organigrama" role="tabpanel" aria-labelledby="tab-organigrama" hidden>
@@ -231,6 +242,7 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/vendor/xlsx.full.min.js"></script>
 <script src="assets/shell.js"></script>
 <script src="assets/history.js"></script>
 <script src="assets/usuarios.js"></script>
