@@ -492,10 +492,8 @@ function repVisualImageCard(label, field, icon) {
   const src = path ? repResolveMediaSrc(path) : "";
   const image = '<img src="' + esc(src || "assets/img/faltante.svg") + '" alt="' + esc(path ? label : "Sin imagen (" + label + ")") + '" loading="lazy" onerror="this.onerror=null;this.src=\'assets/img/faltante.svg\';">';
   const content = '<span class="media-thumb">' + image + '</span><span class="media-meta"><b>' + esc(label) + '</b><span>' +
-    (path ? "Abrir imagen" : "Sin imagen cargada") + '</span>' + (path ? '<span>Ruta: ' + esc(path) + "</span>" : "") + "</span>";
-  return path
-    ? '<a class="media-card" href="' + esc(src) + '" target="_blank" rel="noopener" title="Abrir ' + esc(label) + '">' + content + "</a>"
-    : '<div class="media-card media-empty"><span class="media-thumb"><span class="ic material-symbols-rounded" aria-hidden="true">' + icon + '</span></span><span class="media-meta"><b>' + esc(label) + '</b><span>Sin imagen cargada</span></span></div>';
+    (path ? "Imagen registrada" : "Sin imagen cargada") + '</span>' + (path ? '<span>Archivo: ' + esc(path) + "</span>" : "") + "</span>";
+  return '<div class="media-card' + (path ? "" : " media-empty") + '">' + content + "</div>";
 }
 
 function repVisualCodeCard(value) {
@@ -511,7 +509,7 @@ function repOpenDetail(id) {
   const exp = repExpiryState(record);
 
   document.getElementById("detailHead").innerHTML =
-    '<div class="eyebrow">Repuesto · ' + esc(record.codigo_interno || "Sin código") + "</div>" +
+    '<div class="drawer-head-row"><div><div class="eyebrow">Repuesto · ' + esc(record.codigo_interno || "Sin código") + "</div>" +
     '<h2 id="detailTitle">' + esc(record.nombre || "Sin nombre") + "</h2>" +
     '<div class="drawer-sub">' +
       esc(record.codigo_fabricante || "Sin referencia de fabricante") +
@@ -522,7 +520,7 @@ function repOpenDetail(id) {
       '<span class="badge ' + st.cls + '"><i></i>' + st.label + "</span>" +
       (exp ? repExpiryBadge(record) : "") +
       (record.marca_aplica ? '<span class="badge b-gray">' + esc(record.marca_aplica) + "</span>" : "") +
-    "</div>";
+    "</div></div><button class=\"icon-btn\" type=\"button\" id=\"repDetailCloseX\" aria-label=\"Cerrar\"><span class=\"ic material-symbols-rounded\">close</span></button></div>";
 
   const skip = { stock_actual: 1, stock_minimo: 1, stock_maximo: 1 };
   const body = REP_GROUPS.map(function (g) {
@@ -552,16 +550,9 @@ function repOpenDetail(id) {
     '<div class="empty"><span class="ic">' + REP_ICONS.box + "</span><h3>Sin información</h3><p>Este registro aún no tiene datos completos.</p></div>";
 
   const foot = document.getElementById("detailFoot");
-  foot.innerHTML =
-    '<button class="btn" id="repDetailDocs">' + REP_ICONS.attach + "Documentos</button>" +
-    '<button class="btn" id="repDetailEdit">' + REP_ICONS.pencil + "Editar</button>" +
-    '<button class="btn primary" id="repDetailPurchase">Solicitar reposición</button>';
-  document.getElementById("repDetailDocs").addEventListener("click", function () { repOpenDocuments(id); });
-  document.getElementById("repDetailEdit").addEventListener("click", function () {
-    repCloseDetail();
-    repOpenForm(id);
-  });
-  document.getElementById("repDetailPurchase").addEventListener("click", function () { repRequestPurchase(id); });
+  foot.innerHTML = '<button class="btn" type="button" id="repDetailClose">Cerrar</button>';
+  document.getElementById("repDetailCloseX").addEventListener("click", repCloseDetail);
+  document.getElementById("repDetailClose").addEventListener("click", repCloseDetail);
 
   repOpenOverlay("detailOverlay");
 }

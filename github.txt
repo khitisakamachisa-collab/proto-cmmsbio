@@ -23,5 +23,15 @@ git pull origin main
 para subir
 
 git add .
-git commit -m "Mis modificaciones en CMMS BioAI"
+git commit -m "v0.5.14 · Normalización de detalle: drawers en lectura pura"
 git push origin main
+
+
+
+
+---
+Ejecuta
+
+  git config --global user.email elsabioignorante@gmail.com
+  git config --global user.name elsabioignorante-beep
+

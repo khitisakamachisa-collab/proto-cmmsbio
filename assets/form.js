@@ -548,8 +548,7 @@ function mediaCard(label, url, icon, caption, guide) {
   const inner = '<span class="media-thumb">' + thumb + "</span>" +
     '<span class="media-meta"><b>' + esc(label) + "</b><span>" + esc(caption) + "</span>" +
     mediaGuideHtml(guide, !!has) + "</span>";
-  if (!has) return '<div class="media-card media-empty">' + inner + "</div>";
-  return '<a class="media-card" href="' + esc(has) + '" data-media-open="' + esc(has) + '" target="_blank" rel="noopener" title="Abrir ' + esc(label) + '">' + inner + "</a>";
+  return '<div class="media-card' + (has ? "" : " media-empty") + '">' + inner + "</div>";
 }
 
 function renderMediaStrip(record) {
@@ -558,17 +557,17 @@ function renderMediaStrip(record) {
   const label = record.etiqueta_placa_url || "";
   const formats = ".png, .jpg, .webp, .svg";
   return '<div class="detail-media">' +
-    mediaCard("Código QR", qr, "qr_code_2", qr ? "Abrir imagen del QR" : (record.codigo_qr ? "Código: " + record.codigo_qr : "Sin imagen"), {
+    mediaCard("Código QR", qr, "qr_code_2", qr ? "Imagen registrada" : (record.codigo_qr ? "Código: " + record.codigo_qr : "Sin imagen"), {
       path: mediaExpectedPath(record, "qr.png"),
       dimensions: "320×320 px (cuadrado)",
       formats: formats
     }) +
-    mediaCard("Fotografía", photo, "photo_camera", photo ? "Abrir fotografía" : "Sin fotografía", {
+    mediaCard("Fotografía", photo, "photo_camera", photo ? "Imagen registrada" : "Sin fotografía", {
       path: mediaExpectedPath(record, "foto.png"),
       dimensions: "480×320 px (5:3)",
       formats: formats
     }) +
-    mediaCard("Etiqueta / placa", label, "badge", label ? "Abrir matrícula" : "Sin imagen de placa", {
+    mediaCard("Etiqueta / placa", label, "badge", label ? "Imagen registrada" : "Sin imagen de placa", {
       path: mediaExpectedPath(record, "etiqueta.png"),
       dimensions: "480×320 px (5:3)",
       formats: formats
@@ -582,23 +581,18 @@ function openDetail(id) {
   detailId = id;
 
   document.getElementById("detailHead").innerHTML =
-    '<div class="eyebrow">Equipo · ' + esc(record.codigo_interno || "Sin código") + "</div>" +
+    '<div class="drawer-head-row"><div><div class="eyebrow">Equipo · ' + esc(record.codigo_interno || "Sin código") + "</div>" +
     '<h2 id="detailTitle">' + esc(record.nombre_equipo || "Sin nombre") + "</h2>" +
     '<div class="drawer-sub">' +
-      esc(record.marca || "") +
-      (record.marca && record.modelo ? " · " : "") +
-      esc(record.modelo || "") +
+      esc(record.marca || "") + (record.marca && record.modelo ? " · " : "") + esc(record.modelo || "") +
       (record.numero_serie ? " · S/N " + esc(record.numero_serie) : "") +
     "</div>" +
-    '<div class="drawer-badges">' +
-      estadoBadge(record.estado_operativo) +
-      criticidadBadge(record.criticidad) +
+    '<div class="drawer-badges">' + estadoBadge(record.estado_operativo) + criticidadBadge(record.criticidad) +
       (isTrue(record.soporte_vital) ? '<span class="badge b-teal">Soporte vital</span>' : "") +
       (record.fecha_eos ? (String(record.fecha_eos).slice(0, 10) < nowStamp().slice(0, 10)
-        ? '<span class="badge b-danger">EOS vencido</span>'
-        : '<span class="badge b-ok">EOS vigente</span>') : "") +
+        ? '<span class="badge b-danger">EOS vencido</span>' : '<span class="badge b-ok">EOS vigente</span>') : "") +
       (record.categoria && record.categoria !== "Soporte vital" ? '<span class="badge b-gray">' + esc(record.categoria) + "</span>" : "") +
-    "</div>";
+    "</div></div><button class=\"icon-btn\" type=\"button\" id=\"detailCloseX\" aria-label=\"Cerrar\"><span class=\"ic material-symbols-rounded\">close</span></button></div>";
 
   const body = GROUPS.map(function (g) {
     const mediaFields = { qr_imagen_url: 1, foto_url: 1, etiqueta_placa_url: 1 };
@@ -622,14 +616,9 @@ function openDetail(id) {
     '<div class="empty"><span class="ic">' + ICONS.box + "</span><h3>Sin información</h3><p>Este registro aún no tiene datos completos.</p></div>";
 
   const foot = document.getElementById("detailFoot");
-  foot.innerHTML =
-    '<button class="btn" id="detailDelete">' + ICONS.trash + "Eliminar</button>" +
-    '<button class="btn primary" id="detailEdit">' + ICONS.pencil + "Editar equipo</button>";
-  document.getElementById("detailDelete").addEventListener("click", function () { requestDelete(id); });
-  document.getElementById("detailEdit").addEventListener("click", function () {
-    closeDetail();
-    openForm(id);
-  });
+  foot.innerHTML = '<button class="btn" type="button" id="detailClose">Cerrar</button>';
+  document.getElementById("detailCloseX").addEventListener("click", closeDetail);
+  document.getElementById("detailClose").addEventListener("click", closeDetail);
 
   openOverlay("detailOverlay");
 }

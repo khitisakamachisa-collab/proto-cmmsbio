@@ -36,6 +36,17 @@ function historyNowStamp() {
 
 const CHANGELOG = [
   {
+    version: "0.5.14",
+    date: "2026-12-21",
+    title: "Normalización de detalle: drawers en lectura pura",
+    changes: [
+      "Tipo: Mejora funcional y de consistencia.",
+      "Equipos, Repuestos, Herramientas, Proveedores y Usuarios normalizaron el drawer Ver Detalle: título e identificador a la izquierda, botón close a la derecha, secciones verticales de solo lectura y pie exclusivo con Cerrar.",
+      "Se retiraron Editar, Eliminar, Documentos y acciones de gestión del cuerpo y pie de los drawers de visualización; estas operaciones permanecen en la columna Acciones.",
+      "Se documentó en AGENTS.md la regla de Lectura Pura y se actualizó Reglas de Uso en el historial."
+    ]
+  },
+  {
     version: "0.5.13",
     date: "2026-12-20",
     title: "Corrección: orden vertical de Repuestos y compatibilidad visual en Edge",
@@ -360,6 +371,12 @@ let historyFilter = "todos";
 /* ---------- Persistencia ---------- */
 function histSeed() {
   return [
+    {
+      id: historyUuid(), type: "system", at: "2026-12-21T00:36:30",
+      title: "Drawers normalizados en lectura pura v0.5.14",
+      detail: "Versión 0.5.14 · Equipos, Repuestos, Herramientas, Proveedores y Usuarios usan drawers de detalle de solo lectura: X close arriba a la derecha y único pie Cerrar. Se retiraron acciones de edición, eliminación, documentos y reposición del contenido/pie de visualización.",
+      icon: "visibility"
+    },
     {
       id: historyUuid(), type: "system", at: "2026-12-20T23:48:00",
       title: "Repuestos alineado y normalización visual en Edge v0.5.13",
@@ -880,7 +897,7 @@ function renderUsageRules() {
         '<p>La intención de cada acción determina el contenedor. La lectura de registros nunca se presenta en un modal centrado.</p>' +
         '<p>La cabecera solo conserva Ayuda a la derecha. Debajo de las KPI, las páginas operativas usan exactamente tres acciones alineadas a la derecha: Importar, Exportar y Nuevo. El selector Tabla/Tarjetas comparte la estética estándar y las acciones de tarjetas se alinean verticalmente a la derecha.</p>' +
         '<div class="usage-patterns">' +
-          '<article><div class="usage-pattern-demo drawer-demo"><span class="material-symbols-rounded">visibility</span><span>Panel derecho · detalle del registro</span></div><b>VER → Drawer lateral derecho</b><p>Siempre abre un panel derecho y conserva el contexto y posición de la tabla. Incluye cierre con el icono oficial <b>close</b>, clic en overlay o tecla Escape.</p></article>' +
+          '<article><div class="usage-pattern-demo drawer-demo"><span class="material-symbols-rounded">visibility</span><span>Panel derecho · lectura pura</span></div><b>VER → Drawer lateral derecho</b><p>Siempre abre un panel derecho de solo lectura. La cabecera muestra título e identificador con <b>close</b> a la derecha; el cuerpo agrupa datos sin botones de gestión y el pie contiene únicamente <b>Cerrar</b>. La edición, eliminación y gestión documental se realizan desde las acciones de tabla/tarjeta.</p></article>' +
           '<article><div class="usage-pattern-demo"><span class="material-symbols-rounded">edit</span><span>Formulario enfocado / modal</span></div><b>EDITAR / REGISTRAR → Modal o formulario</b><p>Abre el formulario enfocado del módulo; nunca uses el drawer de solo lectura para registrar cambios.</p></article>' +
           '<article><div class="usage-pattern-demo confirm-demo"><span class="material-symbols-rounded">delete</span><span>Confirmar acción destructiva</span></div><b>ELIMINAR / DAR DE BAJA → Confirmación</b><p>Exige modal centrado y respaldo documental antes de confirmar; por ejemplo, Estado C en Hoja de Vida del Anexo 7.</p></article>' +
         '</div>' +

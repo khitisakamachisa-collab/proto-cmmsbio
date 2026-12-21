@@ -4,6 +4,10 @@
 - Usar persistencia local con `localStorage`; no introducir dependencias de servidor.
 - Alinear cambios funcionales y normativos con la RM 0129/2026 y sus anexos.
 - Mantener un único tema clínico Claro de alto contraste, definido en `assets/shell.css`; no incorporar selectores ni paletas alternativas.
+- **Visualización en Lectura Pura:** Toda acción `Ver` (`visibility`) abre un drawer lateral derecho limpio y de solo lectura:
+  1. Cabecera con título e identificador a la izquierda y botón circular `close` arriba a la derecha.
+  2. Cuerpo con datos agrupados por secciones en un solo flujo vertical y sin menú lateral izquierdo. Está prohibido incluir botones de gestión en el cuerpo: documentos, fotografías, QR, etiquetas, edición o eliminación se gestionan desde la columna `Acciones`.
+  3. Pie únicamente con el botón `Cerrar`. Está prohibido incluir `Eliminar`, `Editar`, `Documentos` u otras acciones secundarias en el pie.
 - Toda iconografía debe usar Google Material Symbols Rounded. Solo está permitida ligadura entre `<span class="... material-symbols-rounded">` y nombres como `help`, `arrow_back`, `close`, `visibility`, `edit` y `person_off`.
 - Está prohibido usar caracteres sueltos `?`, `←`, `×` ni emojis como iconografía.
 - Los enlaces con apariencia de botón deben conservar `text-decoration: none` en estado normal, `hover` y `focus`.

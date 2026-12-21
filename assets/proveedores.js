@@ -383,10 +383,9 @@
     if(!c.id_contrato)c.id_contrato=c.numero_contrato;
     document.getElementById("contractDrawerTitle").textContent=c.numero_contrato||"Contrato";
     document.getElementById("contractDrawerSupplier").textContent=supplierName(c.proveedor_id);
-    document.getElementById("openContractDocsBtn").setAttribute("data-contract-id",activeContractId);
     var values=[["Tipo",c.tipo],["Proveedor",supplierName(c.proveedor_id)],["Fecha inicio",fmtDate(c.fecha_inicio)],["Fecha fin",fmtDate(c.fecha_fin)],["Estado",c.estado],["Monto","Bs. "+Number(c.monto||0).toLocaleString("es-BO")]];
     document.getElementById("contractDetailContent").innerHTML='<div class="contract-detail-grid">'+values.map(function(v){return'<div class="contract-detail-item"><span>'+esc(v[0])+'</span><b>'+esc(v[1]||"—")+'</b></div>';}).join("")+"</div>";
-    renderContractDocuments();setDrawer("contractDrawerOverlay",true);
+    setDrawer("contractDrawerOverlay",true);
   }
   function closeContract(){setDrawer("contractDrawerOverlay",false);activeContractId=null;}
   function openContractDocuments(id){
@@ -506,7 +505,6 @@
     document.getElementById("supplierClose").addEventListener("click",closeSupplier);document.getElementById("supplierCancel").addEventListener("click",closeSupplier);document.getElementById("supplierSave").addEventListener("click",saveSupplier);
     document.getElementById("supplierOverlay").addEventListener("click",function(e){if(e.target===this)closeSupplier();});
     document.getElementById("supplierDetailDrawerOverlay").addEventListener("click",function(e){if(e.target===this||e.target.closest("[data-close-supplier-detail]"))closeSupplierDetail();});
-    document.getElementById("supplierDetailEdit").addEventListener("click",function(){var id=supplierDetailId;closeSupplierDetail();openSupplier(id);});
     document.getElementById("supplierGroups").addEventListener("click",function(e){var b=e.target.closest("[data-sgroup]");if(!b)return;document.querySelectorAll("[data-sgroup]").forEach(function(x){x.classList.toggle("active",x===b);});var s=document.querySelector('[data-ssection="'+b.getAttribute("data-sgroup")+'"]');if(s)s.scrollIntoView({block:"start",behavior:"smooth"});});
     function handleSupplierAction(e){
       var d=e.target.closest("[data-sdetail]"),ed=e.target.closest("[data-sedit]"),docs=e.target.closest("[data-sdocs]"),dis=e.target.closest("[data-sdisable]"),co=e.target.closest("[data-scontracts]"),contactsBtn=e.target.closest("[data-contacts]");
@@ -545,8 +543,6 @@
       if(del){var c=contracts.find(function(x){return(x.id_contrato||x.numero_contrato)===del.getAttribute("data-contract-delete");});if(c&&window.confirm("¿Eliminar el contrato "+c.numero_contrato+"?")){var contractId=c.id_contrato||c.numero_contrato;contracts=contracts.filter(function(x){return x!==c;});contractDocs=contractDocs.filter(function(d){return d.contrato_id!==contractId;});saveAll();if(window.CMMSRutas)window.CMMSRutas.syncEntityMeta("contrato",contractPathRecord(c),[]);renderContracts();toast("Contrato eliminado");}}
     });
     document.getElementById("contractDrawerOverlay").addEventListener("click",function(e){if(e.target===this||e.target.closest("[data-close-contract]"))closeContract();});
-    document.getElementById("editContractBtn").addEventListener("click",function(){openContractEdit(activeContractId);});
-    document.getElementById("openContractDocsBtn").addEventListener("click",function(){if(activeContractId)openContractDocuments(activeContractId);});
     document.querySelectorAll("[data-close-contract-edit]").forEach(function(b){b.addEventListener("click",closeContractEdit);});
     document.getElementById("contractEditOverlay").addEventListener("click",function(e){if(e.target===this)closeContractEdit();});
     document.getElementById("saveContractEditBtn").addEventListener("click",saveContractEdit);

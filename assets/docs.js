@@ -387,9 +387,7 @@ function openDocuments(id) {
 function renderDetailDocs(record) {
   const docs = docsFor(record);
   return '<div class="detail-docs">' +
-    '<div class="detail-docs-head"><span>Archivos adjuntos</span>' +
-      '<button class="link-btn" type="button" data-open-docs="' + esc(record.id_equipo) + '">Gestionar documentos</button>' +
-    "</div>" +
+    '<div class="detail-docs-head"><span>Archivos adjuntos</span></div>' +
     (docs.length
       ? '<div class="detail-doc-list">' + docs.map(function (doc) {
           const kind = docFileKind(doc);
@@ -398,16 +396,10 @@ function renderDetailDocs(record) {
           return '<div class="detail-doc">' +
             '<span class="detail-doc-icon ' + kind.cls + ' material-symbols-rounded">' + kind.icon + "</span>" +
             '<div class="detail-doc-main"><b>' + esc(title) + '</b><span>' + esc(doc.tipo) + " · " + docSizeLabel(doc.size) + "</span>" +
-              '<div class="doc-path-box" data-doc-path-box hidden><code>' + esc(path) + "</code></div>" +
-            "</div>" +
-            '<div class="doc-actions">' +
-              '<button class="icon-btn" type="button" data-doc-path="' + esc(doc.id) + '" title="Ver o copiar ruta (' + esc(path) + ')" aria-label="Ver o copiar ruta del archivo">' + docFolderIcon() + "</button>" +
-              '<button class="icon-btn" type="button" data-doc-open="' + esc(doc.id) + '" title="Abrir documento" aria-label="Abrir documento">' + ICONS.eye + "</button>" +
-              '<button class="icon-btn" type="button" data-doc-download="' + esc(doc.id) + '" title="Descargar documento" aria-label="Descargar documento">' + ICONS.download + "</button>" +
             "</div>" +
           "</div>";
         }).join("") + "</div>"
-      : '<p class="detail-doc-empty">Sin documentos adjuntos. Usa «Gestionar documentos» para cargar manuales o certificados.</p>') +
+      : '<p class="detail-doc-empty">Sin documentos adjuntos.</p>') +
     "</div>";
 }
 
