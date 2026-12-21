@@ -40,7 +40,7 @@ echo.
 
 REM Hacer commit con mensaje predefinido
 echo [3/4] Creando commit...
-git commit -m "Reglas Visuales Obligatorias para todas las páginas"
+git commit -m "Uniformización Visual Global, Desarrollo y Bitácora Normativa"
 echo.
 
 REM Push al repositorio remoto

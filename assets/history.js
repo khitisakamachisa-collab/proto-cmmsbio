@@ -36,6 +36,19 @@ function historyNowStamp() {
 
 const CHANGELOG = [
   {
+    version: "0.5.11",
+    date: "2026-12-20",
+    title: "Uniformización global, Desarrollo y Bitácora normativa",
+    changes: [
+      "Tipo: Mejora arquitectónica y normativa.",
+      "Se estableció el orden vertical único: pestañas, KPI, vista/acciones, búsqueda/filtros y datos.",
+      "Equipos incorpora fila estándar de vista y acciones; Repuestos y Herramientas conservan el patrón compartido.",
+      "La bitácora interna de desarrollo se movió a Desarrollo.html y queda visible solo para Desarrollador.",
+      "Bitacora.html ahora contiene Auditoría del Sistema, Cuidado Diario Anexo 11 y Uso/Tecnovigilancia Anexo 15.",
+      "Configuración permite seleccionar Hospital, UGEM, Auditoría o Desarrollador para controlar el acceso de Desarrollo."
+    ]
+  },
+  {
     version: "0.5.10",
     date: "2026-12-20",
     title: "Estándar visual global: cabeceras y acciones",
@@ -322,6 +335,12 @@ let historyFilter = "todos";
 /* ---------- Persistencia ---------- */
 function histSeed() {
   return [
+    {
+      id: historyUuid(), type: "system", at: "2026-12-20T22:54:40",
+      title: "Desarrollo y Bitácora normativa v0.5.11",
+      detail: "Versión 0.5.11 · Desarrollo.html reemplaza la bitácora interna, con acceso exclusivo a Desarrollador. Bitacora.html se convirtió en registro clínico-normativo con Auditoría, Cuidado Diario Anexo 11 y Uso/Tecnovigilancia Anexo 15.",
+      icon: "history_edu"
+    },
     {
       id: historyUuid(), type: "system", at: "2026-12-20T20:40:11",
       title: "Estándar visual global v0.5.10",
@@ -896,6 +915,7 @@ function renderUsageRules() {
         '<p>Todo módulo CRUD/operativo debe incluir una pestaña <b>Diccionario de Datos</b> agrupada con chips, tabla estándar de 7 columnas y Panel Técnico visible solo para Desarrollador. Los formularios Nuevo/Editar, el detalle y Excel/CSV deben compartir exactamente el mismo conjunto de campos y validaciones. Las ayudas dedicadas se centralizan en <code>ayuda/</code>.</p>' +
         '<p>Herramientas separa Inventario y Calibración, Requerimientos Normativos, Cumplimiento Normativo (Anexo 1) e Historial de Préstamos. Cada unidad física conserva N° de Serie, ubicación, costo, vida útil y desgaste; el cumplimiento KPI y la tabla usan el mismo conteo 1×1 con las Tablas 8 y 9. Resguardo registra etapa, estado físico, nota, fotos, acta y alertas de empeoramiento al retorno.</p>' +
         '<p>Repuestos v0.5.9 usa vista Tabla/Tarjetas, acciones de compra, consumo, resguardo, documentos, fotos y QR en dos filas, y conserva el historial de entregas/devoluciones. Crear y Editar comparten el modal de 1024 px; Ver usa drawer sin menú lateral.</p>' +
+        '<p>Desarrollo y Bitácora están separados: Desarrollo.html es interno y exclusivo de Desarrollador; Bitacora.html conserva la auditoría clínica-normativa, Cuidado Diario Anexo 11 y Registro de Uso/Tecnovigilancia Anexo 15.</p>' +
         '<p>La regla de auditoría es append-only: conservar actor, fecha y acción sin editar ni borrar eventos; toda baja debe conservar su respaldo documental. El prototipo guarda datos localmente y no brinda inmutabilidad criptográfica ni protección contra manipulación del navegador; esa garantía requiere persistencia y controles de servidor.</p>' +
       '</div>' +
 

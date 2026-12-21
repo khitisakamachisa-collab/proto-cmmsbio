@@ -60,6 +60,7 @@ let toastTimer = null;
 let dictGroup = "todos";
 let dictQuery = "";
 let equiposPager = null;
+let equipoViewMode = "tabla";
 
 /* ---------- Utilidades ---------- */
 function esc(value) {
@@ -237,12 +238,25 @@ function renderTable() {
   const visible = equiposPager.slice(list);
   const count = document.getElementById("resultCount");
   count.textContent = list.length + " de " + equipos.length + " equipos";
+  const tableCard = document.querySelector("#view-inventario .card");
+  const cardGrid = document.getElementById("equiposCardGrid");
+  if (tableCard) tableCard.hidden = equipoViewMode !== "tabla";
+  if (cardGrid) cardGrid.hidden = equipoViewMode !== "tarjetas";
 
   if (!visible.length) {
     document.getElementById("equiposBody").innerHTML =
       '<tr><td colspan="8"><div class="empty"><span class="ic">' + ICONS.filter + '</span><h3>No hay equipos que coincidan</h3><p>Ajusta la búsqueda o los filtros, o crea un equipo nuevo.</p></div></td></tr>';
+    if (cardGrid) cardGrid.innerHTML = '<div class="empty" style="grid-column:1/-1"><h3>No hay equipos que coincidan</h3></div>';
     return;
   }
+
+  if (cardGrid) cardGrid.innerHTML = visible.map(function (e) {
+    const docCount = typeof docsFor === "function" ? docsFor(e).length : 0;
+    return '<article class="rep-card"><div class="rep-card-head"><div><span class="rep-card-pn">' + esc(e.codigo_interno || "Sin código") + '</span><h3>' + esc(e.nombre_equipo || "Sin nombre") + '</h3></div>' + estadoBadge(e.estado_operativo) + '</div>' +
+      '<dl class="rep-card-meta"><div><dt>Marca / modelo</dt><dd>' + esc(e.marca || "—") + ' · ' + esc(e.modelo || "") + '</dd></div><div><dt>Ubicación</dt><dd>' + esc(e.area_servicio || "—") + '</dd></div></dl>' +
+      '<div class="rep-card-bottom"><span><b>Criticidad</b> ' + esc(e.criticidad || "—") + '</span></div>' +
+      '<div class="action-stack rep-card-actions"><div class="action-line"><button class="icon-btn" data-action="docs" data-id="' + esc(e.id_equipo) + '" title="Documentos (' + docCount + ')"><span class="ic material-symbols-rounded">folder_open</span></button><button class="icon-btn" data-action="photos" data-id="' + esc(e.id_equipo) + '" title="Fotos"><span class="ic material-symbols-rounded">photo_camera</span></button><button class="icon-btn" data-action="qr" data-id="' + esc(e.id_equipo) + '" title="Etiqueta QR"><span class="ic material-symbols-rounded">qr_code_2</span></button></div><div class="action-line"><button class="icon-btn" data-action="view" data-id="' + esc(e.id_equipo) + '" title="Ver"><span class="ic material-symbols-rounded">visibility</span></button><button class="icon-btn" data-action="edit" data-id="' + esc(e.id_equipo) + '" title="Editar"><span class="ic material-symbols-rounded">edit</span></button><button class="icon-btn danger" data-action="delete" data-id="' + esc(e.id_equipo) + '" title="Eliminar"><span class="ic material-symbols-rounded">delete</span></button></div></div></article>';
+  }).join("");
 
   document.getElementById("equiposBody").innerHTML = visible.map(function (e) {
     const inactive = e.estado_registro === "Inactivo";
@@ -262,7 +276,9 @@ function renderTable() {
       '<td>' + estadoBadge(e.estado_operativo) + '</td>' +
       '<td>' + vital + '</td>' +
       '<td class="td-actions"><div class="action-stack">' +
-        '<div class="action-line"><button class="icon-btn doc-action" data-action="docs" data-id="' + esc(e.id_equipo) + '" title="Documentos (' + docCount + ')" aria-label="Documentos: ' + docCount + '"><span class="ic material-symbols-rounded" aria-hidden="true">folder_open</span>' + (docCount ? '<span class="doc-badge">' + docCount + "</span>" : "") + "</button></div>" +
+        '<div class="action-line"><button class="icon-btn doc-action" data-action="docs" data-id="' + esc(e.id_equipo) + '" title="Documentos (' + docCount + ')" aria-label="Documentos: ' + docCount + '"><span class="ic material-symbols-rounded" aria-hidden="true">folder_open</span>' + (docCount ? '<span class="doc-badge">' + docCount + "</span>" : "") + "</button>" +
+        '<button class="icon-btn" data-action="photos" data-id="' + esc(e.id_equipo) + '" title="Fotos" aria-label="Fotos"><span class="ic material-symbols-rounded" aria-hidden="true">photo_camera</span></button>' +
+        '<button class="icon-btn" data-action="qr" data-id="' + esc(e.id_equipo) + '" title="Etiqueta QR" aria-label="Etiqueta QR"><span class="ic material-symbols-rounded" aria-hidden="true">qr_code_2</span></button></div>' +
         '<div class="action-line"><button class="icon-btn" data-action="view" data-id="' + esc(e.id_equipo) + '" title="Ver detalle" aria-label="Ver detalle">' + ICONS.eye + '</button>' +
         '<button class="icon-btn" data-action="edit" data-id="' + esc(e.id_equipo) + '" title="Editar" aria-label="Editar">' + ICONS.pencil + '</button>' +
         '<button class="icon-btn danger" data-action="delete" data-id="' + esc(e.id_equipo) + '" title="Eliminar" aria-label="Eliminar">' + ICONS.trash + '</button></div>' +
@@ -445,6 +461,13 @@ function bindEvents() {
     document.getElementById("filterCategoria").value = "";
     renderTable();
   });
+  document.querySelectorAll("[data-equipo-view]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      equipoViewMode = button.dataset.equipoView;
+      document.querySelectorAll("[data-equipo-view]").forEach(function (b) { b.classList.toggle("active", b === button); });
+      renderTable();
+    });
+  });
 
   document.querySelectorAll(".nav-item[data-view]").forEach(function (btn) {
     btn.addEventListener("click", function () { switchView(btn.dataset.view); });
@@ -470,10 +493,35 @@ function bindEvents() {
       else if (btn.dataset.action === "edit" && typeof openForm === "function") openForm(id);
       else if (btn.dataset.action === "delete" && typeof requestDelete === "function") requestDelete(id);
       else if (btn.dataset.action === "docs" && typeof openDocuments === "function") openDocuments(id);
+      else if (btn.dataset.action === "photos" && typeof openForm === "function") openForm(id);
+      else if (btn.dataset.action === "qr") {
+        const record = equipos.find(function (item) { return item.id_equipo === id; });
+        if (record) {
+          askConfirm({
+            title: "Etiqueta QR / Identificación",
+            message: "Código UGEM asignado: <strong>UGEM-" + esc(record.codigo_interno || record.id_equipo) + "</strong>",
+            confirmLabel: "Aceptar",
+            tone: "primary",
+            onConfirm: function () {}
+          });
+        }
+      }
       return;
     }
     const tr = e.target.closest("tr[data-id]");
     if (tr && typeof openDetail === "function") openDetail(tr.dataset.id);
+  });
+
+  document.getElementById("equiposCardGrid").addEventListener("click", function (e) {
+    const btn = e.target.closest("button[data-action]");
+    if (!btn) return;
+    e.stopPropagation();
+    const id = btn.dataset.id;
+    if (btn.dataset.action === "view" && typeof openDetail === "function") openDetail(id);
+    else if (btn.dataset.action === "edit" && typeof openForm === "function") openForm(id);
+    else if (btn.dataset.action === "delete" && typeof requestDelete === "function") requestDelete(id);
+    else if (btn.dataset.action === "docs" && typeof openDocuments === "function") openDocuments(id);
+    else if (btn.dataset.action === "photos" && typeof openForm === "function") openForm(id);
   });
 
   document.getElementById("resetBtn").addEventListener("click", function () {

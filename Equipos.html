@@ -22,9 +22,6 @@
         <p class="page-sub">Administra el parque tecnológico de la institución. Cada registro reúne identificación, riesgo, ubicación, estado y mantenimiento.</p>
       </div>
       <div class="head-actions">
-        <button class="btn primary" id="newBtn"><span class="ic" data-icon="plus"></span>Nuevo equipo</button>
-        <button class="btn" id="importBtn" title="Importar equipos desde Excel o CSV"><span class="ic" data-icon="upload"></span>Importar</button>
-        <button class="btn" id="exportBtn" title="Descargar Excel con equipos, diccionario y resumen"><span class="ic" data-icon="download"></span>Exportar Excel</button>
         <button class="help-btn" type="button" data-help="equipos" title="Ayuda sobre Equipos" aria-label="Ayuda sobre Equipos"><span class="material-symbols-rounded" aria-hidden="true">help</span></button>
       </div>
     </header>
@@ -38,6 +35,17 @@
 
     <section class="tab-panel" data-panel="inventario" id="view-inventario">
       <div class="stats" id="stats"></div>
+      <div class="rep-view-row">
+        <div class="segmented rep-view-toggle" aria-label="Vista del inventario">
+          <button class="segment active" type="button" data-equipo-view="tabla"><span class="ic material-symbols-rounded" aria-hidden="true">table_rows</span>Tabla</button>
+          <button class="segment" type="button" data-equipo-view="tarjetas"><span class="ic material-symbols-rounded" aria-hidden="true">grid_view</span>Tarjetas</button>
+        </div>
+        <div class="tools-action-buttons rep-action-buttons" aria-label="Acciones principales de Equipos">
+          <button class="btn" type="button" id="importBtn" title="Importar equipos desde Excel o CSV"><span class="ic" data-icon="upload"></span>Importar</button>
+          <button class="btn" type="button" id="exportBtn" title="Descargar Excel con equipos y diccionario"><span class="ic" data-icon="download"></span>Exportar</button>
+          <button class="btn primary" type="button" id="newBtn"><span class="ic" data-icon="plus"></span>Nuevo equipo</button>
+        </div>
+      </div>
 
       <div class="filters">
         <div class="search">
@@ -70,6 +78,7 @@
           </table>
         </div>
       </div>
+      <div class="rep-card-grid" id="equiposCardGrid" hidden></div>
       <div class="pagination" id="equiposPagination"></div>
     </section>
 

@@ -22,6 +22,7 @@
     { id: "reportes", label: "Reportes", icon: "bar_chart", href: "Reportes.html" },
     { id: "usuarios", label: "Usuarios", icon: "group", href: "Usuarios.html" },
     { id: "configuracion", label: "Configuración", icon: "settings", href: "Configuracion.html" },
+    { id: "desarrollo", label: "Desarrollo", icon: "code", href: "Desarrollo.html", separated: true, developerOnly: true },
     { id: "bitacora", label: "Bitácora", icon: "history_edu", href: "Bitacora.html", separated: true }
   ];
 
@@ -118,12 +119,19 @@
       purpose: "Permitir que el sistema se adapte a diferentes instituciones sin tocar el código fuente.",
       limit: "Cambios estructurales profundos (migrar de SQLite a PostgreSQL) requieren intervención técnica."
     },
+    desarrollo: {
+      title: "Desarrollo y Control de Cambios",
+      icon: "code",
+      desc: "Registro interno de versiones, decisiones técnicas, próximos pasos y reglas de uso.",
+      purpose: "Mantener trazabilidad del desarrollo y orientar cambios futuros del prototipo.",
+      limit: "Visible únicamente para la cuenta o modo Desarrollador."
+    },
     bitacora: {
       title: "Bitácora",
       icon: "history_edu",
-      desc: "Página interna que documenta la evolución del software, versiones, cambios y guía visual.",
-      purpose: "Mantener trazabilidad del desarrollo, garantizar consistencia visual y servir como hoja de ruta.",
-      limit: "Es de uso exclusivo interno (desarrollador/tutor). No aporta valor operativo al hospital."
+      desc: "Registro clínico-normativo de auditoría, cuidado diario y tecnovigilancia.",
+      purpose: "Documentar acciones, verificaciones del Anexo 11 y eventos de uso del Anexo 15.",
+      limit: "Los registros locales requieren controles de servidor para garantizar inmutabilidad criptográfica."
     }
   };
 
@@ -144,13 +152,35 @@
     return PAGES[1];
   }
 
+  function isDeveloperRole() {
+    var keys = ["cmms_biomedico_modo", "cmms_biomedico_cuenta", "cmms_biomedico_role", "cmms_biomedico_rol"];
+    for (var i = 0; i < keys.length; i++) {
+      try {
+        var value = String(localStorage.getItem(keys[i]) || "").toLowerCase();
+        if (/desarrollador|developer/.test(value)) return true;
+      } catch (e) { /* almacenamiento no disponible */ }
+    }
+    return false;
+  }
+
+  function visiblePages() {
+    return PAGES.filter(function (page) {
+      return !page.developerOnly || isDeveloperRole();
+    });
+  }
+
   /* ---------- Sidebar ---------- */
   function buildSidebar() {
     var app = document.querySelector(".app");
     if (!app || document.getElementById("appSidebar")) return;
     var active = pageId();
 
-    var nav = PAGES.map(function (p) {
+    if (pageId() === "desarrollo" && !isDeveloperRole()) {
+      window.location.replace("Bitacora.html");
+      return;
+    }
+
+    var nav = visiblePages().map(function (p) {
       var cls = "nav-item" + (p.id === active ? " active" : "");
       var sep = p.separated ? '<div class="nav-sep" role="separator"></div>' : "";
       return sep +

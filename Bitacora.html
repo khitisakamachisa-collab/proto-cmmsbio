@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>CMMS-BioAI · Bitácora</title>
-  <script>document.documentElement.setAttribute("data-theme", "claro"); try { if (localStorage.getItem("cmms_biomedico_sidebar_v1") === "collapsed") document.documentElement.classList.add("sidebar-collapsed"); } catch (e) { /* persistencia no disponible */ }</script>
+  <title>CMMS-BioAI · Bitácora Normativa</title>
+  <script>document.documentElement.setAttribute("data-theme","claro"); try { if(localStorage.getItem("cmms_biomedico_sidebar_v1")==="collapsed") document.documentElement.classList.add("sidebar-collapsed"); } catch(e){} </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
@@ -17,108 +17,39 @@
   <main class="main">
     <header class="page-head">
       <div>
-        <div class="eyebrow">Desarrollo y referencia</div>
+        <div class="eyebrow">RM 0129/2026 · Registro clínico-normativo</div>
         <div class="page-title"><span class="page-title-icon"><span class="ic material-symbols-rounded" aria-hidden="true">history_edu</span></span><h1>Bitácora</h1></div>
-        <p class="page-sub">Registro de cambios del prototipo, próximos pasos y guía visual. Es una página de uso interno para el desarrollador y el tutor.</p>
+        <p class="page-sub">Auditoría del sistema, Cuidado Diario Anexo 11 y Registro de Uso y Tecnovigilancia Anexo 15.</p>
       </div>
-      <div class="head-actions">
-        <button class="btn" id="downloadLogBtn"><span class="ic material-symbols-rounded" aria-hidden="true">download</span>Descargar bitácora</button>
-        <button class="help-btn" type="button" data-help="bitacora" title="Ayuda sobre Bitácora" aria-label="Ayuda sobre Bitácora"><span class="material-symbols-rounded" aria-hidden="true">help</span></button>
-      </div>
+      <div class="head-actions"><button class="help-btn" type="button" data-help="bitacora" title="Ayuda sobre Bitácora" aria-label="Ayuda sobre Bitácora"><span class="material-symbols-rounded" aria-hidden="true">help</span></button></div>
     </header>
 
-    <div class="tabs" id="historyTabs" role="tablist" aria-label="Secciones de Bitácora">
-      <button class="tab active" type="button" data-tab="actividad" role="tab"><span class="ic material-symbols-rounded" aria-hidden="true">history</span>Actividad</button>
-      <button class="tab" type="button" data-tab="cambios" role="tab"><span class="ic material-symbols-rounded" aria-hidden="true">list_alt</span>Registro de cambios</button>
-      <button class="tab" type="button" data-tab="notas" role="tab"><span class="ic material-symbols-rounded" aria-hidden="true">note</span>Próximos pasos</button>
-      <button class="tab" type="button" data-tab="guia" role="tab"><span class="ic material-symbols-rounded" aria-hidden="true">palette</span>Guía de estilo visual</button>
-      <button class="tab" type="button" data-tab="reglas" role="tab"><span class="ic material-symbols-rounded" aria-hidden="true">rule</span>Reglas de Uso</button>
+    <div class="tabs" data-tabs role="tablist" aria-label="Secciones de la Bitácora Normativa">
+      <button class="tab active" type="button" data-tab="auditoria" role="tab" aria-selected="true"><span class="ic material-symbols-rounded" aria-hidden="true">manage_search</span>Auditoría del Sistema</button>
+      <button class="tab" type="button" data-tab="cuidado" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">health_and_safety</span>Cuidado Diario (Anexo 11)</button>
+      <button class="tab" type="button" data-tab="tecnovigilancia" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">report</span>Uso y Tecnovigilancia (Anexo 15)</button>
     </div>
 
-    <div class="tab-panel" data-history="actividad">
-      <div class="history-summary" id="historySummary"></div>
-      <div class="history-toolbar">
-        <select class="select filter-select" id="historyFilter" aria-label="Filtrar actividad"></select>
-        <button class="link-btn" id="clearHistory">Limpiar historial</button>
-        <div class="result-count" id="historyCount"></div>
-      </div>
-      <div class="card"><div id="activityList"></div></div>
-    </div>
+    <section class="tab-panel" data-panel="auditoria">
+      <div class="dict-toolbar"><div class="search"><span class="ic material-symbols-rounded" aria-hidden="true">search</span><input class="input" id="auditSearch" type="search" placeholder="Buscar usuario, módulo o acción"></div><select class="select filter-select" id="auditType"><option value="">Todos los tipos</option><option>Crear</option><option>Modificar</option><option>Eliminar</option><option>Exportar</option><option>Acceso</option></select></div>
+      <div class="card"><div class="table-wrap"><table class="data"><thead><tr><th>Fecha y hora</th><th>Usuario / rol</th><th>Módulo / anexo</th><th>Tipo</th><th>Acción registrada</th></tr></thead><tbody id="auditBody"></tbody></table></div></div>
+    </section>
 
-    <div class="tab-panel" data-history="cambios" hidden>
-      <div class="card changelog-card">
-        <div class="card-head">
-          <h3>Versiones del prototipo</h3>
-          <span class="chip" id="currentVersion"></span>
-        </div>
-        <div id="changelogList"></div>
-      </div>
-    </div>
+    <section class="tab-panel" data-panel="cuidado" hidden>
+      <div class="dict-toolbar"><p class="panel-intro" style="margin:0;flex:1">Verificación diaria de limpieza, desinfección y estado operativo por equipo y servicio.</p><button class="btn primary" type="button" id="dailyAdd"><span class="ic material-symbols-rounded" aria-hidden="true">add</span>Nuevo registro</button></div>
+      <div class="card"><div class="table-wrap"><table class="data"><thead><tr><th>Fecha / turno</th><th>Equipo / código</th><th>Servicio</th><th>Limpieza</th><th>Desinfección</th><th>Verificación</th><th>Responsable</th><th>Observación</th></tr></thead><tbody id="dailyBody"></tbody></table></div></div>
+    </section>
 
-    <div class="tab-panel" data-history="notas" hidden>
-      <div class="card note-form-card">
-        <h3>Nueva nota</h3>
-        <p>Registra ideas, pendientes o decisiones para el próximo cambio mayor.</p>
-        <form id="noteForm">
-          <div class="field">
-            <label for="noteTitle">Título</label>
-            <input class="input" id="noteTitle" name="title" maxlength="120" placeholder="Ej.: Definir roles de usuario" required>
-          </div>
-          <div class="field">
-            <label for="noteTag">Tipo</label>
-            <select class="select" id="noteTag" name="tag">
-              <option>Pendiente</option>
-              <option>Idea</option>
-              <option>Decisión</option>
-              <option>Cambio mayor</option>
-              <option>Guía</option>
-            </select>
-          </div>
-          <div class="field full">
-            <label for="noteText">Detalle</label>
-            <textarea class="input" id="noteText" name="text" rows="3" placeholder="Contexto, alcance o criterios…" required></textarea>
-          </div>
-          <button class="btn primary" type="submit"><span class="ic material-symbols-rounded" aria-hidden="true">note_add</span>Agregar nota</button>
-        </form>
-      </div>
-      <div id="notesList"></div>
-    </div>
-
-    <div class="tab-panel" data-history="guia" hidden>
-      <div id="guideContent"></div>
-    </div>
-
-    <div class="tab-panel" data-history="reglas" hidden>
-      <div id="usageRulesContent"></div>
-    </div>
+    <section class="tab-panel" data-panel="tecnovigilancia" hidden>
+      <div class="dict-toolbar"><p class="panel-intro" style="margin:0;flex:1">Trazabilidad de horas de uso, incidentes, eventos adversos y acciones correctivas.</p><button class="btn primary" type="button" id="useAdd"><span class="ic material-symbols-rounded" aria-hidden="true">add</span>Nuevo registro</button></div>
+      <div class="card"><div class="table-wrap"><table class="data"><thead><tr><th>Fecha</th><th>Equipo / código</th><th>Horas de uso</th><th>Incidente / evento</th><th>Clasificación</th><th>Acción / reporte</th><th>Responsable</th></tr></thead><tbody id="useBody"></tbody></table></div></div>
+    </section>
   </main>
 </div>
 
-<!-- Confirmación -->
-<div class="overlay" id="confirmOverlay" aria-hidden="true">
-  <div class="modal small" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
-    <div class="modal-head">
-      <div><h2 class="modal-title" id="confirmTitle">Confirmar</h2></div>
-      <button class="icon-btn" id="confirmClose" aria-label="Cerrar"><span class="ic material-symbols-rounded" aria-hidden="true">close</span></button>
-    </div>
-    <div class="confirm-body" id="confirmBody"></div>
-    <div class="modal-foot">
-      <div></div>
-      <div class="modal-foot-actions">
-        <button class="btn" id="confirmCancel">Cancelar</button>
-        <button class="btn danger" id="confirmOk">Confirmar</button>
-      </div>
-    </div>
-  </div>
-</div>
-
+<div class="overlay" id="normRecordOverlay" aria-hidden="true"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="normRecordTitle"><div class="modal-head"><div><h2 class="modal-title" id="normRecordTitle">Nuevo registro</h2><div class="modal-sub" id="normRecordSub"></div></div><button class="icon-btn" type="button" id="normRecordClose" aria-label="Cerrar"><span class="ic material-symbols-rounded" aria-hidden="true">close</span></button></div><form id="normRecordForm"><div class="modal-body" id="normRecordBody"></div><div class="modal-foot"><div></div><div class="modal-foot-actions"><button class="btn" type="button" id="normRecordCancel">Cancelar</button><button class="btn primary" type="submit">Guardar registro</button></div></div></form></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-<script src="assets/vendor/xlsx.full.min.js"></script>
 <script src="assets/shell.js"></script>
-<script src="assets/bitacora.js"></script>
-<script src="assets/history.js"></script>
-<script src="assets/export.js"></script>
-<script>document.addEventListener("DOMContentLoaded", function () { if (typeof initHistory === "function") initHistory(); });</script>
+<script src="assets/bitacora-normativa.js"></script>
 </body>
 </html>
