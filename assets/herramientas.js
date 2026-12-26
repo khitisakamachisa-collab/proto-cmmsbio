@@ -385,11 +385,12 @@
 
   function toolActionStack(tool, count, extraClass) {
     var id = esc(tool.id_herramienta);
+    var photoCount = Array.isArray(tool.fotos) ? tool.fotos.length : 0;
     return '<div class="row-actions-stack' + (extraClass ? " " + extraClass : "") + '">' +
       '<div class="action-line">' +
-        '<button class="icon-btn doc-action" type="button" data-tool-docs="' + id + '" title="Documentos: ' + count + '" aria-label="Documentos: ' + count + '"><span class="ic material-symbols-rounded" aria-hidden="true">folder_open</span>' +
+        '<button class="icon-btn doc-action" type="button" data-tool-docs="' + id + '" title="Documentos: ' + count + '" aria-label="Documentos: ' + count + '"><span class="ic material-symbols-rounded" aria-hidden="true">attach_file</span>' +
           (count ? '<span class="doc-badge">' + count + "</span>" : "") + "</button>" +
-        '<button class="icon-btn" type="button" data-tool-photos="' + id + '" title="Fotografías" aria-label="Fotografías"><span class="ic material-symbols-rounded" aria-hidden="true">photo_camera</span></button>' +
+        '<button class="icon-btn doc-action" type="button" data-tool-photos="' + id + '" title="Fotos (' + photoCount + ')" aria-label="Fotos: ' + photoCount + '"><span class="ic material-symbols-rounded" aria-hidden="true">photo_camera</span>' + (photoCount ? '<span class="doc-badge">' + photoCount + '</span>' : '') + '</button>' +
         '<button class="icon-btn" type="button" data-tool-qr="' + id + '" title="Etiqueta QR / Identificación" aria-label="Etiqueta QR o identificación"><span class="ic material-symbols-rounded" aria-hidden="true">qr_code_2</span></button>' +
         '<button class="icon-btn" type="button" data-tool-custody="' + id + '" title="Resguardo / Préstamo" aria-label="Resguardo o préstamo"><span class="ic material-symbols-rounded" aria-hidden="true">swap_horiz</span></button>' +
       '</div><div class="action-line">' +
@@ -871,8 +872,7 @@
       '<div class="field"><label for="toolCode">Código interno <span class="req">*</span></label><input class="input" id="toolCode" maxlength="40" required></div>' +
       '<div class="field full"><label for="toolName">Nombre de la herramienta o equipo <span class="req">*</span></label>' + nameFieldMarkup(category, name) + "</div>" +
       '<div class="field"><label for="toolBrand">Marca</label><input class="input" id="toolBrand" maxlength="80"></div>' +
-      '<div class="field"><label for="toolModel">Modelo</label><input class="input" id="toolModel" maxlength="80"></div>';
-    var visual =
+      '<div class="field"><label for="toolModel">Modelo</label><input class="input" id="toolModel" maxlength="80"></div>' +
       '<div class="field full"><label for="toolSerial">Número de Serie <span class="req">*</span></label><input class="input" id="toolSerial" maxlength="80" required></div>';
     var classification =
       '<div class="field"><label for="toolCategory">Categoría <span class="req">*</span></label><select class="select" id="toolCategory" required>' +
@@ -902,7 +902,6 @@
       '<div class="field full"><label for="toolResponsibleName">Responsable de resguardo</label><input class="input" id="toolResponsibleName" maxlength="120"></div>' +
       '<div class="field full"><label for="toolNotes">Observaciones</label><textarea class="input" id="toolNotes" rows="3" maxlength="500"></textarea></div>';
     return toolFormSection("identificacion","Identificación",identification) +
-      toolFormSection("visual","Identificación Visual",visual) +
       toolFormSection("clasificacion","Clasificación y Norma",classification) +
       toolFormSection("metrologia","Metrología",metrology) +
       toolFormSection("inventario","Inventario y Vida Útil",inventory) +
@@ -920,7 +919,7 @@
     var name = tool ? tool.nombre_equipo : "";
     document.getElementById("toolFormFields").innerHTML = toolFormMarkup(tool, category, name);
     var groups = [
-      ["identificacion","Identificación"],["visual","Id. Visual"],["clasificacion","Clasificación"],
+      ["identificacion","Identificación"],["clasificacion","Clasificación"],
       ["metrologia","Metrología"],["inventario","Inventario"],["resguardo","Resguardo"]
     ];
     document.getElementById("toolFormGroups").innerHTML = groups.map(function (group) {
@@ -1110,7 +1109,6 @@
       '<section class="detail-group" id="tool-detail-identificacion"><h4>Identificación</h4><dl>' +
       detailRow("ID herramienta", tool.id_herramienta) + detailRow("Código interno", tool.codigo_interno) +
       detailRow("Nombre", tool.nombre_equipo) + detailRow("Marca", tool.marca) + detailRow("Modelo", tool.modelo) +
-      "</dl></section><section class=\"detail-group\" id=\"tool-detail-visual\"><h4>Identificación Visual</h4><dl>" +
       detailRow("Número de Serie", tool.numero_serie) + "</dl></section>" +
       '<section class="detail-group" id="tool-detail-clasificacion"><h4>Clasificación y Norma</h4><dl>' +
       detailRow("Categoría", tool.categoria) + detailRow("Requiere calibración", tool.requiere_calibracion) +
@@ -1237,7 +1235,10 @@
     var tool = photoToolId ? findTool(photoToolId) : null;
     if (!tool) return;
     var body = document.getElementById("toolPhotoBody");
+    var folderPath = "uploads/HERRAMIENTAS/" + (tool.codigo_interno || tool.id_herramienta);
+    var folderBar = '<div class="media-folder-path"><span class="ic material-symbols-rounded" aria-hidden="true">folder_open</span><div><small>Carpeta contenedora</small><code>' + esc(folderPath) + '</code></div></div>';
     body.innerHTML =
+      folderBar +
       '<div class="field"><label for="toolPhotoInput">Subir fotografía (estado, placa o accesorios)</label><input class="input" type="file" id="toolPhotoInput" accept="image/*"><small class="field-hint">Máximo 1,2 MB por imagen.</small></div>' +
       (tool.fotos && tool.fotos.length
         ? '<div class="tools-photo-grid">' + tool.fotos.map(function (photo) {
@@ -1245,6 +1246,7 @@
           return '<article class="tools-photo-card"><img src="' + esc(photo.url) + '" alt="Fotografía de ' + esc(tool.nombre_equipo) + '">' +
             '<div class="tools-photo-card-foot"><span class="tools-photo-name" title="' + esc(photo.name) + '">' + esc(photo.name || "Fotografía") + '</span>' +
             '<span class="action-line"><button class="icon-btn" type="button" data-tool-photo-view="' + esc(photoId) + '" title="Ver fotografía" aria-label="Ver fotografía"><span class="ic material-symbols-rounded">visibility</span></button>' +
+            '<a class="icon-btn" href="' + esc(photo.url) + '" download="' + esc(photo.name || "fotografia") + '" title="Descargar" aria-label="Descargar fotografía"><span class="ic material-symbols-rounded">download</span></a>' +
             '<button class="icon-btn danger" type="button" data-tool-photo-delete="' + esc(photoId) + '" title="Eliminar fotografía" aria-label="Eliminar fotografía"><span class="ic material-symbols-rounded">delete</span></button></span></div></article>';
         }).join("") + "</div>"
         : '<div class="empty"><span class="ic material-symbols-rounded">photo_camera</span><h3>Sin fotografías</h3><p>Agrega una imagen del estado, placa o accesorios.</p></div>');
@@ -1478,6 +1480,7 @@
       eyebrow: "Expediente de herramienta",
       title: "Documentos y Certificados",
       subtitle: tool.codigo_interno + " · " + tool.nombre_equipo,
+      folder: "uploads/HERRAMIENTAS/" + (tool.codigo_interno || tool.id_herramienta),
       documents: function () { return tool.documentos || []; },
       id: "id_documento",
       name: "name",
@@ -1706,7 +1709,7 @@
     ["Identificación","nombre_equipo","Texto","Sí","FK normativa","Nombre normalizado del activo.","Coincide con Tablas 8 y 9","MVP"],
     ["Identificación","marca","Texto","No","—","Marca comercial del fabricante.","Texto libre","MVP"],
     ["Identificación","modelo","Texto","No","—","Modelo comercial del activo.","Texto libre","MVP"],
-    ["Identificación Visual","numero_serie","Texto","Sí","Única","Individualiza la unidad física y genera QR UGEM-CODIGO.","N° único por unidad","MVP"],
+    ["Identificación","numero_serie","Texto","Sí","Única","Individualiza la unidad física y genera QR UGEM-CODIGO.","N° único por unidad","MVP"],
     ["Clasificación y Norma","categoria","Lista","Sí","—","Clasifica herramienta o equipamiento UGEM.","Manual / Básico / Especializado / Ofimática / Otro","MVP"],
     ["Clasificación y Norma","requiere_calibracion","Booleano","Sí","—","Determina si aplica metrología.","Sí / No","MVP"],
     ["Clasificación y Norma","estado_equipo","Lista","Sí","—","Estado operativo de la unidad.","Operativo / En Calibración / Fuera de Servicio / Dado de Baja","MVP"],
@@ -1728,11 +1731,11 @@
   ];
 
   var TOOL_DICT_GROUPS = [
-    ["todos","Todos",24],["identificacion","Identificación",5],["visual","Identificación Visual",1],
+    ["todos","Todos",24],["identificacion","Identificación",6],
     ["clasificacion","Clasificación y Norma",3],["metrologia","Metrología",5],
     ["inventario","Inventario y Vida Útil",7],["resguardo","Resguardo y Custodia",3]
   ];
-  var TOOL_FORM_COUNTS = { identificacion:5, visual:1, clasificacion:3, metrologia:5, inventario:7, resguardo:3 };
+  var TOOL_FORM_COUNTS = { identificacion:6, clasificacion:3, metrologia:5, inventario:7, resguardo:3 };
   var toolDictGroup = "todos";
   var toolDictQuery = "";
 
@@ -1759,7 +1762,7 @@
     var host = document.getElementById("toolDictionaryView");
     if (!host) return;
     var groupMap = {
-      identificacion:"Identificación", visual:"Identificación Visual",
+      identificacion:"Identificación",
       clasificacion:"Clasificación y Norma", metrologia:"Metrología",
       inventario:"Inventario y Vida Útil", resguardo:"Resguardo y Custodia"
     };
@@ -1768,7 +1771,7 @@
         '" data-tool-dict-group="' + group[0] + '">' + esc(group[1]) + " · " + group[2] + "</button>";
     }).join("");
     var selectedGroups = toolDictGroup === "todos" ? null : [groupMap[toolDictGroup]];
-    var sections = (selectedGroups || ["Identificación","Identificación Visual","Clasificación y Norma","Metrología","Inventario y Vida Útil","Resguardo y Custodia"]).map(function (groupName) {
+    var sections = (selectedGroups || ["Identificación","Clasificación y Norma","Metrología","Inventario y Vida Útil","Resguardo y Custodia"]).map(function (groupName) {
       var fields = TOOL_DICTIONARY.filter(function (field) {
         if (field[0] !== groupName) return false;
         return !toolDictQuery || normalizeHeader(field.join(" ")).indexOf(toolDictQuery) >= 0;

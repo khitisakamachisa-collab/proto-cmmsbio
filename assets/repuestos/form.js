@@ -11,6 +11,7 @@ let repFormProgress = null;
 let repFormScrollTick = false;
 let repGroupLockUntil = 0;
 const REP_MEDIA_FIELDS = new Set(["foto_url", "etiqueta_placa_url"]);
+const REP_FORM_ATTACHMENT_FIELDS = new Set(["codigo_qr", "foto_url", "etiqueta_placa_url", "qr_imagen_url", "manual_url"]);
 const REP_MEDIA_LS_KEY = "cmms_biomedico_repuestos_medios_v1";
 
 function repLoadMediaMap() {
@@ -177,11 +178,14 @@ function repOpenForm(id) {
   document.getElementById("repFormSave").textContent = isEdit ? "Guardar cambios" : "Crear repuesto";
 
   repFormGroups.innerHTML = REP_GROUPS.map(function (g) {
-    const n = REP_FIELDS.filter(function (f) { return f.grupo === g.id; }).length;
+    const n = REP_FIELDS.filter(function (f) {
+      return f.grupo === g.id && !REP_FORM_ATTACHMENT_FIELDS.has(f.campo);
+    }).length;
+    if (!n) return "";
     return '<button type="button" class="form-group-btn" data-goto="' + g.id + '"><span>' + esc(g.label) + '</span><span class="count">' + n + "</span></button>";
   }).join("");
 
-  repFormScroll.innerHTML = REP_GROUPS.map(function (g) { return repRenderSection(g, record); }).join("");
+  repFormScroll.innerHTML = REP_GROUPS.map(function (g) { return repRenderSection(g, record); }).filter(Boolean).join("");
   repOpenOverlay("formOverlay");
   repFormScroll.scrollTop = 0;
   repUpdateProgress();
@@ -194,7 +198,10 @@ function repOpenForm(id) {
 }
 
 function repRenderSection(group, record) {
-  const fields = REP_FIELDS.filter(function (f) { return f.grupo === group.id; });
+  const fields = REP_FIELDS.filter(function (f) {
+    return f.grupo === group.id && !REP_FORM_ATTACHMENT_FIELDS.has(f.campo);
+  });
+  if (!fields.length) return "";
   return '<section class="form-section" id="repsec_' + group.id + '" data-group="' + group.id + '">' +
     "<h3>" + esc(group.label) + "</h3>" +
     '<p class="sec-desc">' + esc(group.desc) + "</p>" +
@@ -524,15 +531,9 @@ function repOpenDetail(id) {
 
   const skip = { stock_actual: 1, stock_minimo: 1, stock_maximo: 1 };
   const body = REP_GROUPS.map(function (g) {
-    if (g.id === "IdentificacionVisual") {
-      return '<div class="detail-group"><h4>Identificación Visual</h4><div class="detail-media">' +
-        repVisualCodeCard(record.codigo_qr) +
-        repVisualImageCard("Fotografía", "foto_url", "photo_camera") +
-        repVisualImageCard("Etiqueta de placa", "etiqueta_placa_url", "badge") +
-      "</div></div>";
-    }
     const rows = REP_FIELDS.filter(function (f) {
-      return f.grupo === g.id && !skip[f.campo] && !REP_MEDIA_FIELDS.has(f.campo);
+      return f.grupo === g.id && !skip[f.campo] &&
+        !REP_MEDIA_FIELDS.has(f.campo) && !REP_FORM_ATTACHMENT_FIELDS.has(f.campo);
     }).map(function (f) {
       const value = record[f.campo];
       if (value === "" || value == null) return "";

@@ -124,7 +124,7 @@
   function supplierActionStack(s,docCount,extraClass){
     var id=esc(s.id_proveedor);
     return "<div class=\"row-actions-stack"+(extraClass?" "+extraClass:"")+"\">" +
-      "<div class=\"action-line\"><button class=\"icon-btn doc-action\" type=\"button\" data-sdocs=\"" + id + "\" title=\"Documentos: " + docCount + "\" aria-label=\"Documentos: " + docCount + "\"><span class=\"ic material-symbols-rounded\" aria-hidden=\"true\">folder_open</span>" + (docCount?"<span class=\"doc-badge\">" + docCount + "</span>":"") + "</button>" +
+      "<div class=\"action-line\"><button class=\"icon-btn doc-action\" type=\"button\" data-sdocs=\"" + id + "\" title=\"Documentos: " + docCount + "\" aria-label=\"Documentos: " + docCount + "\"><span class=\"ic material-symbols-rounded\" aria-hidden=\"true\">attach_file</span>" + (docCount?"<span class=\"doc-badge\">" + docCount + "</span>":"") + "</button>" +
       "<button class=\"icon-btn\" type=\"button\" data-scontracts=\"" + id + "\" title=\"Ver contratos\" aria-label=\"Ver contratos asociados\"><span class=\"ic material-symbols-rounded\" aria-hidden=\"true\">description</span></button></div>" +
       "<div class=\"action-line\"><button class=\"icon-btn\" type=\"button\" data-sdetail=\"" + id + "\" title=\"Ver detalle\" aria-label=\"Ver detalle del proveedor\"><span class=\"ic material-symbols-rounded\" aria-hidden=\"true\">visibility</span></button>" +
       "<button class=\"icon-btn\" type=\"button\" data-sedit=\"" + id + "\" title=\"Editar\" aria-label=\"Editar proveedor\"><span class=\"ic material-symbols-rounded\" aria-hidden=\"true\">edit</span></button>" +
@@ -307,6 +307,7 @@
       eyebrow:"Documentos del proveedor",
       title:s.nombre_comercial||s.razon_social||"Proveedor",
       subtitle:function(count){return(s.codigo_interno||"Sin código")+" · "+count+" documento(s)";},
+      folder:"uploads/PROVEEDORES/"+(s.codigo_interno||s.id_proveedor),
       documents:function(){return supplierDocuments(id);},
       id:"id_documento",name:"name",type:"type",mime:"mime",size:"size",
       date:function(doc){return fmtDate(doc.uploaded_at);},path:"ruta_relativa",
@@ -395,6 +396,7 @@
       eyebrow:"Documentos del contrato",
       title:c.numero_contrato||"Contrato",
       subtitle:function(count){return supplierName(c.proveedor_id)+" · "+count+" documento(s)";},
+      folder:"uploads/CONTRATOS/"+(c.numero_contrato||c.id_contrato),
       documents:function(){return contractDocuments(contractId);},
       id:"id_documento",name:"name",type:"type",mime:"type",size:"size",
       date:function(doc){return fmtDate(doc.uploaded_at);},path:"ruta_relativa",
@@ -474,7 +476,7 @@
     document.getElementById("contractsTableBody").innerHTML=visible.length?visible.map(function(c){
       var cls=c.estado==="Vigente"?"b-ok":c.estado==="Vencido"?"b-gray":"b-warn",idValue=c.id_contrato||c.numero_contrato,count=contractDocuments(idValue).length;
       return"<tr><td><b class='mono'>"+esc(c.numero_contrato)+"</b></td><td>"+esc(c.tipo)+"</td><td>"+esc(supplierName(c.proveedor_id))+"</td><td><span class='mono'>"+esc(fmtDate(c.fecha_inicio))+"</span></td><td><span class='mono'>"+esc(fmtDate(c.fecha_fin))+"</span></td><td><span class='badge "+cls+"'>"+esc(c.estado)+"</span></td><td><span class='mono'>"+(c.monto!=null?"Bs. "+Number(c.monto).toLocaleString("es-BO"):"—")+"</span></td><td class='td-actions'><div class='action-stack'>"+
-        "<div class='action-line'><button class='icon-btn doc-action' type='button' data-contract-docs='"+esc(idValue)+"' title='Documentos: "+count+"' aria-label='Documentos: "+count+"'><span class='ic material-symbols-rounded'>folder_open</span>"+(count?"<span class='doc-badge'>"+count+"</span>":"")+"</button></div>"+
+        "<div class='action-line'><button class='icon-btn doc-action' type='button' data-contract-docs='"+esc(idValue)+"' title='Documentos: "+count+"' aria-label='Documentos: "+count+"'><span class='ic material-symbols-rounded'>attach_file</span>"+(count?"<span class='doc-badge'>"+count+"</span>":"")+"</button></div>"+
         "<div class='action-line'><button class='icon-btn' type='button' data-contract-view='"+esc(idValue)+"' title='Ver detalle' aria-label='Ver detalle'><span class='ic material-symbols-rounded'>visibility</span></button>"+
         "<button class='icon-btn' type='button' data-contract-edit='"+esc(idValue)+"' title='Editar' aria-label='Editar'><span class='ic material-symbols-rounded'>edit</span></button>"+
         "<button class='icon-btn danger' type='button' data-contract-delete='"+esc(idValue)+"' title='Eliminar' aria-label='Eliminar'><span class='ic material-symbols-rounded'>delete</span></button></div>"+

@@ -120,6 +120,11 @@ a.nav-item.active, a.nav-item.active:visited { color: var(--on-primary-tint); }
 .rep-card-stock b { font-size:20px; }
 .rep-card-stock span { display:block; font-size:10.5px; color:var(--muted); }
 .rep-media-body #repPhotosList { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:12px; }
+.rep-photo-dialog {
+  width: min(720px, 94vw);
+  max-width: 720px;
+  height: min(90vh, 780px);
+}
 
 @media (max-width: 700px) {
   .rep-media-body #repPhotosList { grid-template-columns:1fr; }

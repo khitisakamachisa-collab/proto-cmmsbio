@@ -7,7 +7,7 @@ let repPhotos = {};
 function repEnsureMediaOverlays() {
   if (document.getElementById("repPhotosOverlay")) return;
   document.body.insertAdjacentHTML("beforeend",
-    '<div class="overlay" id="repPhotosOverlay" aria-hidden="true"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="repPhotosTitle">' +
+    '<div class="overlay" id="repPhotosOverlay" aria-hidden="true"><div class="modal rep-photo-dialog" role="dialog" aria-modal="true" aria-labelledby="repPhotosTitle">' +
       '<div class="modal-head"><div><div class="eyebrow">Fotografías del repuesto</div><h2 class="modal-title" id="repPhotosTitle"></h2><div class="modal-sub" id="repPhotosSub"></div></div>' +
       '<button class="icon-btn" type="button" data-rep-media-close="photos" aria-label="Cerrar"><span class="ic material-symbols-rounded">close</span></button></div>' +
       '<div class="modal-body rep-media-body"><input class="input" type="file" id="repPhotosInput" accept="image/*" multiple><div id="repPhotosList"></div></div>' +
@@ -43,8 +43,14 @@ function repOpenPhotos(id) {
   document.getElementById("repPhotosSub").textContent = record.codigo_interno || "Sin código";
   const list = document.getElementById("repPhotosList");
   const items = repPhotos[id] || [];
+  const folderPath = "uploads/REPUESTOS/" + (record.codigo_interno || record.id_repuesto);
+  const folderBar = '<div class="media-folder-path"><span class="ic material-symbols-rounded" aria-hidden="true">folder_open</span><div><small>Carpeta contenedora</small><code>' + esc(folderPath) + '</code></div></div>';
+  const mediaBody = list.parentElement;
+  let existing = mediaBody.querySelector(".media-folder-path");
+  if (existing) existing.remove();
+  mediaBody.insertAdjacentHTML("afterbegin", folderBar);
   list.innerHTML = items.length ? items.map(function (photo) {
-    return '<div class="rep-photo-item"><img src="' + esc(photo.url) + '" alt="' + esc(photo.name) + '"><div><b>' + esc(photo.name) + '</b><button class="icon-btn danger" type="button" data-rep-photo-delete="' + esc(photo.id) + '" aria-label="Eliminar fotografía"><span class="ic material-symbols-rounded">delete</span></button></div></div>';
+    return '<div class="rep-photo-item"><img src="' + esc(photo.url) + '" alt="' + esc(photo.name) + '"><div><b>' + esc(photo.name) + '</b><span class="action-line"><a class="icon-btn" href="' + esc(photo.url) + '" target="_blank" rel="noopener" title="Ver fotografía"><span class="ic material-symbols-rounded">visibility</span></a><a class="icon-btn" href="' + esc(photo.url) + '" download="' + esc(photo.name || "fotografia") + '" title="Descargar"><span class="ic material-symbols-rounded">download</span></a><button class="icon-btn danger" type="button" data-rep-photo-delete="' + esc(photo.id) + '" aria-label="Eliminar fotografía"><span class="ic material-symbols-rounded">delete</span></button></span></div></div>';
   }).join("") : '<div class="empty"><span class="ic material-symbols-rounded">photo_camera</span><p>No hay fotografías registradas.</p></div>';
   list.querySelectorAll("[data-rep-photo-delete]").forEach(function (button) {
     button.addEventListener("click", function () {
@@ -52,6 +58,7 @@ function repOpenPhotos(id) {
       repPhotos[id] = (repPhotos[id] || []).filter(function (photo) { return photo.id !== button.dataset.repPhotoDelete; });
       localStorage.setItem(REP_PHOTOS_KEY, JSON.stringify(repPhotos));
       repOpenPhotos(id);
+      if (typeof repRenderTable === "function") repRenderTable();
       repToast("Fotografía eliminada.");
     });
   });
@@ -64,7 +71,12 @@ function repOpenPhotos(id) {
       reader.onload = function (event) {
         repPhotos[id] = repPhotos[id] || [];
         repPhotos[id].push({ id: uuid(), name: file.name, url: event.target.result, added_at: nowStamp() });
-        try { localStorage.setItem(REP_PHOTOS_KEY, JSON.stringify(repPhotos)); repOpenPhotos(id); repToast("Fotografía agregada."); }
+        try {
+          localStorage.setItem(REP_PHOTOS_KEY, JSON.stringify(repPhotos));
+          repOpenPhotos(id);
+          if (typeof repRenderTable === "function") repRenderTable();
+          repToast("Fotografía agregada.");
+        }
         catch (e) { repToast("No hay espacio disponible para guardar la fotografía.", true); }
       };
       reader.readAsDataURL(file);
@@ -133,6 +145,7 @@ function repOpenDocuments(id) {
     eyebrow: "Documentos del repuesto",
     title: record.nombre || "Repuesto sin nombre",
     subtitle: function (count) { return (record.codigo_interno || "Sin código") + " · " + count + " documento(s)"; },
+    folder: "uploads/REPUESTOS/" + (record.codigo_interno || record.id_repuesto),
     documents: function () { return repDocumentsFor(record); },
     id: "id",
     name: function (doc) { return doc.nombre + " · " + doc.archivo; },

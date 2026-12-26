@@ -11,6 +11,7 @@ let formScrollTick = false;
 let groupLockUntil = 0;
 
 const MEDIA_FIELDS = new Set(["qr_imagen_url", "foto_url", "etiqueta_placa_url"]);
+const FORM_ATTACHMENT_FIELDS = new Set(["qr_imagen_url", "foto_url", "etiqueta_placa_url", "manual_url"]);
 const MEDIA_LS_KEY = "cmms_biomedico_medios_v1";
 /* Límite temporal del prototipo frontend-only (PENDIENTE: retirar al migrar a IndexedDB/backend). */
 const MEDIA_MAX_BYTES = 1.2 * 1024 * 1024;
@@ -240,11 +241,14 @@ function openForm(id) {
   document.getElementById("formSave").textContent = isEdit ? "Guardar cambios" : "Crear equipo";
 
   formGroups.innerHTML = GROUPS.map(function (g) {
-    const n = FIELDS.filter(function (f) { return f.grupo === g.id; }).length;
+    const n = FIELDS.filter(function (f) {
+      return f.grupo === g.id && !FORM_ATTACHMENT_FIELDS.has(f.campo);
+    }).length;
+    if (!n) return "";
     return '<button type="button" class="form-group-btn" data-goto="' + g.id + '"><span>' + esc(g.label) + '</span><span class="count">' + n + "</span></button>";
   }).join("");
 
-  formScroll.innerHTML = GROUPS.map(function (g) { return renderSection(g, record); }).join("");
+  formScroll.innerHTML = GROUPS.map(function (g) { return renderSection(g, record); }).filter(Boolean).join("");
   openOverlay("formOverlay");
   formScroll.scrollTop = 0;
   updateProgress();
@@ -257,7 +261,10 @@ function openForm(id) {
 }
 
 function renderSection(group, record) {
-  const fields = FIELDS.filter(function (f) { return f.grupo === group.id; });
+  const fields = FIELDS.filter(function (f) {
+    return f.grupo === group.id && !FORM_ATTACHMENT_FIELDS.has(f.campo);
+  });
+  if (!fields.length) return "";
   return '<section class="form-section" id="sec_' + group.id + '" data-group="' + group.id + '">' +
     "<h3>" + esc(group.label) + "</h3>" +
     '<p class="sec-desc">' + esc(group.desc) + "</p>" +
@@ -595,7 +602,12 @@ function openDetail(id) {
     "</div></div><button class=\"icon-btn\" type=\"button\" id=\"detailCloseX\" aria-label=\"Cerrar\"><span class=\"ic material-symbols-rounded\">close</span></button></div>";
 
   const body = GROUPS.map(function (g) {
-    const mediaFields = { qr_imagen_url: 1, foto_url: 1, etiqueta_placa_url: 1 };
+    const mediaFields = {
+      codigo_qr: 1,
+      qr_imagen_url: 1,
+      foto_url: 1,
+      etiqueta_placa_url: 1
+    };
     const rows = FIELDS.filter(function (f) {
       return f.grupo === g.id && !(g.id === "Identificacion" && mediaFields[f.campo]);
     }).map(function (f) {
@@ -605,11 +617,8 @@ function openDetail(id) {
       if (!display) return "";
       return '<div class="detail-row"><dt>' + esc(LABELS[f.campo] || f.campo) + "</dt><dd>" + display + "</dd></div>";
     }).join("");
-    let extra = "";
-    if (g.id === "Identificacion") extra = renderMediaStrip(record);
-    if (g.id === "Documentos" && typeof renderDetailDocs === "function") extra = renderDetailDocs(record);
-    if (!rows && !extra) return "";
-    return '<div class="detail-group"><h4>' + esc(g.label) + "</h4>" + rows + extra + "</div>";
+    if (!rows) return "";
+    return '<div class="detail-group"><h4>' + esc(g.label) + "</h4>" + rows + "</div>";
   }).join("");
 
   document.getElementById("detailBody").innerHTML = body ||

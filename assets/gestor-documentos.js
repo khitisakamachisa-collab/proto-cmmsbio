@@ -43,14 +43,13 @@
   }
 
   function fileIcon(doc) {
-    var mime = String(valueOf(doc, "mime", valueOf(doc, "type", ""))).toLowerCase();
-    var name = String(valueOf(doc, "name", "")).toLowerCase();
-    if (mime.indexOf("pdf") >= 0 || /\.pdf$/.test(name)) return ["picture_as_pdf", "pdf"];
-    if (mime.indexOf("image") >= 0 || /\.(png|jpe?g|gif|webp|svg)$/.test(name)) return ["image", "img"];
-    if (/\.(xls|xlsx|csv)$/.test(name) || /sheet|excel|csv/.test(mime)) return ["table_chart", "sheet"];
-    if (/\.(doc|docx|txt|rtf)$/.test(name) || /word|document/.test(mime)) return ["description", "doc"];
-    if (/\.html?$/.test(name) || /html/.test(mime)) return ["language", "html"];
-    return ["draft", "other"];
+    return ["description", "doc"];
+  }
+
+  function folderPath() {
+    var config = current || {};
+    var folder = typeof config.folder === "function" ? config.folder() : config.folder;
+    return String(folder || "").trim();
   }
 
   function sizeLabel(size) {
@@ -119,8 +118,12 @@
         '</div></div>';
     }).join("") + "</div>" : '<div class="doc-empty"><span class="ic material-symbols-rounded">folder_off</span><p>Sin documentos adjuntos.</p><span>Usa el área de carga para agregar el primero.</span></div>';
 
+    var folder = folderPath();
+    var folderBar = folder
+      ? '<div class="media-folder-path"><span class="ic material-symbols-rounded" aria-hidden="true">folder_open</span><div><small>Carpeta contenedora</small><code>' + esc(folder) + '</code></div></div>'
+      : "";
     document.getElementById("gestorDocumentosBody").innerHTML =
-      upload + '<div class="doc-list-head"><span>Documentos asociados</span><span>' + docs.length + " en total</span></div>" + list;
+      folderBar + upload + '<div class="doc-list-head"><span>Documentos asociados</span><span>' + docs.length + " en total</span></div>" + list;
     bindUpload();
   }
 

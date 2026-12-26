@@ -5,7 +5,6 @@
 
 const REP_GROUPS = [
   { id: "Identificacion", label: "Identificación", desc: "Códigos, nombre y especificaciones que individualizan el repuesto." },
-  { id: "IdentificacionVisual", label: "Identificación Visual", desc: "Código QR o de barras y fotografías para identificar el repuesto en campo." },
   { id: "Clasificacion", label: "Clasificación", desc: "Familia y especialización del repuesto dentro del almacén." },
   { id: "Compatibilidad", label: "Compatibilidad", desc: "Equipos y marcas donde el repuesto puede instalarse." },
   { id: "Inventario", label: "Inventario", desc: "Existencias, punto de reorden, ubicación, lote y vencimiento." },
@@ -57,9 +56,6 @@ const REP_READONLY = new Set(["id_repuesto", "creado_en", "actualizado_en", "cre
 const REP_FIELDS = [
   { grupo: "Identificacion", campo: "id_repuesto", tipo: "UUID", obligatorio: "si", clave: "PK", descripcion: "Identificador único interno", ejemplo: "770e8400-e29b-41d4-a716-446655440000", regla: "No lo edita el usuario", fase: "MVP" },
   { grupo: "Identificacion", campo: "codigo_interno", tipo: "VARCHAR(30)", obligatorio: "si", clave: "UNIQUE", descripcion: "Código propio del almacén", ejemplo: "REP-FILT-0023", regla: "Único y no reutilizable", fase: "MVP" },
-  { grupo: "IdentificacionVisual", campo: "codigo_qr", tipo: "VARCHAR(150)", obligatorio: "no", clave: "", descripcion: "Código QR o de barras para localizar el repuesto", ejemplo: "REP-FILT-0023", regla: "Puede ser el código interno o una URL", fase: "MVP" },
-  { grupo: "IdentificacionVisual", campo: "foto_url", tipo: "VARCHAR(250)", obligatorio: "no", clave: "", descripcion: "Ruta de la fotografía principal del repuesto", ejemplo: "uploads/REPUESTOS/R0001_Nombre/R0001_Nombre.jpg", regla: "Se carga desde el formulario", fase: "MVP" },
-  { grupo: "IdentificacionVisual", campo: "etiqueta_placa_url", tipo: "VARCHAR(250)", obligatorio: "no", clave: "", descripcion: "Ruta de la imagen de la etiqueta o placa", ejemplo: "uploads/REPUESTOS/R0001_Nombre/DOC/placa.jpg", regla: "Se carga desde el formulario", fase: "MVP" },
   { grupo: "Identificacion", campo: "codigo_fabricante", tipo: "VARCHAR(80)", obligatorio: "no", clave: "", descripcion: "Referencia original del fabricante", ejemplo: "010-0034-00", regla: "Útil para pedir al importador", fase: "MVP" },
   { grupo: "Identificacion", campo: "nombre", tipo: "VARCHAR(120)", obligatorio: "si", clave: "", descripcion: "Nombre descriptivo del repuesto", ejemplo: "Filtro HEPA para esterilizador", regla: "Nomenclatura clara", fase: "MVP" },
   { grupo: "Identificacion", campo: "descripcion", tipo: "TEXT", obligatorio: "no", clave: "", descripcion: "Especificaciones técnicas o notas", ejemplo: "Filtro clase H14 99,995 % para partículas de 0,3 µm", regla: "", fase: "MVP" },

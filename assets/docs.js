@@ -52,7 +52,7 @@ function docSeed() {
       nombre: nombre,
       tipo: tipo,
       archivo: archivo,
-      ruta_relativa: pathInfo ? pathInfo.relativePath : "",
+      ruta_relativa: /^DEMOS\//i.test(url || "") ? url : (pathInfo ? pathInfo.relativePath : ""),
       subcarpeta: pathInfo ? pathInfo.subfolder : (/calibraci/i.test(tipo) ? "CALIBRACION" : "DOC"),
       mime: mime,
       size: size,
@@ -64,15 +64,15 @@ function docSeed() {
   }
   return {
     "bio-uci-0001": [
-      d("bio-uci-0001", "Manual de usuario · Savina 300", "Manual de usuario", "manual_usuario_ventilador.html", "text/html", 12480, "documentos/manual_usuario_ventilador.html", "2026-11-20T09:15:00"),
-      d("bio-uci-0001", "Manual técnico · mantenimiento", "Manual técnico", "manual_tecnico_ventilador.html", "text/html", 10380, "documentos/manual_tecnico_ventilador.html", "2026-11-20T09:22:00")
+      d("bio-uci-0001", "Ficha técnica · Savina 300", "Ficha técnica", "Ficha Técnica - Demo.pdf", "application/pdf", 97007, "DEMOS/Ficha Técnica - Demo.pdf", "2026-11-20T09:15:00"),
+      d("bio-uci-0001", "Certificado de calibración 2026", "Certificado de calibración", "Certificado de Calibración - Demo.pdf", "application/pdf", 124460, "DEMOS/Certificado de Calibración - Demo.pdf", "2026-11-20T09:22:00")
     ],
     "bio-uci-0002": [
-      d("bio-uci-0002", "Ficha técnica · uMEC12", "Ficha técnica", "ficha_tecnica_monitor.html", "text/html", 8920, "documentos/ficha_tecnica_monitor.html", "2026-11-27T14:05:00", "Ing. María Fernández"),
-      d("bio-uci-0002", "Certificado de calibración 2026", "Certificado de calibración", "certificado_calibracion_monitor.html", "text/html", 9640, "documentos/certificado_calibracion_monitor.html", "2026-11-28T16:40:00", "Ing. María Fernández")
+      d("bio-uci-0002", "Ficha técnica · uMEC12", "Ficha técnica", "Ficha Técnica - Demo.pdf", "application/pdf", 97007, "DEMOS/Ficha Técnica - Demo.pdf", "2026-11-27T14:05:00", "Ing. María Fernández"),
+      d("bio-uci-0002", "Certificado de calibración 2026", "Certificado de calibración", "Certificado de Calibración - Demo.pdf", "application/pdf", 124460, "DEMOS/Certificado de Calibración - Demo.pdf", "2026-11-28T16:40:00", "Ing. María Fernández")
     ],
     "bio-emg-0001": [
-      d("bio-emg-0001", "Registro sanitario · R Series", "Registro sanitario", "registro_sanitario_desfibrilador.html", "text/html", 11560, "documentos/registro_sanitario_desfibrilador.html", "2026-10-12T11:30:00", "Lic. Andrea Rojas")
+      d("bio-emg-0001", "Registro sanitario · R Series", "Registro sanitario", "Registro Sanitario - Demo.pdf", "application/pdf", 118147, "DEMOS/Registro Sanitario - Demo.pdf", "2026-10-12T11:30:00", "Lic. Andrea Rojas")
     ]
   };
 }
@@ -361,6 +361,7 @@ function openDocuments(id) {
     eyebrow: "Documentos del equipo",
     title: record.nombre_equipo || "Equipo sin nombre",
     subtitle: function (count) { return (record.codigo_interno || "Sin código") + " · " + count + " documento(s)"; },
+    folder: "uploads/EQUIPOS/" + (record.codigo_interno || record.id_equipo),
     documents: function () { return docsFor(record); },
     id: "id",
     name: function (doc) { return docDisplayName(doc) + " · " + (doc.archivo || ""); },

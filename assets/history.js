@@ -36,6 +36,53 @@ function historyNowStamp() {
 
 const CHANGELOG = [
   {
+    version: "0.5.18",
+    date: "2026-12-26",
+    title: "Modales 720 px e iconos separados",
+    changes: [
+      "Tipo: Corrección visual y funcional global.",
+      "Documentos e Imágenes/Fotos usan el ancho estándar de 720 px y muestran la carpeta contenedora con folder_open.",
+      "Los botones de adjuntos en todas las acciones usan attach_file con contador; los archivos documentales listados usan description.",
+      "Los modales incluyen subida, Ver, Descargar y Eliminar; renombrar se conserva donde aplique.",
+      "Se actualizó AGENTS.md y la Guía de estilo visual de Reglas de Uso."
+    ]
+  },
+  {
+    version: "0.5.17",
+    date: "2026-12-26",
+    title: "Cierre global sin Identificación Visual ni adjuntos en formularios",
+    changes: [
+      "Tipo: Corrección visual y funcional global.",
+      "Repuestos eliminó por completo el bloque Identificación Visual y sus campos de código QR, foto y etiqueta del drawer y de Nuevo/Editar; Equipos, Repuestos y Herramientas conservan su gestión exclusiva en Acciones.",
+      "Herramientas retiró la sección Identificación Visual de Nuevo/Editar y Ver; el Número de Serie permanece en Identificación.",
+      "Equipos, Repuestos y Herramientas muestran badge numérico en Fotos y lo actualizan inmediatamente al agregar o eliminar fotografías.",
+      "AGENTS.md y Reglas de Uso dejan explícita la prohibición global de medios y archivos adjuntos en Ver Detalle, Nuevo y Editar."
+    ]
+  },
+  {
+    version: "0.5.16",
+    date: "2026-12-26",
+    title: "Fotos contables, formularios sin adjuntos y DEMOS reales",
+    changes: [
+      "Tipo: Corrección funcional y actualización de datos demo.",
+      "Equipos muestra en tabla y tarjetas un contador numérico de fotografías que incluye imagen principal, etiqueta/placa y galería; agregar o eliminar actualiza la vista inmediatamente.",
+      "Nuevo y Editar ya no incluyen campos o controles de fotografía, etiqueta/placa, QR imagen, manual o documentos adjuntos; estos se gestionan desde Acciones.",
+      "Los datos demo de Equipos apuntan a los archivos reales de DEMOS/: imágenes JPEG, Ficha Técnica, Certificado de Calibración y Registro Sanitario.",
+      "Se actualizó AGENTS.md, el diccionario de ejemplos y Reglas de Uso."
+    ]
+  },
+  {
+    version: "0.5.15",
+    date: "2026-12-25",
+    title: "Retiro de medios redundantes y uniformidad de títulos",
+    changes: [
+      "Tipo: Corrección visual y funcional.",
+      "Equipos deja de mostrar Código QR, fotografía, etiqueta/placa e Archivos adjuntos dentro de Ver Detalle; esas consultas y gestiones permanecen exclusivamente en sus acciones dedicadas.",
+      "Los títulos de sección de Nuevo y Editar (.form-section h3) usan el mismo adorno vertical ::before que los títulos de Ver Detalle (.detail-group h4::before), en todos los módulos con modal lateral.",
+      "Se fijó la regla global en AGENTS.md y se actualizaron histSeed() y Reglas de Uso en el historial."
+    ]
+  },
+  {
     version: "0.5.14",
     date: "2026-12-21",
     title: "Normalización de detalle: drawers en lectura pura",
@@ -371,6 +418,30 @@ let historyFilter = "todos";
 /* ---------- Persistencia ---------- */
 function histSeed() {
   return [
+    {
+      id: historyUuid(), type: "system", at: "2026-12-26T01:24:30",
+      title: "Modales 720 px e iconos adjuntos normalizados v0.5.18",
+      detail: "Versión 0.5.18 · Documentos e Imágenes/Fotos usan 720 px, muestran carpeta contenedora y acciones Ver/Descargar/Eliminar. Los adjuntos usan attach_file, los archivos description y folder_open solo representa la ruta.",
+      icon: "folder_open"
+    },
+    {
+      id: historyUuid(), type: "system", at: "2026-12-26T00:31:52",
+      title: "Cierre global de Identificación Visual y adjuntos v0.5.17",
+      detail: "Versión 0.5.17 · Repuestos eliminó Identificación Visual del drawer y formularios. Herramientas trasladó el Número de Serie a Identificación. Equipos, Repuestos y Herramientas actualizan el badge de Fotos al agregar o eliminar imágenes.",
+      icon: "visibility"
+    },
+    {
+      id: historyUuid(), type: "system", at: "2026-12-26T00:03:37",
+      title: "Contador de fotos, adjuntos fuera de formularios y DEMOS reales v0.5.16",
+      detail: "Versión 0.5.16 · Equipos calcula y actualiza inmediatamente el badge de fotografías en tabla/tarjetas. Nuevo y Editar excluyen controles de fotografía, QR, etiqueta y manual/documentos. Los datos demo usan los archivos reales de DEMOS/.",
+      icon: "photo_camera"
+    },
+    {
+      id: historyUuid(), type: "system", at: "2026-12-25T23:49:23",
+      title: "Medios redundantes retirados y títulos uniformados v0.5.15",
+      detail: "Versión 0.5.15 · Equipos elimina Código QR, fotografía, etiqueta/placa y Archivos adjuntos del drawer Ver Detalle; quedan gestionados desde sus acciones dedicadas. Nuevo y Editar usan el mismo adorno vertical ::before que los títulos de detalle.",
+      icon: "visibility"
+    },
     {
       id: historyUuid(), type: "system", at: "2026-12-21T00:36:30",
       title: "Drawers normalizados en lectura pura v0.5.14",
@@ -897,8 +968,8 @@ function renderUsageRules() {
         '<p>La intención de cada acción determina el contenedor. La lectura de registros nunca se presenta en un modal centrado.</p>' +
         '<p>La cabecera solo conserva Ayuda a la derecha. Debajo de las KPI, las páginas operativas usan exactamente tres acciones alineadas a la derecha: Importar, Exportar y Nuevo. El selector Tabla/Tarjetas comparte la estética estándar y las acciones de tarjetas se alinean verticalmente a la derecha.</p>' +
         '<div class="usage-patterns">' +
-          '<article><div class="usage-pattern-demo drawer-demo"><span class="material-symbols-rounded">visibility</span><span>Panel derecho · lectura pura</span></div><b>VER → Drawer lateral derecho</b><p>Siempre abre un panel derecho de solo lectura. La cabecera muestra título e identificador con <b>close</b> a la derecha; el cuerpo agrupa datos sin botones de gestión y el pie contiene únicamente <b>Cerrar</b>. La edición, eliminación y gestión documental se realizan desde las acciones de tabla/tarjeta.</p></article>' +
-          '<article><div class="usage-pattern-demo"><span class="material-symbols-rounded">edit</span><span>Formulario enfocado / modal</span></div><b>EDITAR / REGISTRAR → Modal o formulario</b><p>Abre el formulario enfocado del módulo; nunca uses el drawer de solo lectura para registrar cambios.</p></article>' +
+          '<article><div class="usage-pattern-demo drawer-demo"><span class="material-symbols-rounded">visibility</span><span>Panel derecho · lectura pura</span></div><b>VER → Drawer lateral derecho</b><p>Siempre abre un panel derecho de solo lectura. La cabecera muestra título e identificador con <b>close</b> a la derecha; el cuerpo agrupa datos sin botones de gestión y el pie contiene únicamente <b>Cerrar</b>. Si existen acciones dedicadas de documentos, fotografías, QR o etiqueta, sus campos no se repiten dentro del detalle; la consulta y gestión se realiza desde las acciones de tabla/tarjeta.</p></article>' +
+          '<article><div class="usage-pattern-demo"><span class="material-symbols-rounded">edit</span><span>Formulario enfocado / modal</span></div><b>EDITAR / REGISTRAR → Modal o formulario</b><p>Abre el formulario enfocado del módulo; nunca usa el drawer de solo lectura para registrar cambios ni incluye carga de documentos, fotografías, QR imagen o manual. Esos adjuntos se gestionan desde Acciones.</p></article>' +
           '<article><div class="usage-pattern-demo confirm-demo"><span class="material-symbols-rounded">delete</span><span>Confirmar acción destructiva</span></div><b>ELIMINAR / DAR DE BAJA → Confirmación</b><p>Exige modal centrado y respaldo documental antes de confirmar; por ejemplo, Estado C en Hoja de Vida del Anexo 7.</p></article>' +
         '</div>' +
         '<p class="usage-rule-note"><b>Excepción de modal centrado:</b> confirmaciones destructivas, formularios cortos de registro/edición y subida de archivos cuando el componente canónico la presenta así. Nunca para visualizar registros.</p>' +
@@ -911,7 +982,7 @@ function renderUsageRules() {
         '<h4>B. Orden de acciones por fila</h4>' +
         '<ol class="usage-list"><li>Ver: abre siempre el drawer derecho sin perder el contexto de la tabla.</li><li>Editar o registrar: abre un modal o formulario enfocado.</li><li>Documentos: clip con contador solo cuando hay archivos; abre GestorDocumentos.</li><li>Eliminar o dar de baja: solicita confirmación centrada y exige respaldo documental (p. ej., Estado C, Hoja de Vida, Anexo 7).</li></ol>' +
         '<h4>C. Identificación visual de activos físicos</h4>' +
-        '<ul class="usage-list"><li>Código QR o de barras opcional.</li><li>Fotografía principal.</li><li>Etiqueta de placa opcional.</li></ul>' +
+        '<ul class="usage-list"><li>Código QR o de barras opcional.</li><li>Fotografía principal.</li><li>Etiqueta de placa opcional.</li><li>En <b>Ver Detalle</b> estos medios no se muestran ni duplican: usan Documentos, Fotos o QR/Identificación en Acciones.</li></ul>' +
         '<h4>D. Regla de paginación</h4>' +
         '<ul class="usage-list"><li>Usar paginación cuando la tabla supera 10 registros y permitir 10, 20 o 50 filas por página.</li><li>Mostrar el rango «1-10 de X», los iconos Material Symbols <b>first_page</b>, <b>chevron_left</b>, <b>chevron_right</b>, <b>last_page</b> y el contador «1/N».</li><li>Los cambios de filtros y búsquedas devuelven a la primera página; la selección no persiste entre sesiones.</li></ul>' +
       '</div>' +
@@ -940,8 +1011,8 @@ function renderUsageRules() {
       '<div class="guide-card">' +
         '<h3>C. Acciones por fila</h3>' +
         '<p>La columna <b>Acciones</b> va alineada a la derecha y organiza los controles en dos filas verticales (<code>inline-flex flex-col items-end gap-1</code>):</p>' +
-        '<div class="usage-action-order"><div><b>Específicas</b><span><span class="material-symbols-rounded">folder_open</span>Documentos</span><span><span class="material-symbols-rounded">photo_camera</span>Fotos</span><span><span class="material-symbols-rounded">qr_code_2</span>QR</span><span><span class="material-symbols-rounded">swap_horiz</span>Resguardo</span></div><div><b>CRUD</b><span><span class="material-symbols-rounded">visibility</span>Ver</span><span><span class="material-symbols-rounded">edit</span>Editar</span><span><span class="material-symbols-rounded">delete</span>Eliminar</span></div></div>' +
-        '<ul class="usage-list"><li>La fila superior muestra, cuando apliquen, Documentos, Fotos, QR/Identificación y Resguardo/Préstamo en ese orden; otras acciones propias del módulo permanecen allí.</li><li>La fila CRUD es obligatoria y conserva el orden Ver, Editar, Eliminar.</li><li>Documentos usan <b>folder_open</b> y muestran contador solo si hay archivos; Contactos conservan <b>group + contador</b>.</li></ul>' +
+        '<div class="usage-action-order"><div><b>Específicas</b><span><span class="material-symbols-rounded">attach_file</span>Documentos</span><span><span class="material-symbols-rounded">photo_camera</span>Fotos</span><span><span class="material-symbols-rounded">qr_code_2</span>QR</span><span><span class="material-symbols-rounded">swap_horiz</span>Resguardo</span></div><div><b>CRUD</b><span><span class="material-symbols-rounded">visibility</span>Ver</span><span><span class="material-symbols-rounded">edit</span>Editar</span><span><span class="material-symbols-rounded">delete</span>Eliminar</span></div></div>' +
+        '<ul class="usage-list"><li>La fila superior muestra, cuando apliquen, Documentos, Fotos, QR/Identificación y Resguardo/Préstamo en ese orden; otras acciones propias del módulo permanecen allí.</li><li>La fila CRUD es obligatoria y conserva el orden Ver, Editar, Eliminar.</li><li>Documentos usan <b>attach_file</b> y muestran contador cuando hay uno o más archivos; <b>folder_open</b> queda reservado para la carpeta contenedora y cada archivo usa <b>description</b>.</li><li>Los modales de Documentos e Imágenes/Fotos usan el mismo ancho estándar de 720 px y incluyen ruta/carpeta, carga de nuevos ítems y acciones Ver, Descargar y Eliminar.</li></ul>' +
       '</div>' +
 
       '<div class="guide-card span-2">' +
@@ -966,7 +1037,7 @@ function renderUsageRules() {
       '<div class="guide-card span-2">' +
         '<h3>F. Cumplimiento normativo, roles y Bitácora</h3>' +
         '<p>La gestión documental se alinea con la <b>Norma Nacional RM 0129/2026, Anexos 1 al 15</b>. Mantener separación de responsabilidades entre <b>UGEM</b> (gestión técnica de equipos médicos), <b>Servicios Médicos</b> (operación asistencial) y <b>Administración y Finanzas</b> (gestión administrativa y presupuestaria).</p>' +
-        '<p>Todo módulo CRUD/operativo debe incluir una pestaña <b>Diccionario de Datos</b> agrupada con chips, tabla estándar de 7 columnas y Panel Técnico visible solo para Desarrollador. Los formularios Nuevo/Editar, el detalle y Excel/CSV deben compartir exactamente el mismo conjunto de campos y validaciones. Las ayudas dedicadas se centralizan en <code>ayuda/</code>.</p>' +
+        '<p>Todo módulo CRUD/operativo debe incluir una pestaña <b>Diccionario de Datos</b> agrupada con chips, tabla estándar de 7 columnas y Panel Técnico visible solo para Desarrollador. Los formularios Nuevo/Editar, el detalle y Excel/CSV deben compartir exactamente el mismo conjunto de campos y validaciones. En ninguna página activa se muestran bloques de Identificación Visual ni Archivos adjuntos en Ver Detalle, ni se permiten cargas de fotos, QR, etiquetas o documentos en Nuevo/Editar. Esos medios se gestionan exclusivamente desde Acciones. Los títulos <code>.form-section h3</code> de Nuevo/Editar llevan el mismo adorno vertical <code>::before</code> que <code>.detail-group h4</code>, sin aplicarlo a las categorías laterales. Las ayudas dedicadas se centralizan en <code>ayuda/</code>.</p>' +
         '<p>Herramientas separa Inventario y Calibración, Requerimientos Normativos, Cumplimiento Normativo (Anexo 1) e Historial de Préstamos. Cada unidad física conserva N° de Serie, ubicación, costo, vida útil y desgaste; el cumplimiento KPI y la tabla usan el mismo conteo 1×1 con las Tablas 8 y 9. Resguardo registra etapa, estado físico, nota, fotos, acta y alertas de empeoramiento al retorno.</p>' +
         '<p>Repuestos v0.5.9 usa vista Tabla/Tarjetas, acciones de compra, consumo, resguardo, documentos, fotos y QR en dos filas, y conserva el historial de entregas/devoluciones. Crear y Editar comparten el modal de 1024 px; Ver usa drawer sin menú lateral.</p>' +
         '<p>Desarrollo y Bitácora están separados: Desarrollo.html es interno y exclusivo de Desarrollador (visible por defecto cuando no hay rol explícito en <code>localStorage</code>); Bitacora.html conserva la auditoría clínica-normativa, Cuidado Diario Anexo 11 y Registro de Uso/Tecnovigilancia Anexo 15.</p>' +

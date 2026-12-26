@@ -443,12 +443,20 @@ function repRenderTable() {
 function repCardActions(r, docCount) {
   const id = esc(r.id_repuesto);
   const disabled = (Number(r.stock_actual) || 0) <= 0 ? " disabled" : "";
+  const fixedUrls = [r && r.foto_url, r && r.etiqueta_placa_url]
+    .map(function (url) { return String(url || "").trim(); })
+    .filter(Boolean);
+  const fixedCount = fixedUrls.filter(function (url, index) { return fixedUrls.indexOf(url) === index; }).length;
+  const galleryCount = typeof repPhotos !== "undefined" && Array.isArray(repPhotos[r.id_repuesto])
+    ? repPhotos[r.id_repuesto].length
+    : 0;
+  const photoCount = fixedCount + galleryCount;
   return '<div class="action-line">' +
     '<button class="icon-btn" data-action="purchase" data-id="' + id + '" title="Solicitar compra" aria-label="Solicitar compra"><span class="ic material-symbols-rounded" aria-hidden="true">shopping_cart</span></button>' +
     '<button class="icon-btn" data-action="consume"' + disabled + ' data-id="' + id + '" title="Registrar consumo" aria-label="Registrar consumo"><span class="ic material-symbols-rounded" aria-hidden="true">output</span></button>' +
     '<button class="icon-btn" data-action="custody" data-id="' + id + '" title="Resguardo / Préstamo" aria-label="Resguardo / Préstamo"><span class="ic material-symbols-rounded" aria-hidden="true">swap_horiz</span></button>' +
-    '<button class="icon-btn doc-action" data-action="docs" data-id="' + id + '" title="Documentos (' + docCount + ')" aria-label="Documentos: ' + docCount + '"><span class="ic material-symbols-rounded" aria-hidden="true">folder_open</span>' + (docCount ? '<span class="doc-badge">' + docCount + '</span>' : '') + '</button>' +
-    '<button class="icon-btn" data-action="photos" data-id="' + id + '" title="Fotos" aria-label="Fotos"><span class="ic material-symbols-rounded" aria-hidden="true">photo_camera</span></button>' +
+    '<button class="icon-btn doc-action" data-action="docs" data-id="' + id + '" title="Documentos (' + docCount + ')" aria-label="Documentos: ' + docCount + '"><span class="ic material-symbols-rounded" aria-hidden="true">attach_file</span>' + (docCount ? '<span class="doc-badge">' + docCount + '</span>' : '') + '</button>' +
+    '<button class="icon-btn doc-action" data-action="photos" data-id="' + id + '" title="Fotos (' + photoCount + ')" aria-label="Fotos: ' + photoCount + '"><span class="ic material-symbols-rounded" aria-hidden="true">photo_camera</span>' + (photoCount ? '<span class="doc-badge">' + photoCount + '</span>' : '') + '</button>' +
     '<button class="icon-btn" data-action="qr" data-id="' + id + '" title="Etiqueta QR" aria-label="Etiqueta QR"><span class="ic material-symbols-rounded" aria-hidden="true">qr_code_2</span></button>' +
   '</div><div class="action-line">' +
     '<button class="icon-btn" data-action="view" data-id="' + id + '" title="Ver detalle" aria-label="Ver detalle">' + REP_ICONS.eye + '</button>' +

@@ -271,12 +271,23 @@ function renderTable() {
     return;
   }
 
+  function equipoPhotoCount(record) {
+    const fixedUrls = [record && record.foto_url, record && record.etiqueta_placa_url]
+      .map(function (url) { return String(url || "").trim(); })
+      .filter(Boolean);
+    const galleryCount = Array.isArray(record && record.fotos) ? record.fotos.length : 0;
+    return fixedUrls.filter(function (url, index) {
+      return fixedUrls.indexOf(url) === index;
+    }).length + galleryCount;
+  }
+
   function equipoActionStack(e, docCount, extraClass) {
     const id = esc(e.id_equipo);
+    const photoCount = equipoPhotoCount(e);
     return '<div class="row-actions-stack' + (extraClass ? " " + extraClass : "") + '">' +
       '<div class="action-line">' +
-        '<button class="icon-btn doc-action" type="button" data-action="docs" data-id="' + id + '" title="Documentos (' + docCount + ')" aria-label="Documentos: ' + docCount + '"><span class="ic material-symbols-rounded" aria-hidden="true">folder_open</span>' + (docCount ? '<span class="doc-badge">' + docCount + "</span>" : "") + "</button>" +
-        '<button class="icon-btn" type="button" data-action="photos" data-id="' + id + '" title="Fotos" aria-label="Fotos"><span class="ic material-symbols-rounded" aria-hidden="true">photo_camera</span></button>' +
+        '<button class="icon-btn doc-action" type="button" data-action="docs" data-id="' + id + '" title="Documentos (' + docCount + ')" aria-label="Documentos: ' + docCount + '"><span class="ic material-symbols-rounded" aria-hidden="true">attach_file</span>' + (docCount ? '<span class="doc-badge">' + docCount + "</span>" : "") + "</button>" +
+        '<button class="icon-btn doc-action" type="button" data-action="photos" data-id="' + id + '" title="Fotos (' + photoCount + ')" aria-label="Fotos: ' + photoCount + '"><span class="ic material-symbols-rounded" aria-hidden="true">photo_camera</span>' + (photoCount ? '<span class="doc-badge">' + photoCount + "</span>" : "") + "</button>" +
         '<button class="icon-btn" type="button" data-action="qr" data-id="' + id + '" title="Etiqueta QR" aria-label="Etiqueta QR"><span class="ic material-symbols-rounded" aria-hidden="true">qr_code_2</span></button>' +
       '</div>' +
       '<div class="action-line">' +
@@ -437,6 +448,7 @@ function ensureEquipoModals() {
         record.fotos.unshift({ id: uuid(), name: file.name, url: ev.target.result, at: nowStamp() });
         saveState();
         renderEquipoPhotos(record);
+        renderTable();
         toast("Fotografía agregada");
       };
       reader.onerror = function () { toast("No se pudo leer la imagen."); };
@@ -452,6 +464,7 @@ function ensureEquipoModals() {
       record.fotos = record.fotos.filter(function (f) { return f.id !== pid; });
       saveState();
       renderEquipoPhotos(record);
+      renderTable();
       toast("Fotografía eliminada");
     });
   }
@@ -484,21 +497,24 @@ function equipoResolveMedia(path) {
 function renderEquipoPhotos(record) {
   const body = document.getElementById("equipoPhotosBody");
   if (!body || !record) return;
+  const folderPath = "uploads/EQUIPOS/" + (record.codigo_interno || record.id_equipo);
+  const folderBar = '<div class="media-folder-path"><span class="ic material-symbols-rounded" aria-hidden="true">folder_open</span><div><small>Carpeta contenedora</small><code>' + esc(folderPath) + '</code></div></div>';
   const fixed = [
     { label: "Fotografía del equipo", url: equipoResolveMedia(record.foto_url) },
     { label: "Etiqueta / placa", url: equipoResolveMedia(record.etiqueta_placa_url) }
   ].filter(function (item) { return Boolean(item.url); });
   const gallery = Array.isArray(record.fotos) ? record.fotos : [];
   const cards = fixed.map(function (item) {
-    return '<div class="rep-photo-item"><img src="' + esc(item.url) + '" alt="' + esc(item.label) + '"><div><span class="cell-muted">' + esc(item.label) + '</span><span class="badge b-gray">Ficha</span></div></div>';
+    return '<div class="rep-photo-item"><img src="' + esc(item.url) + '" alt="' + esc(item.label) + '"><div><span class="cell-muted">' + esc(item.label) + '</span><span class="action-line"><a class="icon-btn" href="' + esc(item.url) + '" target="_blank" rel="noopener" title="Ver fotografía" aria-label="Ver fotografía"><span class="ic material-symbols-rounded">visibility</span></a><a class="icon-btn" href="' + esc(item.url) + '" download title="Descargar" aria-label="Descargar fotografía"><span class="ic material-symbols-rounded">download</span></a></span></div></div>';
   }).concat(gallery.map(function (p) {
-    return '<div class="rep-photo-item"><img src="' + esc(p.url) + '" alt="' + esc(p.name || "Fotografía") + '"><div><span class="tools-photo-name">' + esc(p.name || "Foto") + '</span><button class="icon-btn danger" type="button" data-equipo-photo-del="' + esc(p.id) + '" title="Eliminar foto" aria-label="Eliminar foto">' + ICONS.trash + '</button></div></div>';
+    return '<div class="rep-photo-item"><img src="' + esc(p.url) + '" alt="' + esc(p.name || "Fotografía") + '"><div><span class="tools-photo-name">' + esc(p.name || "Foto") + '</span><span class="action-line"><a class="icon-btn" href="' + esc(p.url) + '" target="_blank" rel="noopener" title="Ver fotografía" aria-label="Ver fotografía"><span class="ic material-symbols-rounded">visibility</span></a><a class="icon-btn" href="' + esc(p.url) + '" download="' + esc(p.name || "fotografia") + '" title="Descargar" aria-label="Descargar fotografía"><span class="ic material-symbols-rounded">download</span></a><button class="icon-btn danger" type="button" data-equipo-photo-del="' + esc(p.id) + '" title="Eliminar foto" aria-label="Eliminar foto">' + ICONS.trash + '</button></span></div></div>';
   }));
   body.innerHTML =
+    folderBar +
     '<div class="field"><label for="equipoPhotoUpload">Agregar fotografía</label><input class="input doc-file-input" id="equipoPhotoUpload" type="file" accept="image/*"></div>' +
     (cards.length
       ? '<div class="rep-media-grid">' + cards.join("") + '</div>'
-      : '<div class="doc-empty" style="margin-top:14px"><span class="ic material-symbols-rounded" aria-hidden="true">photo_camera</span><p>Sin fotografías registradas</p><span>Sube una imagen o adjunta la foto principal desde Editar.</span></div>');
+      : '<div class="doc-empty" style="margin-top:14px"><span class="ic material-symbols-rounded" aria-hidden="true">photo_camera</span><p>Sin fotografías registradas</p><span>Sube una imagen desde esta acción de Fotos.</span></div>');
 }
 
 function openEquipoPhotos(id) {
