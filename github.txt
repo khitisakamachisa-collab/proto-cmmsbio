@@ -29,9 +29,4 @@ git push origin main
 
 
 
----
-Ejecuta
-
-  git config --global user.email elsabioignorante@gmail.com
-  git config --global user.name elsabioignorante-beep
 
