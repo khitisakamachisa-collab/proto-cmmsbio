@@ -40,7 +40,7 @@ echo.
 
 REM Hacer commit con mensaje predefinido
 echo [3/4] Creando commit...
-git commit -m "v0.5.13 · Corrección: orden vertical de Repuestos y compatibilidad visual en Edge"
+git commit -m "Reorganización de documentación normativa - Estructura por categorías (ANEXOS, AGEMED, ASUSS, IEC, OMS) con READMEs descriptivos para IAs y colaboradores"
 echo.
 
 REM Push al repositorio remoto
