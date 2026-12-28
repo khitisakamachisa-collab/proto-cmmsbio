@@ -40,7 +40,7 @@ echo.
 
 REM Hacer commit con mensaje genérico
 echo [3/5] Creando commit...
-git commit -m "Actualización del proyecto - %date% %time%"
+git commit -m "(v0.6.1) Limpieza, Roles y Gestión Documental"
 echo.
 
 REM Configurar upstream automatico para esta rama (solo la primera vez)

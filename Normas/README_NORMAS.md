@@ -63,6 +63,11 @@ Este repositorio contiene el prototipo de un **Sistema de Gestión de Mantenimie
 | UGEM | Anexo 1 (Método de Requerimientos) |
 | PAGEM | Anexo 14 (Plantilla PAGEM) |
 
+### Gestión Documental y Archivos
+La convención única de rutas relativas (`uploads/`), subcarpetas (`DOC/`, `FOTOS/`, `CALIBRACION/`), sanitización ASCII, límites de tamaño (`1,2 MB` en prototipo), iconografía estándar (`attach_file`, `description`, `photo_camera`, `folder_open`), uso de `DEMOS/` y correspondencia por anexo RM 0129/2026 se documenta en:
+
+- **[docs/GESTION_DOCUMENTAL.md](../docs/GESTION_DOCUMENTAL.md)**
+
 ### Contacto
 - **Desarrollador Principal**: Raúl Alejandro Quispe Larico
 - **Proyecto**: Tesis de Maestría en Ingeniería Biomédica

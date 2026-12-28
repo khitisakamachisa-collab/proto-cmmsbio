@@ -36,6 +36,19 @@ function historyNowStamp() {
 
 const CHANGELOG = [
   {
+    version: "0.6.1",
+    date: "2026-12-27",
+    title: "Limpieza, roles de trabajo, unificación de rutas y gestión documental",
+    changes: [
+      "Tipo: Mejora de gobernanza, arquitectura y documentación.",
+      "Se eliminó la carpeta heredada documentos/; todos los archivos de prueba viven en DEMOS/.",
+      "AGENTS.md incorpora Roles y Flujo de Trabajo (Autor · Stitch · IA de Programación) y corrige el icono del botón Documentos en Acciones a attach_file (folder_open exclusivo para rutas en modales; description para cada archivo).",
+      "Se actualizó README.md al estado real (~50%–55%, v0.6.1), eliminando referencias obsoletas a 6 temas, documentos/*.html y listado de documentos en el detalle del equipo.",
+      "Se unificó assets/rutas.js con tope de 1,2 MB, subcarpetas DOC/FOTOS/CALIBRACION para equipo, repuesto, herramienta, proveedor, contrato y orden (OT, 6 dígitos), sufijo _v2 ante colisiones y separación de fotos/placas/QR en FOTOS/.",
+      "Se creó docs/GESTION_DOCUMENTAL.md y se enlazó desde Normas/README_NORMAS.md."
+    ]
+  },
+  {
     version: "0.5.18",
     date: "2026-12-26",
     title: "Modales 720 px e iconos separados",
@@ -418,6 +431,12 @@ let historyFilter = "todos";
 /* ---------- Persistencia ---------- */
 function histSeed() {
   return [
+    {
+      id: historyUuid(), type: "system", at: "2026-12-27T21:20:00",
+      title: "Limpieza, roles y gestión documental v0.6.1",
+      detail: "Versión 0.6.1 · Eliminada la carpeta obsoleta documentos/ (pruebas centralizadas en DEMOS/). AGENTS.md incorpora roles (Autor · Stitch · IA) y corrige Documentos a attach_file. README.md actualizado a v0.6.1 (~50%–55%). assets/rutas.js unifica DOC/FOTOS/CALIBRACION (OT 6 dígitos, tope 1,2 MB, sufijo _v2). Creado docs/GESTION_DOCUMENTAL.md y enlazado en Normas/README_NORMAS.md.",
+      icon: "description"
+    },
     {
       id: historyUuid(), type: "system", at: "2026-12-26T01:24:30",
       title: "Modales 720 px e iconos adjuntos normalizados v0.5.18",
@@ -952,14 +971,13 @@ function renderUsageRules() {
   };
   const folders = [
     ["Plantillas y datos muestra", "plantillas/", "XLSX"],
-    ["Equipos", "uploads/EQUIPOS/E0001_Nombre/DOC/", "E"],
-    ["Repuestos", "uploads/REPUESTOS/R0001_Nombre/DOC/", "R"],
-    ["Herramientas", "uploads/HERRAMIENTAS/H0001_Nombre/DOC/", "H"],
-    ["Proveedores", "uploads/PROVEEDORES/P0001_Nombre/DOC/", "P"],
-    ["Contratos", "uploads/CONTRATOS/C0001_Nombre/DOC/", "C"],
-    ["Usuarios", "uploads/USUARIOS/U0001_Nombre/", "U"],
-    ["Órdenes de trabajo", "uploads/OT/OT0001_.../", "OT"],
-    ["Reportes", "uploads/REPORTES/REP_AAAAMMDD_Tipo/", "REP"]
+    ["Archivos de prueba", "DEMOS/", "DEMO"],
+    ["Equipos", "uploads/EQUIPOS/E0001_Nombre/{DOC,FOTOS,CALIBRACION}/", "E (4)"],
+    ["Repuestos", "uploads/REPUESTOS/R0001_Nombre/{DOC,FOTOS}/", "R (4)"],
+    ["Herramientas", "uploads/HERRAMIENTAS/H0001_Nombre/{DOC,FOTOS,CALIBRACION}/", "H (4)"],
+    ["Proveedores", "uploads/PROVEEDORES/P0001_Nombre/DOC/", "P (4)"],
+    ["Contratos", "uploads/CONTRATOS/C0001_Nombre/DOC/", "C (4)"],
+    ["Órdenes de trabajo", "uploads/ORDENES/OT000001_Nombre/{DOC,FOTOS}/", "OT (6)"]
   ];
   el.innerHTML =
     '<div class="guide-grid usage-rules-grid">' +

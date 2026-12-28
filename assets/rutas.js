@@ -1,10 +1,9 @@
 /* =========================================================
    CMMS Biomédico · Convención de rutas y metadatos (uploads/)
-   Fuente única de verdad: uploads/README.md
+   Estándar asociado: docs/GESTION_DOCUMENTAL.md y uploads/README.md
    Las rutas guardadas son siempre relativas a la raíz del proyecto.
-   En este prototipo frontend-only, los archivos .meta.json se
-   simulan en localStorage (cmms_biomedico_meta_v1); en la fase
-   con backend real se persistirán en el sistema de archivos.
+   En este prototipo frontend-only, los archivos se limitan a 1.2 MB
+   y los .meta.json se simulan en localStorage (cmms_biomedico_meta_v1).
    ========================================================= */
 
 (function () {
@@ -13,10 +12,11 @@
   var STORAGE_ROOT = "uploads";
   var META_KEY = "cmms_biomedico_meta_v1";
   var SEQ_KEY = "cmms_biomedico_rutas_seq_v1";
+  var MAX_FILE_BYTES = 1.2 * 1024 * 1024;
 
   var MIGRATION_NOTE =
-    "La migración de la carpeta de almacenamiento (mover todos los documentos a otra ubicación) " +
-    "se implementará en la fase con backend real. En este prototipo la ruta es fija y definida una sola vez.";
+    "La migración de la carpeta de almacenamiento (mover todos los documentos y fotos a otro servidor) " +
+    "se implementará en la fase con backend real. En este prototipo la ruta es fija y el límite es de 1,2 MB por archivo.";
 
   var ENTITIES = {
     equipo: {
@@ -25,7 +25,7 @@
       folder: "EQUIPOS",
       prefix: "E",
       digits: 4,
-      subfolders: ["DOC", "CALIBRACION"],
+      subfolders: ["DOC", "FOTOS", "CALIBRACION"],
       example: "uploads/EQUIPOS/E0001_Ventilador_Mecanico",
       exampleDoc: "uploads/EQUIPOS/E0001_Ventilador_Mecanico/DOC/manual_usuario.pdf"
     },
@@ -35,7 +35,7 @@
       folder: "REPUESTOS",
       prefix: "R",
       digits: 4,
-      subfolders: ["DOC"],
+      subfolders: ["DOC", "FOTOS"],
       example: "uploads/REPUESTOS/R0001_Sensor_SpO2",
       exampleDoc: "uploads/REPUESTOS/R0001_Sensor_SpO2/DOC/ficha_tecnica.pdf"
     },
@@ -45,7 +45,7 @@
       folder: "HERRAMIENTAS",
       prefix: "H",
       digits: 4,
-      subfolders: ["DOC", "CALIBRACION"],
+      subfolders: ["DOC", "FOTOS", "CALIBRACION"],
       example: "uploads/HERRAMIENTAS/H0001_Multimetro_Fluke_87V",
       exampleDoc: "uploads/HERRAMIENTAS/H0001_Multimetro_Fluke_87V/CALIBRACION/certificado_2026.pdf"
     },
@@ -69,48 +69,27 @@
       example: "uploads/CONTRATOS/C0001_Contrato_Mantenimiento_Ejemplo",
       exampleDoc: "uploads/CONTRATOS/C0001_Contrato_Mantenimiento_Ejemplo/DOC/contrato_firmado.pdf"
     },
-    usuario: {
-      key: "usuario",
-      label: "Usuarios",
-      prefix: "U",
-      folder: "USUARIOS",
-      digits: 4,
-      subfolders: [],
-      example: "uploads/USUARIOS/U0001_Usuario_Ejemplo",
-      exampleDoc: "uploads/USUARIOS/U0001_Usuario_Ejemplo/.meta.json"
-    },
-    ot: {
-      key: "ot",
+    orden: {
+      key: "orden",
       label: "Órdenes de Trabajo",
-      folder: "OT",
+      folder: "ORDENES",
       prefix: "OT",
-      digits: 4,
-      subfolders: ["DOC"],
-      example: "uploads/OT/OT0001_Orden_Trabajo_Ejemplo",
-      exampleDoc: "uploads/OT/OT0001_Orden_Trabajo_Ejemplo/DOC/informe_servicio.pdf"
-    },
-    reporte: {
-      key: "reporte",
-      label: "Reportes",
-      folder: "REPORTES",
-      prefix: "REP_AAAAMMDD_Tipo",
-      digits: 0,
-      subfolders: [],
-      example: "uploads/REPORTES/REP_20261206_Inventario",
-      exampleDoc: "uploads/REPORTES/REP_20261206_Inventario/REP_20261206_Inventario.pdf"
+      digits: 6,
+      subfolders: ["DOC", "FOTOS"],
+      example: "uploads/ORDENES/OT000001_Orden_Trabajo_Ejemplo",
+      exampleDoc: "uploads/ORDENES/OT000001_Orden_Trabajo_Ejemplo/DOC/informe_servicio.pdf"
     }
   };
 
   var RULES = [
-    "Las rutas guardadas en la aplicación son siempre relativas a la raíz del proyecto (uploads/...).",
+    "Las rutas guardadas en la aplicación son siempre relativas a la raíz del proyecto (uploads/<ENTIDAD>/<PREFIJO><DIGITOS>_<Nombre_Sanitizado>/<SUBCARPETA>/<archivo.ext>).",
     "El prefijo se asigna una sola vez y no se reutiliza aunque se elimine el registro.",
-    "El nombre de carpeta y archivo se sanea: sin acentos, sin espacios y sin caracteres especiales.",
-    "Los documentos generales van en DOC/ y los certificados de calibración en CALIBRACION/.",
-    "Cada entidad conserva un archivo .meta.json con código, ruta relativa y listado de archivos para recuperación.",
-    "Los reportes exportados siguen el patrón REP_AAAAMMDD_Tipo.pdf."
+    "El nombre de carpeta y archivo se sanea en ASCII: sin acentos, sin espacios y sin caracteres especiales.",
+    "Ante colisión de nombres dentro de una subcarpeta se añade sufijo _v2, _v3, etc.",
+    "Documentos generales van en DOC/, fotografías/etiquetas/placas/QR en FOTOS/ y certificados de calibración en CALIBRACION/.",
+    "Cada entidad conserva un archivo .meta.json con código, ruta relativa y listado de archivos (simulado en localStorage, tope 1,2 MB por archivo)."
   ];
 
-  /* Correspondencia conocida de los ejemplos físicos en uploads/ */
   var KNOWN_SEED_CODES = {
     "equipo:bio-uci-0001": { code: "E0001", folder: "E0001_Ventilador_Mecanico" }
   };
@@ -142,6 +121,11 @@
       "T" + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
   }
 
+  function resolveEntity(entityKey) {
+    if (entityKey === "ot") return ENTITIES.orden;
+    return ENTITIES[entityKey] || ENTITIES.equipo;
+  }
+
   function sanitizeSegment(text) {
     var cleaned = String(text == null ? "" : text)
       .normalize("NFD")
@@ -165,50 +149,48 @@
   }
 
   function recordKey(entityKey, record) {
+    var spec = resolveEntity(entityKey);
     if (!record) return "";
-    if (typeof record === "string") return entityKey + ":" + record.trim().toLowerCase();
+    if (typeof record === "string") return spec.key + ":" + record.trim().toLowerCase();
     var code = String(record.codigo_interno || record.code || "").trim().toLowerCase();
-    if (code) return entityKey + ":" + code;
-    var id = String(record.id_equipo || record.id_repuesto || record.id || "").trim();
-    return id ? entityKey + ":id:" + id : "";
+    if (code) return spec.key + ":" + code;
+    var id = String(record.id_equipo || record.id_repuesto || record.id_herramienta || record.id_proveedor || record.id_contrato || record.id_orden || record.id || "").trim();
+    return id ? spec.key + ":id:" + id : "";
   }
 
   function recordName(entityKey, record) {
     if (!record || typeof record === "string") return "Registro";
-    return record.nombre_equipo || record.nombre || record.codigo_interno || entityKey;
+    return record.nombre_equipo || record.nombre || record.razon_social || record.numero_contrato || record.codigo_interno || entityKey;
   }
 
   function nextPrefixCode(entityKey) {
-    var spec = ENTITIES[entityKey] || ENTITIES.equipo;
-    if (entityKey === "reporte") {
-      var d = new Date();
-      var p = function (n) { return String(n).padStart(2, "0"); };
-      return "REP_" + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "_Reporte";
-    }
+    var spec = resolveEntity(entityKey);
     var seq = readJson(SEQ_KEY, {});
-    var current = Number(seq[entityKey]);
+    var current = Number(seq[spec.key]);
     if (!Number.isFinite(current) || current < 1) current = 1;
     var next = current + 1;
-    seq[entityKey] = next;
+    seq[spec.key] = next;
     writeJson(SEQ_KEY, seq);
     return spec.prefix + String(next).padStart(spec.digits, "0");
   }
 
   function ensureSeqAtLeast(entityKey, num) {
+    var spec = resolveEntity(entityKey);
     var seq = readJson(SEQ_KEY, {});
-    var current = Number(seq[entityKey]) || 0;
+    var current = Number(seq[spec.key]) || 0;
     if (num > current) {
-      seq[entityKey] = num;
+      seq[spec.key] = num;
       writeJson(SEQ_KEY, seq);
     }
   }
 
   function ensureEntityMeta(entityKey, record) {
-    var spec = ENTITIES[entityKey] || ENTITIES.equipo;
-    var key = recordKey(entityKey, record);
+    var spec = resolveEntity(entityKey);
+    var key = recordKey(spec.key, record);
     var metaStore = readJson(META_KEY, {});
 
     if (key && metaStore[key]) {
+      if (!Array.isArray(metaStore[key].photos)) metaStore[key].photos = [];
       return metaStore[key];
     }
 
@@ -218,11 +200,11 @@
     if (known) {
       code = known.code;
       folder = known.folder;
-      ensureSeqAtLeast(entityKey, 1);
+      ensureSeqAtLeast(spec.key, 1);
     } else {
-      code = nextPrefixCode(entityKey);
-      var suffix = sanitizeSegment(recordName(entityKey, record)).slice(0, 48);
-      folder = entityKey === "reporte" ? code : code + "_" + suffix;
+      code = nextPrefixCode(spec.key);
+      var suffix = sanitizeSegment(recordName(spec.key, record)).slice(0, 48);
+      folder = code + "_" + suffix;
     }
 
     var meta = {
@@ -233,8 +215,9 @@
       created_at: (record && record.creado_en) || isoNow(),
       updated_at: isoNow(),
       documents: [],
+      photos: [],
       calibration: [],
-      notes: "Metadatos simulados en localStorage según convención uploads/. En producción corresponden a .meta.json."
+      notes: "Metadatos simulados en localStorage según docs/GESTION_DOCUMENTAL.md. Tope 1,2 MB por archivo."
     };
 
     if (key) {
@@ -245,12 +228,19 @@
   }
 
   function subfolderForDocType(entityKey, docType) {
-    var spec = ENTITIES[entityKey] || ENTITIES.equipo;
+    var spec = resolveEntity(entityKey);
     if (!spec.subfolders.length) return "";
-    if (spec.subfolders.indexOf("CALIBRACION") !== -1 && /calibraci/i.test(String(docType || ""))) {
+    var normalized = String(docType || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+    if (spec.subfolders.indexOf("CALIBRACION") !== -1 && /calibraci|metrolog/.test(normalized)) {
       return "CALIBRACION";
     }
-    return spec.subfolders[0] || "DOC";
+    if (spec.subfolders.indexOf("FOTOS") !== -1 && /(foto|imagen|placa|etiqueta|\bqr\b|evidencia_visual)/.test(normalized)) {
+      return "FOTOS";
+    }
+    return spec.subfolders.indexOf("DOC") !== -1 ? "DOC" : (spec.subfolders[0] || "DOC");
   }
 
   function disambiguateFileName(safeName, subfolder, usedPaths) {
@@ -265,8 +255,8 @@
     var base = dot > 0 ? safeName.slice(0, dot) : safeName;
     var ext = dot > 0 ? safeName.slice(dot) : "";
     var n = 2;
-    while (exists(base + "_" + n + ext)) n++;
-    return base + "_" + n + ext;
+    while (exists(base + "_v" + n + ext)) n++;
+    return base + "_v" + n + ext;
   }
 
   function buildDocPath(entityKey, record, docType, fileName, usedRelativePaths) {
@@ -300,22 +290,28 @@
   }
 
   function syncEntityMeta(entityKey, record, docsList) {
-    var key = recordKey(entityKey, record);
+    var spec = resolveEntity(entityKey);
+    var key = recordKey(spec.key, record);
     if (!key) return null;
-    var meta = ensureEntityMeta(entityKey, record);
+    var meta = ensureEntityMeta(spec.key, record);
     var documents = [];
+    var photos = [];
     var calibration = [];
 
     (docsList || []).forEach(function (doc) {
-      var rel = relativeInEntityFromDoc(entityKey, record, doc);
-      if (rel.indexOf("CALIBRACION/") === 0 || subfolderForDocType(entityKey, doc && doc.tipo) === "CALIBRACION") {
+      var rel = relativeInEntityFromDoc(spec.key, record, doc);
+      var sub = subfolderForDocType(spec.key, doc && doc.tipo);
+      if (rel.indexOf("CALIBRACION/") === 0 || sub === "CALIBRACION") {
         if (calibration.indexOf(rel) === -1) calibration.push(rel);
+      } else if (rel.indexOf("FOTOS/") === 0 || sub === "FOTOS") {
+        if (photos.indexOf(rel) === -1) photos.push(rel);
       } else {
         if (documents.indexOf(rel) === -1) documents.push(rel);
       }
     });
 
     meta.documents = documents;
+    meta.photos = photos;
     meta.calibration = calibration;
     meta.updated_at = isoNow();
 
@@ -326,7 +322,8 @@
   }
 
   function getEntityMeta(entityKey, record) {
-    var key = recordKey(entityKey, record);
+    var spec = resolveEntity(entityKey);
+    var key = recordKey(spec.key, record);
     if (!key) return null;
     var metaStore = readJson(META_KEY, {});
     return metaStore[key] || null;
@@ -346,6 +343,7 @@
     return {
       root: STORAGE_ROOT,
       metaFile: ".meta.json",
+      maxFileBytes: MAX_FILE_BYTES,
       migrationNote: MIGRATION_NOTE,
       rules: RULES.slice(),
       entities: Object.keys(ENTITIES).map(function (k) { return ENTITIES[k]; })
@@ -362,6 +360,7 @@
     STORAGE_ROOT: STORAGE_ROOT,
     META_KEY: META_KEY,
     SEQ_KEY: SEQ_KEY,
+    MAX_FILE_BYTES: MAX_FILE_BYTES,
     MIGRATION_NOTE: MIGRATION_NOTE,
     ENTITIES: ENTITIES,
     sanitizeSegment: sanitizeSegment,
