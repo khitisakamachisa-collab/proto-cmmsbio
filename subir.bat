@@ -19,7 +19,7 @@ if not exist ".git" (
 )
 
 REM Mostrar estado actual
-echo [1/4] Verificando estado del repositorio...
+echo [1/5] Verificando estado del repositorio...
 git status --short
 echo.
 
@@ -34,27 +34,34 @@ if %errorlevel%==0 (
 )
 
 REM Agregar todos los cambios
-echo [2/4] Agregando cambios al staging area...
+echo [2/5] Agregando cambios al staging area...
 git add .
 echo.
 
-REM Hacer commit con mensaje predefinido
-echo [3/4] Creando commit...
-git commit -m "ReorganizaciÃ³n de documentaciÃ³n normativa - Estructura por categorÃ­as (ANEXOS, AGEMED, ASUSS, IEC, OMS) con READMEs descriptivos para IAs y colaboradores"
+REM Hacer commit con mensaje genérico
+echo [3/5] Creando commit...
+git commit -m "Actualización del proyecto - %date% %time%"
+echo.
+
+REM Configurar upstream automatico para esta rama (solo la primera vez)
+echo [4/5] Configurando rama remota (solo primera vez)...
+git branch --set-upstream-to=origin/main main 2>nul
 echo.
 
 REM Push al repositorio remoto
-echo [4/4] Subiendo cambios al repositorio remoto...
+echo [5/5] Subiendo cambios al repositorio remoto...
 git push
-echo.
 
+REM Verificar si el push fue exitoso
 if %errorlevel%==0 (
     color 0A
+    echo.
     echo ============================================
-    echo   Â¡Commit y Push exitosos!
+    echo   ¡Commit y Push exitosos!
     echo ============================================
 ) else (
     color 0C
+    echo.
     echo ============================================
     echo   [ERROR] El push fallo.
     echo   Posibles causas:
