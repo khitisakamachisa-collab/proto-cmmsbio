@@ -68,6 +68,11 @@ La convención única de rutas relativas (`uploads/`), subcarpetas (`DOC/`, `FOT
 
 - **[docs/GESTION_DOCUMENTAL.md](../docs/GESTION_DOCUMENTAL.md)**
 
+### Catálogo Oficial de Equipos (Anexo 1 · v0.6.2)
+El listado maestro extraído de `Normas/ANEXOS/ANEXO 1.xlsx` (hoja `Cálculo`, **239 registros** distribuidos en los **9 grupos** oficiales) se distribuye como script compatible con `file://` y `http://` en:
+
+- **`assets/data/catalogo_equipos_oficial.js`** — consumido por la pestaña *Catálogo Oficial (Anexo 1)* de `Equipos.html`, el selector en cascada de alta/edición, la homologación opcional por `id_catalogo` y el cálculo automático de carga preventiva/técnicos/m² de taller en `assets/ugem-equipamiento.js`.
+
 ### Contacto
 - **Desarrollador Principal**: Raúl Alejandro Quispe Larico
 - **Proyecto**: Tesis de Maestría en Ingeniería Biomédica

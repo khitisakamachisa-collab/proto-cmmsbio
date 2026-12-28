@@ -59,13 +59,16 @@ function repStockResult(record) {
   const typeEl = document.getElementById("stockType");
   const qtyEl = document.getElementById("stockQty");
   const tipo = typeEl ? typeEl.value : "Entrada";
-  const qty = qtyEl ? Number(qtyEl.value) : 0;
+  const rawQty = qtyEl && qtyEl.value !== "" ? Number(qtyEl.value) : 0;
   const current = record ? (Number(record.stock_actual) || 0) : 0;
-  let after = current;
-  if (tipo === "Entrada") after = current + (Number.isFinite(qty) ? qty : 0);
-  else if (tipo === "Salida") after = current - (Number.isFinite(qty) ? qty : 0);
-  else after = Number.isFinite(qty) ? qty : current;
-  return { tipo: tipo, qty: qty, current: current, after: after };
+  let signedDelta = 0;
+  if (Number.isFinite(rawQty)) {
+    if (tipo === "Entrada" || tipo === "Devolucion") signedDelta = Math.abs(rawQty);
+    else if (tipo === "Salida") signedDelta = -Math.abs(rawQty);
+    else signedDelta = rawQty; // Ajuste acepta + / -
+  }
+  const after = current + signedDelta;
+  return { tipo: tipo, rawQty: rawQty, delta: signedDelta, current: current, after: after };
 }
 
 function repUpdateStockPreview() {
@@ -73,27 +76,64 @@ function repUpdateStockPreview() {
   if (!record) return;
   const res = repStockResult(record);
   const label = document.getElementById("stockQtyLabel");
-  const typeEl = document.getElementById("stockType");
+  const hint = document.getElementById("stockQtyHint");
+  const beforeEl = document.getElementById("stockBefore");
+  const afterEl = document.getElementById("stockAfter");
   const qtyEl = document.getElementById("stockQty");
   const preview = document.getElementById("stockPreview");
-  const tipo = typeEl ? typeEl.value : "Entrada";
 
-  if (label) label.textContent = tipo === "Ajuste" ? "Nuevo stock" : "Cantidad";
-  if (qtyEl) {
-    qtyEl.min = "0";
-    qtyEl.step = "1";
-    qtyEl.placeholder = tipo === "Ajuste" ? String(record.stock_actual) : "0";
+  if (label) {
+    label.innerHTML = (res.tipo === "Ajuste" ? "Variación de ajuste (+ / −)" : "Cantidad") + ' <span class="req">*</span>';
   }
+  if (hint) {
+    hint.textContent = res.tipo === "Ajuste"
+      ? "Entero distinto de 0 (positivo suma, negativo resta)."
+      : (res.tipo === "Salida" ? "Ingrese unidades a retirar (se almacenará negativo)." : "Ingrese unidades que ingresan (positivo).");
+  }
+  if (qtyEl) {
+    if (res.tipo === "Ajuste") qtyEl.removeAttribute("min");
+    else qtyEl.min = "1";
+    qtyEl.step = "1";
+  }
+  if (beforeEl) beforeEl.value = res.current;
+  if (afterEl) afterEl.value = res.after;
 
-  const after = Math.max(res.after, 0);
-  const cls = after < (Number(record.stock_minimo) || 0) ? "warn" : "ok";
+  const isNeg = res.after < 0;
+  const isLow = !isNeg && res.after < (Number(record.stock_minimo) || 0);
+  const cls = isNeg || isLow ? "warn" : "ok";
+  const note = isNeg
+    ? "Error: el stock posterior no puede ser negativo."
+    : (isLow ? "Alerta: quedará por debajo del stock mínimo (" + (record.stock_minimo || 0) + ")." : "Stock dentro de nivel operativo.");
   if (preview) {
     preview.className = "stock-preview " + cls;
     preview.innerHTML =
-      '<span>Stock actual <b>' + esc(res.current) + '</b></span>' +
+      '<span>Anterior <b class="mono">' + esc(res.current) + '</b></span>' +
       '<span class="stock-preview-arrow">' + REP_ICONS.arrowRight + '</span>' +
-      '<span>Resultante <b>' + esc(after) + '</b></span>' +
-      '<span class="stock-preview-note">' + (after <= (Number(record.stock_minimo) || 0) ? "Queda en o bajo el punto de reorden" : "Sobre el punto de reorden") + "</span>";
+      '<span>Posterior <b class="mono">' + esc(res.after) + '</b></span>' +
+      '<span class="stock-preview-note">' + esc(note) + "</span>";
+  }
+}
+
+function repPopulateStockSelects(record) {
+  const eqSel = document.getElementById("stockEquip");
+  if (eqSel) {
+    let eqList = [];
+    try {
+      const raw = JSON.parse(localStorage.getItem("cmms_biomedico_equipos_v1") || "[]");
+      if (Array.isArray(raw) && raw.length) eqList = raw.map(function (e) { return { codigo: e.codigo_interno, nombre: e.nombre_equipo }; });
+    } catch (e) {}
+    if (!eqList.length) eqList = REP_KNOWN_EQUIPOS;
+    eqSel.innerHTML = '<option value="">Sin equipo vinculado</option>' +
+      eqList.map(function (e) {
+        return '<option value="' + esc(e.codigo) + '">' + esc(e.codigo + " · " + e.nombre) + "</option>";
+      }).join("");
+  }
+  const supSel = document.getElementById("stockSupplier");
+  if (supSel) {
+    supSel.innerHTML = '<option value="">Sin proveedor</option>' +
+      REP_SUPPLIERS.map(function (s) {
+        return '<option value="' + esc(s.id) + '"' + (record && record.proveedor_id === s.id ? " selected" : "") + ">" + esc(s.nombre) + "</option>";
+      }).join("");
   }
 }
 
@@ -103,11 +143,11 @@ function repOpenStock(id) {
   repStockRecordId = id;
 
   const st = repStockState(record);
-  document.getElementById("stockTitle").textContent = "Ajustar stock";
+  document.getElementById("stockTitle").textContent = "Movimiento de stock";
   document.getElementById("stockSub").textContent = (record.nombre || "Sin nombre") + " · " + (record.codigo_interno || "Sin código");
   document.getElementById("stockCurrent").innerHTML =
     '<div class="stock-current-top">' +
-      '<div><span class="stock-current-num">' + esc(record.stock_actual) + '</span><span class="stock-current-unit">unidades</span></div>' +
+      '<div><span class="stock-current-num mono">' + esc(record.stock_actual) + '</span><span class="stock-current-unit">unidades disponibles</span></div>' +
       '<span class="badge ' + st.cls + '"><i></i>' + st.label + "</span>" +
     "</div>" +
     '<div class="stock-current-meta">Mínimo ' + esc(record.stock_minimo) +
@@ -116,19 +156,13 @@ function repOpenStock(id) {
 
   const form = document.getElementById("stockForm");
   if (form) form.reset();
+  repPopulateStockSelects(record);
   const type = document.getElementById("stockType");
   if (type) type.value = "Entrada";
-  const reason = document.getElementById("stockReason");
-  if (reason) reason.value = "";
-  const mode = document.getElementById("stockCustodyMode");
-  if (mode) mode.value = record.modalidad_resguardo || "";
-  const custodyType = document.getElementById("stockCustodyType");
-  if (custodyType) custodyType.value = record.tipo_responsable === "Institución" ? "Institución" : "Persona UGEM";
-  const responsible = document.getElementById("stockCustodyResponsible");
-  if (responsible) responsible.value = record.tipo_responsable === "Institución"
-    ? (record.institucion_resguardo || "") : (record.responsable_resguardo || "");
-  const date = document.getElementById("stockCustodyDate");
-  if (date) date.value = record.fecha_retorno || "";
+  const dateEl = document.getElementById("stockDate");
+  if (dateEl) dateEl.value = nowStamp().slice(0, 16);
+  const batchEl = document.getElementById("stockBatch");
+  if (batchEl) batchEl.value = record.lote || "";
   repUpdateStockPreview();
   repOpenOverlay("stockOverlay");
   setTimeout(function () {
@@ -144,8 +178,7 @@ function repCloseStock() {
 
 function repOpenCustody(id) {
   repOpenStock(id);
-  document.getElementById("stockTitle").textContent = "Resguardo / Préstamo";
-  document.getElementById("stockCustodyStage").value = "Salida / Asignación";
+  document.getElementById("stockTitle").textContent = "Movimiento de stock / Resguardo";
 }
 
 function repOpenConsume(id) {
@@ -155,7 +188,7 @@ function repOpenConsume(id) {
     type.value = "Salida";
     repUpdateStockPreview();
   }
-  document.getElementById("stockTitle").textContent = "Registrar consumo";
+  document.getElementById("stockTitle").textContent = "Registrar salida de stock";
 }
 
 function repOnStockSubmit(e) {
@@ -164,66 +197,64 @@ function repOnStockSubmit(e) {
   if (!record) { repToast("No se encontró el repuesto"); return; }
 
   const res = repStockResult(record);
-  const reasonEl = document.getElementById("stockReason");
-  const motivo = reasonEl ? reasonEl.value.trim() : "";
-
-  if (!Number.isFinite(res.qty) || !Number.isInteger(res.qty) || res.qty < 0) {
-    repToast("Ingresa una cantidad entera mayor o igual a cero");
+  if (!Number.isFinite(res.rawQty) || !Number.isInteger(res.rawQty) || res.delta === 0) {
+    repToast("Ingresa una cantidad entera distinta de cero.");
     return;
   }
-  if (res.tipo !== "Ajuste" && res.qty <= 0) {
-    repToast("La cantidad debe ser mayor que cero");
-    return;
-  }
-  if (res.tipo === "Salida" && res.qty > res.current) {
-    repToast("No puedes retirar más unidades de las disponibles");
+  if (res.after < 0) {
+    repToast("Error: el stock posterior (" + res.after + ") no puede ser negativo.");
     return;
   }
 
   const before = res.current;
-  const after = res.tipo === "Ajuste" ? res.qty : (res.tipo === "Entrada" ? before + res.qty : before - res.qty);
+  const after = res.after;
+  const dateVal = (document.getElementById("stockDate") || {}).value || nowStamp();
+  const docNum = ((document.getElementById("stockDocNum") || {}).value || "").trim();
+  const batch = ((document.getElementById("stockBatch") || {}).value || "").trim();
+  const otId = ((document.getElementById("stockOT") || {}).value || "").trim();
+  const eqId = ((document.getElementById("stockEquip") || {}).value || "").trim();
+  const supId = ((document.getElementById("stockSupplier") || {}).value || "").trim();
+  const obs = ((document.getElementById("stockReason") || {}).value || "").trim();
+
   record.stock_actual = after;
-  record.modalidad_resguardo = document.getElementById("stockCustodyMode").value || "Sin asignar";
-  record.tipo_responsable = document.getElementById("stockCustodyType").value;
-  record.responsable_resguardo = record.tipo_responsable === "Persona UGEM"
-    ? document.getElementById("stockCustodyResponsible").value.trim() : "";
-  record.institucion_resguardo = record.tipo_responsable === "Institución"
-    ? document.getElementById("stockCustodyResponsible").value.trim() : "";
-  record.fecha_retorno = document.getElementById("stockCustodyDate").value;
+  if (batch) record.lote = batch;
   record.actualizado_en = nowStamp();
+
   repAddMovement(
     record,
     res.tipo,
-    res.tipo === "Ajuste" ? after : res.qty,
+    res.delta,
     before,
     after,
-    motivo || (res.tipo === "Entrada" ? "Entrada de stock" : (res.tipo === "Salida" ? "Salida de stock" : "Ajuste de inventario"))
+    obs || (res.tipo + " de stock"),
+    {
+      id_orden_trabajo: otId,
+      id_equipo: eqId,
+      id_usuario: REP_ADMIN_ID,
+      id_proveedor: supId,
+      numero_documento: docNum,
+      lote_repuesto: batch || record.lote || "",
+      fecha_movimiento: dateVal.length === 16 ? dateVal + ":00" : dateVal
+    }
   );
-  const stage = document.getElementById("stockCustodyStage");
-  const state = document.getElementById("stockCustodyState");
-  const note = document.getElementById("stockCustodyNote");
-  const photos = document.getElementById("stockCustodyPhotos");
-  const documentFile = document.getElementById("stockCustodyDocument");
-  repLoadCustody();
-  repCustodyMovements.unshift({
-    id: uuid(),
-    at: nowStamp(),
-    date_return: document.getElementById("stockCustodyDate").value,
-    repuesto: record.nombre,
-    lote: record.lote || "",
-    mode: record.modalidad_resguardo,
-    responsible: record.tipo_responsable === "Institución" ? record.institucion_resguardo : record.responsable_resguardo,
-    type: record.tipo_responsable,
-    stage: stage ? stage.value : "Salida / Asignación",
-    state: state ? state.value : "Óptimo",
-    note: note ? note.value.trim() : "",
-    photos: photos && photos.files ? photos.files.length : 0,
-    document: documentFile && documentFile.files && documentFile.files.length ? documentFile.files[0].name : ""
-  });
-  repSaveCustody();
+
   repSave();
   repRenderAll();
   repCloseStock();
   repRefreshDetailIfOpen(record.id_repuesto);
-  repToast("Stock actualizado: " + before + " → " + after + " unidades");
+
+  const minStock = Number(record.stock_minimo) || 0;
+  if (after < minStock) {
+    if (typeof repLogAudit === "function") {
+      repLogAudit("system", "Alerta Stock bajo: " + record.codigo_interno + " (" + record.nombre + ")",
+        "Stock actual " + after + " < mínimo " + minStock + " tras " + res.tipo + " (" + (res.delta > 0 ? "+" : "") + res.delta + ").", "warning");
+    }
+    repToast("Alerta: Stock bajo en " + record.codigo_interno + " (" + after + " < mín. " + minStock + ")");
+  } else {
+    if (typeof repLogAudit === "function") {
+      repLogAudit("update", "Movimiento de stock: " + res.tipo + " " + record.codigo_interno,
+        before + " → " + after + " (" + (res.delta > 0 ? "+" : "") + res.delta + ")" + (otId ? " · OT " + otId : "") + ".", "swap_horiz");
+    }
+    repToast("Movimiento guardado: " + before + " → " + after + " unidades");
+  }
 }

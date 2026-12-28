@@ -147,13 +147,88 @@
     toast.timer = window.setTimeout(function () { node.classList.remove("show"); }, 3000);
   }
 
+  function computeAnexo1Workload() {
+    var catalog = [];
+    if (window.CMMSCatalogoOficial && typeof window.CMMSCatalogoOficial.getItems === "function") {
+      catalog = window.CMMSCatalogoOficial.getItems();
+    } else if (Array.isArray(window.CATALOGO_EQUIPOS_OFICIAL)) {
+      catalog = window.CATALOGO_EQUIPOS_OFICIAL;
+    }
+    var byId = {};
+    catalog.forEach(function (c) { byId[c.id_catalogo] = c; });
+
+    var equiposList = [];
+    try {
+      var raw = JSON.parse(localStorage.getItem("cmms_biomedico_equipos_v1") || "[]");
+      if (Array.isArray(raw)) equiposList = raw;
+    } catch (e) {}
+
+    var activeEquipos = equiposList.filter(function (eq) {
+      return eq && eq.estado_registro !== "Inactivo" && eq.estado_operativo !== "Dado de baja";
+    });
+
+    var countsByCat = {};
+    var matchedCount = 0;
+    var totalMinutes = 0;
+    activeEquipos.forEach(function (eq) {
+      var catItem = eq.id_catalogo ? byId[eq.id_catalogo] : null;
+      if (!catItem && window.CMMSCatalogoOficial && typeof window.CMMSCatalogoOficial.matchEquipment === "function") {
+        catItem = window.CMMSCatalogoOficial.matchEquipment(eq);
+      }
+      if (!catItem) return;
+      matchedCount++;
+      countsByCat[catItem.id_catalogo] = (countsByCat[catItem.id_catalogo] || 0) + 1;
+    });
+
+    Object.keys(countsByCat).forEach(function (catId) {
+      var item = byId[catId];
+      if (!item) return;
+      var qty = countsByCat[catId];
+      totalMinutes += qty * Number(item.mpa_oficial || 0) * Number(item.tiempo_mp_minutos || 0);
+    });
+
+    var pmHours = totalMinutes / 60;
+    var totalHours = pmHours > 0 ? pmHours / 0.35 : 0; // Proporción MP 35% (Anexo 1 hoja Reporte)
+    var requiredTechs = totalHours > 0 ? Math.max(1, Math.ceil(totalHours / 1687)) : 0; // 1687 h/año por técnico
+    var requiredEngineers = requiredTechs > 0 ? Math.max(1, Math.ceil(requiredTechs / 4)) : 0; // 1 Ing. por 1–4 técnicos
+    var workshopM2 = requiredTechs * 10; // 10 m² por técnico en taller
+    var adminM2 = (requiredTechs + requiredEngineers) * 6; // 6 m² por persona en área administrativa
+    var totalInfraM2 = adminM2 + workshopM2 + 54; // 54 m² base (archivo, depósitos, lavado, reuniones, vestuarios)
+
+    return {
+      catalogLoaded: catalog.length > 0,
+      catalogCount: catalog.length,
+      activeEquipos: activeEquipos.length,
+      matchedCount: matchedCount,
+      totalMinutes: totalMinutes,
+      pmHours: pmHours,
+      totalHours: totalHours,
+      requiredTechs: requiredTechs,
+      requiredEngineers: requiredEngineers,
+      workshopM2: workshopM2,
+      totalInfraM2: totalInfraM2
+    };
+  }
+
   function render() {
     var host = document.getElementById("ugemEquipamientoView");
     if (!host || !state) return;
     var manual = state.mode === "Manual";
+    var workload = computeAnexo1Workload();
+    var workloadCard = workload.catalogLoaded
+      ? '<div class="card ugem-calc-card"><h3>Cálculo Automático de Carga UGEM (Catálogo Oficial Anexo 1)</h3>' +
+          '<p class="cell-muted" style="margin:0">Calculado desde <code>catalogo_equipos_oficial.js</code> (' + workload.catalogCount + ' ítems) y ' + workload.matchedCount + ' de ' + workload.activeEquipos + ' equipos activos homologados. Fórmula: Σ(cantidad × MPA × tiempo MP).</p>' +
+          '<div class="ugem-calc-grid">' +
+            '<div class="ugem-calc-metric"><span>Tiempo total MP anual</span><b>' + workload.totalMinutes.toLocaleString("es-BO") + ' min</b><small>' + workload.pmHours.toFixed(1) + ' h MP / ' + workload.totalHours.toFixed(1) + ' h totales (35%)</small></div>' +
+            '<div class="ugem-calc-metric"><span>Técnicos requeridos</span><b>' + workload.requiredTechs + '</b><small>Base 1.687 h/año por técnico</small></div>' +
+            '<div class="ugem-calc-metric"><span>Ingenieros Clínicos</span><b>' + workload.requiredEngineers + '</b><small>Relación 1 por cada 1–4 técnicos</small></div>' +
+            '<div class="ugem-calc-metric"><span>Taller de mantenimiento</span><b>' + workload.workshopM2 + ' m²</b><small>Total UGEM est.: ' + workload.totalInfraM2 + ' m² (incl. 54 m² base)</small></div>' +
+          '</div></div>'
+      : '<div class="manual-warning" role="alert"><b>Aviso:</b> No se pudo cargar el catálogo oficial. Verifique que el archivo exista en assets/data/</div>';
     host.innerHTML =
       '<div class="ugem-equipment-head"><div><h2>Requerimientos Normativos</h2>' +
         '<p>Equipamiento UGEM · Secciones 3 y 4 del Anexo 1 · RM 0129/2026</p></div></div>' +
+      workloadCard +
       '<div class="ugem-mode-bar"><div><b>Modo de cálculo</b><div class="field" style="max-width:220px;margin-top:8px"><label>Técnicos activos en Mantenimiento</label><input class="input readonly" id="techniciansConfigModal" type="number" value="' + technicians + '" readonly></div><div class="cell-muted">Dato dinámico del padrón de Usuarios; no editable manualmente.</div></div>' +
         '<div class="mode-toggle ugem-equipment-mode-toggle" role="group" aria-label="Modo de cálculo de equipamiento">' +
           '<button type="button" data-equipment-mode="auto" class="' + (!manual ? "active" : "") + '">' +
@@ -323,6 +398,7 @@
 
   window.CMMSUGEMEquipment = {
     getRequirements: getRequirements,
+    computeWorkload: computeAnexo1Workload,
     exportForm: exportForm,
     refresh: function () { render(); notifyRequirementsUpdated(); }
   };

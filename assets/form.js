@@ -249,6 +249,7 @@ function openForm(id) {
   }).join("");
 
   formScroll.innerHTML = GROUPS.map(function (g) { return renderSection(g, record); }).filter(Boolean).join("");
+  bindCatalogCascade();
   openOverlay("formOverlay");
   formScroll.scrollTop = 0;
   updateProgress();
@@ -262,14 +263,174 @@ function openForm(id) {
 
 function renderSection(group, record) {
   const fields = FIELDS.filter(function (f) {
-    return f.grupo === group.id && !FORM_ATTACHMENT_FIELDS.has(f.campo);
+    return f.grupo === group.id && !FORM_ATTACHMENT_FIELDS.has(f.campo) &&
+      f.campo !== "id_catalogo" && f.campo !== "grupo_numero" &&
+      f.campo !== "subgrupo_numero" && f.campo !== "mpa_oficial" && f.campo !== "tiempo_mp_minutos";
   });
   if (!fields.length) return "";
+  const cascade = group.id === "Clasificacion" ? renderCatalogCascade(record) : "";
   return '<section class="form-section" id="sec_' + group.id + '" data-group="' + group.id + '">' +
     "<h3>" + esc(group.label) + "</h3>" +
     '<p class="sec-desc">' + esc(group.desc) + "</p>" +
-    '<div class="form-grid">' + fields.map(function (f) { return renderField(f, record[f.campo]); }).join("") + "</div>" +
+    '<div class="form-grid">' + cascade + fields.map(function (f) { return renderField(f, record[f.campo]); }).join("") + "</div>" +
   "</section>";
+}
+
+let lastCatalogSelection = null;
+
+function renderCatalogCascade(record) {
+  if (!window.CMMSCatalogoOficial || !window.CMMSCatalogoOficial.isLoaded()) {
+    return '<div class="manual-warning" role="alert" style="grid-column:1/-1">No se pudo cargar el catálogo oficial. Verifique que el archivo exista en assets/data/</div>';
+  }
+  const groups = window.CMMSCatalogoOficial.getGroups();
+  const currentGrupo = record.grupo_numero || "";
+  const currentId = record.id_catalogo || "";
+  const itemsInGroup = currentGrupo
+    ? window.CMMSCatalogoOficial.getActiveItems().filter(function (x) { return x.grupo_numero === currentGrupo; })
+    : [];
+  const selectedItem = currentId ? window.CMMSCatalogoOficial.findById(currentId) : null;
+  const inheritHtml = selectedItem ? buildInheritBanner(selectedItem) : "";
+  return '<div class="catalog-cascade-box" id="catalogCascadeBox">' +
+    '<div class="catalog-cascade-head"><span class="ic material-symbols-rounded" aria-hidden="true">menu_book</span>Homologación · Catálogo Oficial de Equipos (RM 0129/2026 Anexo 1)</div>' +
+    '<div class="form-grid">' +
+      '<div class="field"><label for="catCascGrupo">Grupo oficial (01–09)</label>' +
+        '<select class="select" id="catCascGrupo"><option value="">Seleccionar grupo…</option>' +
+        groups.map(function (g) {
+          return '<option value="' + esc(g.numero) + '"' + (g.numero === currentGrupo ? " selected" : "") + ">" + esc(g.numero + " — " + g.nombre) + "</option>";
+        }).join("") + '</select></div>' +
+      '<div class="field"><label for="catCascSearch">Buscar en subgrupo</label>' +
+        '<input class="input" type="search" id="catCascSearch" placeholder="Filtrar equipo oficial…" autocomplete="off"></div>' +
+      '<div class="field full"><label for="catCascItem">Subgrupo / Equipo oficial</label>' +
+        '<select class="select" id="catCascItem"><option value="">' + (currentGrupo ? "Seleccionar equipo oficial…" : "Primero elige un grupo") + "</option>" +
+        itemsInGroup.map(function (it) {
+          return '<option value="' + esc(it.id_catalogo) + '"' + (it.id_catalogo === currentId ? " selected" : "") + ">" +
+            esc(it.subgrupo_numero + ". " + it.nombre_equipo_oficial + " (MPA " + it.mpa_oficial + " · " + it.tiempo_mp_minutos + " min)") + "</option>";
+        }).join("") + '</select></div>' +
+      '<div class="field"><label for="f_mpa_oficial">MPA oficial (al año)</label><input class="input readonly mono" id="f_mpa_oficial" name="mpa_oficial" value="' + esc(record.mpa_oficial == null ? "" : record.mpa_oficial) + '" readonly placeholder="Heredado"></div>' +
+      '<div class="field"><label for="f_tiempo_mp_minutos">Tiempo MP (minutos)</label><input class="input readonly mono" id="f_tiempo_mp_minutos" name="tiempo_mp_minutos" value="' + esc(record.tiempo_mp_minutos == null ? "" : record.tiempo_mp_minutos) + '" readonly placeholder="Heredado"></div>' +
+      '<input type="hidden" id="f_id_catalogo" name="id_catalogo" value="' + esc(currentId) + '">' +
+      '<input type="hidden" id="f_grupo_numero" name="grupo_numero" value="' + esc(currentGrupo) + '">' +
+      '<input type="hidden" id="f_subgrupo_numero" name="subgrupo_numero" value="' + esc(record.subgrupo_numero == null ? "" : record.subgrupo_numero) + '">' +
+    '</div>' +
+    '<div id="catInheritBanner">' + inheritHtml + '</div>' +
+  '</div>';
+}
+
+function buildInheritBanner(item) {
+  const ge = Number(item.puntaje_funcion_default || 0) + Number(item.puntaje_riesgo_default || 0) + Number(item.puntaje_requisitos_default || 0);
+  return '<div class="catalog-inherit-banner">' +
+    '<span class="ic material-symbols-rounded" aria-hidden="true">info</span>' +
+    '<span>Heredado de <b>' + esc(item.id_catalogo) + '</b>:</span>' +
+    '<span>MPA: <b>' + esc(item.mpa_oficial) + '/año</b></span>' +
+    '<span>Tiempo MP: <b>' + esc(item.tiempo_mp_minutos) + ' min</b></span>' +
+    '<span>Apoyo vital: <b>' + (item.es_apoyo_vital ? "Sí" : "No") + '</b></span>' +
+    '<span>Fennigkoh-Smith sugerido: <b>F=' + esc(item.puntaje_funcion_default) + " R=" + esc(item.puntaje_riesgo_default) + " M=" + esc(item.puntaje_requisitos_default) + " (GE base " + ge + ")</b></span>" +
+  '</div>';
+}
+
+function populateCascadeItems(grupo, query, selectedId) {
+  const itemSel = document.getElementById("catCascItem");
+  if (!itemSel || !window.CMMSCatalogoOficial) return;
+  if (!grupo) {
+    itemSel.innerHTML = '<option value="">Primero elige un grupo</option>';
+    return;
+  }
+  const q = String(query || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const rows = window.CMMSCatalogoOficial.getActiveItems().filter(function (it) {
+    if (it.grupo_numero !== grupo) return false;
+    if (!q) return true;
+    const hay = String(it.nombre_equipo_oficial + " " + it.id_catalogo).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    return hay.indexOf(q) !== -1;
+  });
+  itemSel.innerHTML = '<option value="">Seleccionar equipo oficial…</option>' +
+    rows.map(function (it) {
+      return '<option value="' + esc(it.id_catalogo) + '"' + (it.id_catalogo === selectedId ? " selected" : "") + ">" +
+        esc(it.subgrupo_numero + ". " + it.nombre_equipo_oficial + " (MPA " + it.mpa_oficial + " · " + it.tiempo_mp_minutos + " min)") + "</option>";
+    }).join("");
+}
+
+function applyCascadeSelection(item, confirmedChange) {
+  if (!formEl || !item) return;
+  const setVal = function (id, val) {
+    const el = document.getElementById(id);
+    if (el) el.value = val == null ? "" : String(val);
+  };
+  setVal("f_id_catalogo", item.id_catalogo);
+  setVal("f_grupo_numero", item.grupo_numero);
+  setVal("f_subgrupo_numero", item.subgrupo_numero);
+  setVal("f_mpa_oficial", item.mpa_oficial);
+  setVal("f_tiempo_mp_minutos", item.tiempo_mp_minutos);
+
+  const nameEl = formEl.elements.nombre_equipo;
+  if (nameEl && (!nameEl.value.trim() || confirmedChange)) {
+    nameEl.value = item.nombre_equipo_oficial;
+  }
+  const vitalEl = formEl.elements.soporte_vital;
+  if (vitalEl) vitalEl.value = item.es_apoyo_vital ? "true" : "false";
+
+  const critScoreEl = formEl.elements.puntaje_criticidad;
+  if (critScoreEl && (!critScoreEl.value || confirmedChange)) {
+    const suggestedGe = Math.min(10, Math.max(1, Math.round((Number(item.puntaje_funcion_default || 6) + Number(item.puntaje_riesgo_default || 3) + Number(item.puntaje_requisitos_default || 3)) / 2)));
+    critScoreEl.value = suggestedGe;
+  }
+  const freqEl = formEl.elements.frecuencia_preventivo_dias;
+  if (freqEl && (!freqEl.value || confirmedChange) && item.mpa_oficial) {
+    freqEl.value = Math.round(365 / Number(item.mpa_oficial));
+  }
+  const banner = document.getElementById("catInheritBanner");
+  if (banner) banner.innerHTML = buildInheritBanner(item);
+  lastCatalogSelection = { grupo: item.grupo_numero, id: item.id_catalogo };
+  updateProgress();
+}
+
+function bindCatalogCascade() {
+  const gSel = document.getElementById("catCascGrupo");
+  const sInp = document.getElementById("catCascSearch");
+  const iSel = document.getElementById("catCascItem");
+  if (!gSel || !iSel) return;
+
+  lastCatalogSelection = {
+    grupo: gSel.value || "",
+    id: (document.getElementById("f_id_catalogo") || {}).value || ""
+  };
+
+  gSel.addEventListener("change", function () {
+    const newGrupo = gSel.value;
+    if (lastCatalogSelection && lastCatalogSelection.id && newGrupo !== lastCatalogSelection.grupo) {
+      if (!window.confirm("¿Desea actualizar los valores heredados del catálogo?")) {
+        gSel.value = lastCatalogSelection.grupo;
+        return;
+      }
+      lastCatalogSelection = { grupo: newGrupo, id: "" };
+      ["f_id_catalogo", "f_grupo_numero", "f_subgrupo_numero", "f_mpa_oficial", "f_tiempo_mp_minutos"].forEach(function (fid) {
+        const el = document.getElementById(fid);
+        if (el) el.value = "";
+      });
+      const banner = document.getElementById("catInheritBanner");
+      if (banner) banner.innerHTML = "";
+    }
+    if (sInp) sInp.value = "";
+    populateCascadeItems(newGrupo, "", "");
+  });
+
+  if (sInp) {
+    sInp.addEventListener("input", function () {
+      populateCascadeItems(gSel.value, sInp.value, iSel.value);
+    });
+  }
+
+  iSel.addEventListener("change", function () {
+    const newId = iSel.value;
+    if (!newId) return;
+    const item = window.CMMSCatalogoOficial.findById(newId);
+    if (!item) return;
+    const hadPrevious = !!(lastCatalogSelection && lastCatalogSelection.id && lastCatalogSelection.id !== newId);
+    if (hadPrevious && !window.confirm("¿Desea actualizar los valores heredados del catálogo?")) {
+      iSel.value = lastCatalogSelection.id;
+      return;
+    }
+    applyCascadeSelection(item, hadPrevious);
+  });
 }
 
 function renderField(f, value) {

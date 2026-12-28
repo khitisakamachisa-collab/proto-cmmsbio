@@ -353,37 +353,43 @@ function repSeed() {
   ];
 }
 
-/* Movimientos de stock de ejemplo (kardex del MVP) */
+/* Movimientos de stock de ejemplo (entidad movimiento_repuesto · 14 campos inmutables) */
 function repSeedMovs() {
-  const mov = function (id, rep, tipo, cantidad, antes, despues, motivo, at) {
-    return {
-      id: id,
-      repuesto_id: rep.id_repuesto,
+  const mov = function (id, rep, tipo, cantidad, antes, despues, obs, at, extra) {
+    const signed = tipo === "Salida" ? -Math.abs(cantidad) : cantidad;
+    return Object.assign({
+      id_movimiento: id,
+      id_repuesto: rep.id_repuesto,
       codigo_interno: rep.codigo_interno,
       nombre: rep.nombre,
-      tipo: tipo,
-      cantidad: cantidad,
-      stock_antes: antes,
-      stock_despues: despues,
-      motivo: motivo,
-      at: at,
-      by: REP_ADMIN_ID
-    };
+      tipo_movimiento: tipo,
+      cantidad: signed,
+      stock_anterior: antes,
+      stock_posterior: despues,
+      id_orden_trabajo: "",
+      id_equipo: "",
+      id_usuario: REP_ADMIN_ID,
+      id_proveedor: tipo === "Entrada" ? (rep.proveedor_id || "") : "",
+      numero_documento: "",
+      lote_repuesto: rep.lote || "",
+      fecha_movimiento: at,
+      observacion: obs
+    }, extra || {});
   };
   const seed = repSeed();
   const byCode = {};
   seed.forEach(function (r) { byCode[r.codigo_interno] = r; });
   return [
-    mov("880e8400-0000-4000-8000-000000000001", byCode["REP-FILT-0023"], "Entrada", 4, 0, 4, "Compra inicial a importador", "2026-11-02T09:30:00"),
-    mov("880e8400-0000-4000-8000-000000000002", byCode["REP-BAT-0011"], "Entrada", 2, 0, 2, "Reposición de stock", "2026-11-10T10:15:00"),
-    mov("880e8400-0000-4000-8000-000000000003", byCode["REP-VAL-0007"], "Entrada", 5, 0, 5, "Compra local", "2026-11-15T08:50:00"),
-    mov("880e8400-0000-4000-8000-000000000004", byCode["REP-ELE-0021"], "Entrada", 50, 0, 50, "Compra trimestral de insumos", "2026-11-18T14:20:00"),
-    mov("880e8400-0000-4000-8000-000000000005", byCode["REP-CAB-0015"], "Entrada", 2, 0, 2, "Compra a distribuidor", "2026-11-22T11:15:00"),
-    mov("880e8400-0000-4000-8000-000000000006", byCode["REP-BAT-0011"], "Salida", 2, 2, 0, "Reemplazo de batería en monitor UCI", "2026-11-25T16:40:00"),
-    mov("880e8400-0000-4000-8000-000000000007", byCode["REP-FILT-0023"], "Salida", 3, 4, 1, "Cambio de filtro en esterilizador", "2026-11-28T09:10:00"),
-    mov("880e8400-0000-4000-8000-000000000008", byCode["REP-SEN-0004"], "Entrada", 2, 0, 2, "Compra a importador", "2026-11-05T13:30:00"),
-    mov("880e8400-0000-4000-8000-000000000009", byCode["REP-SEN-0004"], "Salida", 1, 2, 1, "Cambio de sensor en ventilador", "2026-11-30T14:12:00"),
-    mov("880e8400-0000-4000-8000-000000000010", byCode["REP-VAL-0007"], "Salida", 2, 5, 3, "Reparación de bomba de infusión", "2026-12-01T16:25:00"),
-    mov("880e8400-0000-4000-8000-000000000011", byCode["REP-ELE-0021"], "Salida", 10, 50, 40, "Uso en pruebas de descarga", "2026-12-03T10:45:00")
+    mov("880e8400-0000-4000-8000-000000000001", byCode["REP-FILT-0023"], "Entrada", 4, 0, 4, "Compra inicial a importador", "2026-11-02T09:30:00", { numero_documento: "FAC-2026-011" }),
+    mov("880e8400-0000-4000-8000-000000000002", byCode["REP-BAT-0011"], "Entrada", 2, 0, 2, "Reposición de stock", "2026-11-10T10:15:00", { numero_documento: "FAC-2026-024" }),
+    mov("880e8400-0000-4000-8000-000000000003", byCode["REP-VAL-0007"], "Entrada", 5, 0, 5, "Compra local", "2026-11-15T08:50:00", { numero_documento: "FAC-2026-031" }),
+    mov("880e8400-0000-4000-8000-000000000004", byCode["REP-ELE-0021"], "Entrada", 50, 0, 50, "Compra trimestral de insumos", "2026-11-18T14:20:00", { numero_documento: "FAC-2026-038" }),
+    mov("880e8400-0000-4000-8000-000000000005", byCode["REP-CAB-0015"], "Entrada", 2, 0, 2, "Compra a distribuidor", "2026-11-22T11:15:00", { numero_documento: "FAC-2026-042" }),
+    mov("880e8400-0000-4000-8000-000000000006", byCode["REP-BAT-0011"], "Salida", 2, 2, 0, "Reemplazo de batería en monitor UCI", "2026-11-25T16:40:00", { id_orden_trabajo: "OT-000004", id_equipo: "BIO-UCI-0002", numero_documento: "VAL-2026-009" }),
+    mov("880e8400-0000-4000-8000-000000000007", byCode["REP-FILT-0023"], "Salida", 3, 4, 1, "Cambio de filtro en esterilizador", "2026-11-28T09:10:00", { id_orden_trabajo: "OT-000006", id_equipo: "BIO-CEN-0001", numero_documento: "VAL-2026-011" }),
+    mov("880e8400-0000-4000-8000-000000000008", byCode["REP-SEN-0004"], "Entrada", 2, 0, 2, "Compra a importador", "2026-11-05T13:30:00", { numero_documento: "FAC-2026-019" }),
+    mov("880e8400-0000-4000-8000-000000000009", byCode["REP-SEN-0004"], "Salida", 1, 2, 1, "Cambio de sensor en ventilador", "2026-11-30T14:12:00", { id_orden_trabajo: "OT-000008", id_equipo: "BIO-UCI-0001", numero_documento: "VAL-2026-014" }),
+    mov("880e8400-0000-4000-8000-000000000010", byCode["REP-VAL-0007"], "Salida", 2, 5, 3, "Reparación de bomba de infusión", "2026-12-01T16:25:00", { id_orden_trabajo: "OT-000009", id_equipo: "BIO-PED-0001", numero_documento: "VAL-2026-015" }),
+    mov("880e8400-0000-4000-8000-000000000011", byCode["REP-ELE-0021"], "Salida", 10, 50, 40, "Uso en pruebas de descarga", "2026-12-03T10:45:00", { id_orden_trabajo: "OT-000010", id_equipo: "BIO-EMG-0001", numero_documento: "VAL-2026-018" })
   ];
 }

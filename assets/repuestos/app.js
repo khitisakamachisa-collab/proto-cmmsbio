@@ -54,7 +54,7 @@ let repConfirmAction = null;
 let repToastTimer = null;
 let repDictGroup = "todos";
 let repDictQuery = "";
-let repMovFilters = { q: "", tipo: "" };
+let repMovFilters = { q: "", tipo: "", repuesto: "", equipo: "", ot: "" };
 let repStockRecordId = null;
 let repPager = null;
 let repMovPager = null;
@@ -168,9 +168,9 @@ function repStockState(record) {
   const a = Number(record.stock_actual) || 0;
   const min = Number(record.stock_minimo) || 0;
   const max = Number(record.stock_maximo) || 0;
-  if (a <= 0) return { id: "sin", label: "Sin stock", cls: "b-danger" };
-  if (a < min) return { id: "critico", label: "Crítico", cls: "b-danger" };
-  if (a === min) return { id: "bajo", label: "Bajo", cls: "b-warn" };
+  if (a <= 0) return { id: "sin", label: "Stock bajo", cls: "b-danger" };
+  if (a < min) return { id: "critico", label: "Stock bajo", cls: "b-danger" };
+  if (a === min) return { id: "bajo", label: "Punto de reorden", cls: "b-warn" };
   if (max && a > max) return { id: "exceso", label: "Exceso", cls: "b-blue" };
   return { id: "normal", label: "Normal", cls: "b-ok" };
 }
@@ -262,6 +262,34 @@ function repLoad() {
   if (!loadedMovs) {
     movimientos = repSeedMovs();
     repSaveMovs();
+  } else {
+    let migrated = false;
+    movimientos = movimientos.map(function (m) {
+      if (m && m.id_movimiento && m.tipo_movimiento) return m;
+      migrated = true;
+      const tipo = m.tipo || m.tipo_movimiento || "Ajuste";
+      const rawQty = Number(m.cantidad) || 0;
+      const signed = tipo === "Salida" ? -Math.abs(rawQty) : rawQty;
+      return {
+        id_movimiento: m.id_movimiento || m.id || uuid(),
+        id_repuesto: m.id_repuesto || m.repuesto_id || "",
+        codigo_interno: m.codigo_interno || "",
+        nombre: m.nombre || "",
+        tipo_movimiento: tipo,
+        cantidad: signed,
+        stock_anterior: Number(m.stock_anterior != null ? m.stock_anterior : (m.stock_antes || 0)),
+        stock_posterior: Number(m.stock_posterior != null ? m.stock_posterior : (m.stock_despues || 0)),
+        id_orden_trabajo: m.id_orden_trabajo || "",
+        id_equipo: m.id_equipo || "",
+        id_usuario: m.id_usuario || m.by || REP_ADMIN_ID,
+        id_proveedor: m.id_proveedor || "",
+        numero_documento: m.numero_documento || "",
+        lote_repuesto: m.lote_repuesto || "",
+        fecha_movimiento: m.fecha_movimiento || m.at || nowStamp(),
+        observacion: m.observacion || m.motivo || ""
+      };
+    });
+    if (migrated) repSaveMovs();
   }
 }
 function repSave() {
@@ -270,21 +298,46 @@ function repSave() {
 function repSaveMovs() {
   try { localStorage.setItem(REP_MOV_KEY, JSON.stringify(movimientos)); } catch (e) { /* modo solo lectura */ }
 }
-function repAddMovement(record, tipo, cantidad, before, after, motivo) {
-  movimientos.unshift({
-    id: uuid(),
-    repuesto_id: record.id_repuesto,
+function repLogAudit(type, title, detail, icon) {
+  try {
+    const raw = JSON.parse(localStorage.getItem("cmms_biomedico_historial_v1") || "[]");
+    const list = Array.isArray(raw) ? raw : [];
+    list.unshift({
+      id: uuid(),
+      type: type,
+      at: nowStamp(),
+      title: title,
+      detail: detail || "",
+      icon: icon || "inventory_2",
+      module: "Repuestos"
+    });
+    if (list.length > 400) list.length = 400;
+    localStorage.setItem("cmms_biomedico_historial_v1", JSON.stringify(list));
+  } catch (e) { /* sin almacenamiento */ }
+}
+function repAddMovement(record, tipo, cantidad, before, after, observacion, extra) {
+  const signed = tipo === "Salida" ? -Math.abs(Number(cantidad)) : Number(cantidad);
+  const mov = Object.assign({
+    id_movimiento: uuid(),
+    id_repuesto: record.id_repuesto,
     codigo_interno: record.codigo_interno,
     nombre: record.nombre,
-    tipo: tipo,
-    cantidad: cantidad,
-    stock_antes: before,
-    stock_despues: after,
-    motivo: motivo || "",
-    at: nowStamp(),
-    by: REP_ADMIN_ID
-  });
+    tipo_movimiento: tipo,
+    cantidad: signed,
+    stock_anterior: before,
+    stock_posterior: after,
+    id_orden_trabajo: "",
+    id_equipo: "",
+    id_usuario: REP_ADMIN_ID,
+    id_proveedor: "",
+    numero_documento: "",
+    lote_repuesto: record.lote || "",
+    fecha_movimiento: nowStamp(),
+    observacion: observacion || ""
+  }, extra || {});
+  movimientos.unshift(mov);
   repSaveMovs();
+  return mov;
 }
 function repRefreshDetailIfOpen(id) {
   if (repDetailId !== id) return;
@@ -543,31 +596,70 @@ function repRenderDictionary() {
 /* ---------- Render movimientos ---------- */
 function repRenderMovStats() {
   const total = movimientos.length;
-  const entradas = movimientos.filter(function (m) { return m.tipo === "Entrada"; }).length;
-  const salidas = movimientos.filter(function (m) { return m.tipo === "Salida"; }).length;
-  const ajustes = movimientos.filter(function (m) { return m.tipo === "Ajuste"; }).length;
+  const entradas = movimientos.filter(function (m) { return (m.tipo_movimiento || m.tipo) === "Entrada"; }).length;
+  const salidas = movimientos.filter(function (m) { return (m.tipo_movimiento || m.tipo) === "Salida"; }).length;
+  const ajustes = movimientos.filter(function (m) { const t = m.tipo_movimiento || m.tipo; return t === "Ajuste" || t === "Devolucion"; }).length;
   const el = document.getElementById("repMovSummary");
   if (!el) return;
   el.innerHTML =
     '<span class="chip"><b>' + total + '</b> movimientos</span>' +
     '<span class="chip"><b>' + entradas + '</b> entradas</span>' +
     '<span class="chip"><b>' + salidas + '</b> salidas</span>' +
-    '<span class="chip"><b>' + ajustes + '</b> ajustes</span>';
+    '<span class="chip"><b>' + ajustes + '</b> ajustes / devoluciones</span>';
+}
+
+function repFillMovFilters() {
+  const repSel = document.getElementById("repMovRepuesto");
+  if (repSel) {
+    const prev = repSel.value;
+    repSel.innerHTML = '<option value="">Todos los repuestos</option>' +
+      repuestos.map(function (r) {
+        return '<option value="' + esc(r.id_repuesto) + '">' + esc(r.codigo_interno + " · " + r.nombre) + "</option>";
+      }).join("");
+    repSel.value = prev;
+  }
+  const eqSel = document.getElementById("repMovEquipo");
+  if (eqSel) {
+    const prevEq = eqSel.value;
+    let eqList = [];
+    try {
+      const raw = JSON.parse(localStorage.getItem("cmms_biomedico_equipos_v1") || "[]");
+      if (Array.isArray(raw) && raw.length) eqList = raw.map(function (e) { return { codigo: e.codigo_interno, nombre: e.nombre_equipo }; });
+    } catch (e) {}
+    if (!eqList.length) eqList = REP_KNOWN_EQUIPOS;
+    eqSel.innerHTML = '<option value="">Todos los equipos</option>' +
+      eqList.map(function (e) {
+        return '<option value="' + esc(e.codigo) + '">' + esc(e.codigo + " · " + e.nombre) + "</option>";
+      }).join("");
+    eqSel.value = prevEq;
+  }
 }
 
 function repGetMovs() {
   const q = repMovFilters.q.trim().toLowerCase();
+  const otQ = repMovFilters.ot.trim().toLowerCase();
   return movimientos.filter(function (m) {
-    if (repMovFilters.tipo && m.tipo !== repMovFilters.tipo) return false;
+    const tipo = m.tipo_movimiento || m.tipo;
+    if (repMovFilters.tipo && tipo !== repMovFilters.tipo) return false;
+    if (repMovFilters.repuesto && (m.id_repuesto || m.repuesto_id) !== repMovFilters.repuesto) return false;
+    if (repMovFilters.equipo && String(m.id_equipo || "") !== repMovFilters.equipo) return false;
+    if (otQ && String(m.id_orden_trabajo || "").toLowerCase().indexOf(otQ) === -1) return false;
     if (q) {
-      const hay = [m.nombre, m.codigo_interno, m.motivo, m.tipo, repUserName(m.by)].join(" ").toLowerCase();
+      const hay = [
+        m.nombre, m.codigo_interno, m.observacion, m.motivo, tipo,
+        m.numero_documento, m.lote_repuesto, m.id_orden_trabajo, m.id_equipo,
+        repUserName(m.id_usuario || m.by)
+      ].join(" ").toLowerCase();
       if (hay.indexOf(q) === -1) return false;
     }
     return true;
-  }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+  }).sort(function (a, b) {
+    return String(b.fecha_movimiento || b.at || "").localeCompare(String(a.fecha_movimiento || a.at || ""));
+  });
 }
 
 function repRenderMovs() {
+  repFillMovFilters();
   repRenderMovStats();
   const list = repGetMovs();
   const visible = repMovPager.slice(list);
@@ -576,20 +668,30 @@ function repRenderMovs() {
   const body = document.getElementById("repMovBody");
   if (!body) return;
   if (!visible.length) {
-    body.innerHTML = '<tr><td colspan="6"><div class="empty"><span class="ic">' + REP_ICONS.swap + '</span><h3>Sin movimientos</h3><p>Registra una entrada o salida desde el catálogo para ver el kardex.</p></div></td></tr>';
+    body.innerHTML = '<tr><td colspan="7"><div class="empty"><span class="ic">' + REP_ICONS.swap + '</span><h3>Sin movimientos</h3><p>Registra una entrada, salida, ajuste o devolución desde el catálogo.</p></div></td></tr>';
     return;
   }
   body.innerHTML = visible.map(function (m) {
-    const cls = m.tipo === "Entrada" ? "b-ok" : (m.tipo === "Salida" ? "b-blue" : "b-gray");
-    const sign = m.tipo === "Entrada" ? "+" : (m.tipo === "Salida" ? "−" : "=");
-    const qty = '<span class="mov-qty ' + (m.tipo === "Entrada" ? "in" : (m.tipo === "Salida" ? "out" : "")) + '">' + sign + esc(m.cantidad) + "</span>";
-    return '<tr data-id="' + esc(m.repuesto_id) + '">' +
-      '<td><div class="cell-main mono">' + esc(fmtDateTime(m.at)) + '</div><div class="cell-muted">' + esc(repUserName(m.by)) + '</div></td>' +
-      '<td><div class="eq-name">' + esc(m.nombre || "Repuesto eliminado") + '</div><div class="eq-sub">' + esc(m.codigo_interno || "—") + '</div></td>' +
-      '<td><span class="badge ' + cls + '"><i></i>' + esc(m.tipo) + '</span></td>' +
-      '<td>' + qty + '</td>' +
-      '<td><div class="cell-main mov-flow">' + esc(m.stock_antes) + ' <span class="ic">' + REP_ICONS.arrowRight + '</span> ' + esc(m.stock_despues) + '</div></td>' +
-      '<td><div class="cell-main">' + esc(m.motivo || "—") + '</div></td>' +
+    const tipo = m.tipo_movimiento || m.tipo;
+    const cls = (tipo === "Entrada" || tipo === "Devolucion") ? "b-ok" : (tipo === "Salida" ? "b-blue" : "b-gray");
+    const qNum = Number(m.cantidad) || 0;
+    const sign = qNum > 0 ? "+" : "";
+    const qty = '<span class="mov-qty ' + (qNum > 0 ? "in" : (qNum < 0 ? "out" : "")) + '">' + sign + esc(qNum) + "</span>";
+    const links = [
+      m.id_orden_trabajo ? "OT: " + m.id_orden_trabajo : "",
+      m.id_equipo ? "Eq: " + m.id_equipo : "",
+      m.id_proveedor ? repSupplierName(m.id_proveedor) : ""
+    ].filter(Boolean).join(" · ");
+    const before = m.stock_anterior != null ? m.stock_anterior : m.stock_antes;
+    const after = m.stock_posterior != null ? m.stock_posterior : m.stock_despues;
+    return '<tr data-id="' + esc(m.id_repuesto || m.repuesto_id) + '">' +
+      '<td><div class="cell-main mono">' + esc(fmtDateTime(m.fecha_movimiento || m.at)) + '</div><div class="cell-muted">' + esc(repUserName(m.id_usuario || m.by)) + '</div></td>' +
+      '<td><div class="eq-name">' + esc(m.nombre || "Repuesto") + '</div><div class="eq-sub">' + esc(m.codigo_interno || "—") + (m.lote_repuesto ? " · Lote " + esc(m.lote_repuesto) : "") + '</div></td>' +
+      '<td><span class="badge ' + cls + '"><i></i>' + esc(tipo === "Devolucion" ? "Devolución" : tipo) + '</span></td>' +
+      '<td class="mono">' + qty + '</td>' +
+      '<td><div class="cell-main mov-flow mono">' + esc(before) + ' <span class="ic">' + REP_ICONS.arrowRight + '</span> ' + esc(after) + '</div></td>' +
+      '<td><div class="cell-main">' + esc(links || "—") + '</div></td>' +
+      '<td><div class="cell-main">' + esc(m.observacion || m.motivo || "—") + '</div>' + (m.numero_documento ? '<div class="cell-muted mono">Doc: ' + esc(m.numero_documento) + '</div>' : "") + '</td>' +
     '</tr>';
   }).join("");
 }
@@ -821,12 +923,31 @@ function repBindEvents() {
     repMovPager.reset();
     repRenderMovs();
   });
+  const movRep = document.getElementById("repMovRepuesto");
+  if (movRep) movRep.addEventListener("change", function (e) {
+    repMovFilters.repuesto = e.target.value;
+    repMovPager.reset();
+    repRenderMovs();
+  });
+  const movEq = document.getElementById("repMovEquipo");
+  if (movEq) movEq.addEventListener("change", function (e) {
+    repMovFilters.equipo = e.target.value;
+    repMovPager.reset();
+    repRenderMovs();
+  });
+  const movOT = document.getElementById("repMovOT");
+  if (movOT) movOT.addEventListener("input", function (e) {
+    repMovFilters.ot = e.target.value;
+    repMovPager.reset();
+    repRenderMovs();
+  });
   const movClear = document.getElementById("repMovClear");
   if (movClear) movClear.addEventListener("click", function () {
-    repMovFilters = { q: "", tipo: "" };
+    repMovFilters = { q: "", tipo: "", repuesto: "", equipo: "", ot: "" };
     repMovPager.reset();
-    document.getElementById("repMovSearch").value = "";
-    document.getElementById("repMovType").value = "";
+    ["repMovSearch", "repMovType", "repMovRepuesto", "repMovEquipo", "repMovOT"].forEach(function (id) {
+      const el = document.getElementById(id); if (el) el.value = "";
+    });
     repRenderMovs();
   });
 

@@ -2,7 +2,10 @@
   "use strict";
 
   var TOOL_KEY = "cmms_biomedico_herramientas_v1";
+  var CAL_KEY = "cmms_biomedico_calibraciones_v1";
+  var HIST_KEY = "cmms_biomedico_historial_v1";
   var SUPPLIER_KEY = "cmms_biomedico_proveedores_v1";
+  var ADMIN_USER_ID = "c3d4e5f6-0000-4000-8000-abcdef123456";
   var MAX_DOC_BYTES = 1.2 * 1024 * 1024;
   var MAX_PHOTO_BYTES = 1.2 * 1024 * 1024;
   var categories = [
@@ -36,7 +39,10 @@
     "Analizador de calidad de energía eléctrica"
   ];
   var tools = [];
+  var calibrations = [];
   var pager = null;
+  var calPager = null;
+  var calFilters = { q: "", toolId: "", labId: "", resultado: "", desde: "", hasta: "" };
   var editingToolId = null;
   var detailToolId = null;
   var calibrationToolId = null;
@@ -130,6 +136,124 @@
     var date = new Date();
     return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" +
       String(date.getDate()).padStart(2, "0");
+  }
+
+  function fmtDateDMY(value) {
+    var m = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? m[3] + "/" + m[2] + "/" + m[1] : String(value || "");
+  }
+
+  function stripLeadingSlash(path) {
+    return String(path || "").trim().replace(/^\/+/, "");
+  }
+
+  function logToolAudit(type, title, detail, icon) {
+    try {
+      var list = JSON.parse(localStorage.getItem(HIST_KEY) || "[]");
+      if (!Array.isArray(list)) list = [];
+      var d = new Date();
+      var p = function (n) { return String(n).padStart(2, "0"); };
+      var stamp = d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) +
+        "T" + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+      list.unshift({
+        id: uuid(),
+        type: type,
+        at: stamp,
+        title: title,
+        detail: detail || "",
+        icon: icon || "verified",
+        module: "Herramientas"
+      });
+      if (list.length > 400) list.length = 400;
+      localStorage.setItem(HIST_KEY, JSON.stringify(list));
+    } catch (e) {}
+  }
+
+  function currentUserId() {
+    try {
+      var raw = JSON.parse(localStorage.getItem("cmms_biomedico_usuarios_v1") || "[]");
+      if (Array.isArray(raw) && raw[0] && raw[0].id_usuario) return raw[0].id_usuario;
+    } catch (e) {}
+    return ADMIN_USER_ID;
+  }
+
+  function slugAscii(value) {
+    return String(value || "herramienta")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40) || "Herramienta";
+  }
+
+  function defaultCalCertPath(tool, fileName) {
+    var code = String(tool.codigo_interno || "H0001").replace(/[^a-zA-Z0-9_-]/g, "");
+    var name = slugAscii(tool.nombre_equipo || "Herramienta");
+    var file = String(fileName || "certificado.pdf").replace(/^\/+/, "");
+    return "uploads/HERRAMIENTAS/" + code + "_" + name + "/CALIBRACION/" + file;
+  }
+
+  function calEstadoByExpiry(expiryIso) {
+    if (!expiryIso) return "Vencida";
+    var days = Math.ceil((new Date(expiryIso + "T00:00:00").getTime() - new Date(today() + "T00:00:00").getTime()) / 86400000);
+    if (days < 0) return "Vencida";
+    if (days <= 30) return "Por Vencer";
+    return "Vigente";
+  }
+
+  function seedCalibrations() {
+    var list = [];
+    var labs = supplierList();
+    var labId = labs.length ? labs[0].id_proveedor : "b2c3d4e5-0000-4000-8000-abcdef123456";
+    var samples = tools.filter(function (t) { return t.requiere_calibracion; }).slice(0, 5);
+    samples.forEach(function (t, i) {
+      var issue = t.fecha_ultima_calibracion || "2026-06-15";
+      var expiry = t.fecha_proxima_calibracion || datePlusMonths(issue, t.frecuencia_calibracion_meses || 12) || "2027-06-15";
+      var certPath = defaultCalCertPath(t, "cert_" + issue.slice(0, 4) + "_" + (i + 1) + ".pdf");
+      list.push({
+        id_calibracion: uuid(),
+        id_herramienta: t.id_herramienta,
+        id_laboratorio: labId,
+        nombre_tecnico_responsable: ["Ing. Carlos Mendoza", "Ing. María Fernández", "Ing. Daniela Paz"][i % 3],
+        numero_certificado: "CERT-IBM-2026-" + String(101 + i),
+        fecha_emision: issue,
+        fecha_vencimiento: expiry,
+        certificado_url: certPath,
+        resultado: i === 2 ? "Con_observaciones" : "Aprobado",
+        observaciones: i === 2 ? "Deriva menor dentro de tolerancia aceptable; verificar en 6 meses." : "Trazabilidad metrológica verificada según ISO/IEC 17025.",
+        norma_aplicada: "ISO/IEC 17025 / IEC 60601-1",
+        incertidumbre_medicion: i % 2 === 0 ? "±0.05 % (k=2)" : "±0.2 % (k=2)",
+        puntos_calibrados: i % 2 === 0 ? "0 / 25% / 50% / 75% / 100% escala" : "3 puntos nominales",
+        costo_calibracion_bs: 650 + i * 150,
+        moneda: "BOB",
+        creado_en: issue + "T10:30:00",
+        creado_por: currentUserId()
+      });
+      t.certificado_calibracion_url = t.certificado_calibracion_url || certPath;
+    });
+    return list;
+  }
+
+  function loadCalibrations() {
+    try {
+      var raw = localStorage.getItem(CAL_KEY);
+      if (raw !== null) {
+        var parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          calibrations = parsed;
+          return;
+        }
+      }
+    } catch (e) {}
+    calibrations = seedCalibrations();
+    saveCalibrations();
+  }
+
+  function saveCalibrations() {
+    try {
+      localStorage.setItem(CAL_KEY, JSON.stringify(calibrations));
+      return true;
+    } catch (e) {
+      toast("No se pudo guardar el historial de calibraciones.", true);
+      return false;
+    }
   }
 
   function toast(message, error) {
@@ -277,7 +401,7 @@
     var status = days < 0 ? "Vencida" : days <= 30 ? "Vence ≤ 30d" : "Calibrado";
     var tone = days < 0 ? "red" : days <= 30 ? "amber" : "green";
     var pct = days < 0 ? 100 : days >= 365 ? 100 : Math.max(8, Math.round(days / 365 * 100));
-    return '<div><b>' + esc(next || "Sin fecha") + '</b></div><span class="badge ' +
+    return '<div><b class="mono">' + esc(next ? fmtDateDMY(next) : "Sin fecha") + '</b></div><span class="badge ' +
       (tone === "red" ? "b-danger" : tone === "amber" ? "b-warn" : "b-ok") + '">' + status + "</span>" +
       '<div class="tool-vigencia" title="' + (days < 0 ? "Vigencia vencida" : days + " días restantes") +
       '"><span class="' + tone + '" style="width:' + pct + '%"></span></div>';
@@ -294,7 +418,7 @@
       ? (tool.institucion_resguardo || tool.responsable_resguardo)
       : tool.responsable_resguardo;
     return esc(modality) + (responsible ? "<br><span class=\"cell-muted\">" + esc(responsible) + "</span>" : "") +
-      (date ? "<br><span class=\"cell-muted\">Fecha: " + esc(date) + "</span>" : "");
+      (date ? "<br><span class=\"cell-muted\">Fecha: " + esc(fmtDateDMY(date)) + "</span>" : "");
   }
 
   function renderHost() {
@@ -393,6 +517,7 @@
         '<button class="icon-btn doc-action" type="button" data-tool-photos="' + id + '" title="Fotos (' + photoCount + ')" aria-label="Fotos: ' + photoCount + '"><span class="ic material-symbols-rounded" aria-hidden="true">photo_camera</span>' + (photoCount ? '<span class="doc-badge">' + photoCount + '</span>' : '') + '</button>' +
         '<button class="icon-btn" type="button" data-tool-qr="' + id + '" title="Etiqueta QR / Identificación" aria-label="Etiqueta QR o identificación"><span class="ic material-symbols-rounded" aria-hidden="true">qr_code_2</span></button>' +
         '<button class="icon-btn" type="button" data-tool-custody="' + id + '" title="Resguardo / Préstamo" aria-label="Resguardo o préstamo"><span class="ic material-symbols-rounded" aria-hidden="true">swap_horiz</span></button>' +
+        '<button class="icon-btn" type="button" data-tool-calibrate="' + id + '" title="Registrar calibración" aria-label="Registrar calibración"><span class="ic material-symbols-rounded" aria-hidden="true">add_circle</span></button>' +
       '</div><div class="action-line">' +
         '<button class="icon-btn" type="button" data-tool-view="' + id + '" title="Ver" aria-label="Ver"><span class="ic material-symbols-rounded" aria-hidden="true">visibility</span></button>' +
         '<button class="icon-btn" type="button" data-tool-edit="' + id + '" title="Editar" aria-label="Editar"><span class="ic material-symbols-rounded" aria-hidden="true">edit</span></button>' +
@@ -437,7 +562,7 @@
             '<div><dt>Categoría</dt><dd>' + esc(tool.categoria) + '</dd></div>' +
             '<div><dt>Marca / modelo</dt><dd>' + esc([tool.marca, tool.modelo].filter(Boolean).join(" · ") || "—") + '</dd></div>' +
             '<div><dt>Ubicación / desgaste</dt><dd>' + esc(tool.ubicacion || "Sin ubicación") + " · " + wear + '%</dd></div>' +
-            '<div><dt>Calibración</dt><dd><span class="badge ' + calibrationBadgeClass(tool.estado_calibracion) + '">' + esc(tool.estado_calibracion || "No Aplica") + '</span>' + (tool.fecha_proxima_calibracion ? " · " + esc(tool.fecha_proxima_calibracion) : "") + '</dd></div>' +
+            '<div><dt>Calibración</dt><dd><span class="badge ' + calibrationBadgeClass(tool.estado_calibracion) + '">' + esc(tool.estado_calibracion || "No Aplica") + '</span>' + (tool.fecha_proxima_calibracion ? " · " + esc(fmtDateDMY(tool.fecha_proxima_calibracion)) : "") + '</dd></div>' +
           '</dl>' +
           '<div class="rep-card-bottom"><span><b>Bs ' + Number(tool.costo_unitario || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</b></span><span>' + esc(tool.modalidad_resguardo || "Sin asignar") + '</span></div>' +
           toolActionStack(tool, count, "rep-card-actions") +
@@ -571,6 +696,31 @@
     ws["!autofilter"] = { ref: "A1:X" + (records.length + 1) };
     var wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, "Herramientas");
+    var calHeaders = [
+      "id_calibracion", "id_herramienta", "codigo_herramienta", "id_laboratorio", "nombre_tecnico_responsable",
+      "numero_certificado", "fecha_emision", "fecha_vencimiento", "certificado_url", "resultado",
+      "observaciones", "norma_aplicada", "incertidumbre_medicion", "puntos_calibrados",
+      "costo_calibracion_bs", "moneda", "creado_en", "creado_por"
+    ];
+    var calRows = [calHeaders].concat(calibrations.map(function (c) {
+      var t = findTool(c.id_herramienta);
+      return [
+        c.id_calibracion, c.id_herramienta, t ? t.codigo_interno : "", c.id_laboratorio,
+        c.nombre_tecnico_responsable, c.numero_certificado, c.fecha_emision, c.fecha_vencimiento,
+        c.certificado_url, c.resultado, c.observaciones, c.norma_aplicada,
+        c.incertidumbre_medicion, c.puntos_calibrados, c.costo_calibracion_bs, c.moneda,
+        c.creado_en, c.creado_por
+      ];
+    }));
+    var wsCal = XLSX.utils.aoa_to_sheet(calRows);
+    wsCal["!cols"] = calHeaders.map(function (h) { return { wch: Math.max(h.length + 3, 16) }; });
+    XLSX.utils.book_append_sheet(wb, wsCal, "Calibraciones");
+    var dictRows = [["Entidad", "Grupo", "Campo", "Tipo", "Obligatorio", "Clave", "Descripción", "Valores / regla", "Fase"]]
+      .concat(TOOL_DICTIONARY.map(function (r) { return ["Herramienta"].concat(r); }))
+      .concat(CAL_DICTIONARY.map(function (r) { return ["Calibracion"].concat(r); }));
+    var wsDict = XLSX.utils.aoa_to_sheet(dictRows);
+    wsDict["!cols"] = [{ wch: 14 }, { wch: 22 }, { wch: 28 }, { wch: 14 }, { wch: 13 }, { wch: 12 }, { wch: 42 }, { wch: 36 }, { wch: 10 }];
+    XLSX.utils.book_append_sheet(wb, wsDict, "Diccionario");
     XLSX.writeFile(wb, filename);
   }
 
@@ -772,13 +922,40 @@
           '<div class="modal-body tools-form-body form-scroll" id="toolFormScroll"><div id="toolFormFields"></div></div></div>' +
         '<div class="modal-foot"><span class="cell-muted">Los campos calculados se actualizan automáticamente.</span><div class="modal-foot-actions">' +
           '<button class="btn" type="button" data-tool-form-close>Cancelar</button><button class="btn primary" type="submit">Guardar herramienta</button></div></div></form></div></div>' +
-      '<div class="overlay" id="toolCalibrationOverlay" aria-hidden="true"><div class="modal small tools-calibration-dialog" role="dialog" aria-modal="true" aria-labelledby="toolCalibrationTitle">' +
-        '<div class="modal-head"><div><h2 class="modal-title" id="toolCalibrationTitle">Registrar calibración</h2><div class="modal-sub" id="toolCalibrationSubtitle"></div></div>' +
+      '<div class="overlay" id="toolCalibrationOverlay" aria-hidden="true"><div class="modal modal-form" role="dialog" aria-modal="true" aria-labelledby="toolCalibrationTitle">' +
+        '<div class="modal-head"><div><div class="eyebrow">Registro metrológico inmutable</div><h2 class="modal-title" id="toolCalibrationTitle">Registrar calibración</h2><div class="modal-sub" id="toolCalibrationSubtitle"></div></div>' +
           '<button class="icon-btn" type="button" data-calibration-close aria-label="Cerrar"><span class="ic material-symbols-rounded">close</span></button></div>' +
-        '<form id="toolCalibrationForm"><div class="confirm-body"><div class="field"><label for="calibrationDate">Fecha de calibración <span class="req">*</span></label><input class="input" type="date" id="calibrationDate" required></div>' +
-          '<div class="field" style="margin-top:12px"><label for="calibrationLab">Laboratorio</label><select class="select" id="calibrationLab">' + calibrationLabOptions("") + '</select></div>' +
-          '<p class="field-hint">Adjunte el certificado desde la acción Documentos.</p></div><div class="modal-foot"><div></div><div class="modal-foot-actions">' +
-          '<button class="btn" type="button" data-calibration-close>Cancelar</button><button class="btn primary" type="submit">Guardar calibración</button></div></div></form></div></div>' +
+        '<div class="modal-body"><form class="form-layout" id="toolCalibrationForm">' +
+          '<nav class="form-groups" aria-label="Secciones de calibración">' +
+            '<button type="button" class="form-group-btn active"><span>Certificado</span><span class="count">6</span></button>' +
+            '<button type="button" class="form-group-btn"><span>Trazabilidad</span><span class="count">5</span></button>' +
+            '<button type="button" class="form-group-btn"><span>Costo y notas</span><span class="count">3</span></button>' +
+          '</nav>' +
+          '<div class="form-scroll">' +
+            '<div class="cal-immutable-note"><span class="ic material-symbols-rounded" aria-hidden="true">lock</span><span>Las calibraciones son <b>inmutables</b> tras guardarse. Para corregir un error, registre una nueva calibración de ajuste.</span></div>' +
+            '<section class="form-section"><h3>Datos del certificado</h3><div class="form-grid">' +
+              '<div class="field full"><label for="calibrationLab">Laboratorio acreditado (ofrece calibración) <span class="req">*</span></label><select class="select" id="calibrationLab" required>' + calibrationLabOptions("") + '</select></div>' +
+              '<div class="field"><label for="calibrationTech">Técnico responsable <span class="req">*</span></label><input class="input" type="text" id="calibrationTech" maxlength="120" required placeholder="Ej.: Ing. Carlos Mendoza"></div>' +
+              '<div class="field"><label for="calibrationCertNum">N° de certificado <span class="req">*</span></label><input class="input mono" type="text" id="calibrationCertNum" maxlength="80" required placeholder="Ej.: CERT-IBM-2026-105"></div>' +
+              '<div class="field"><label for="calibrationDate">Fecha de emisión <span class="req">*</span></label><input class="input" type="date" id="calibrationDate" required></div>' +
+              '<div class="field"><label for="calibrationExpiry">Fecha de vencimiento <span class="req">*</span></label><input class="input" type="date" id="calibrationExpiry" required><div class="field-hint">Debe ser posterior a la fecha de emisión.</div></div>' +
+              '<div class="field full"><label for="calibrationResult">Resultado <span class="req">*</span></label><select class="select" id="calibrationResult" required><option value="Aprobado">Aprobado</option><option value="Con_observaciones">Con observaciones</option><option value="Rechazado">Rechazado</option></select></div>' +
+            '</div></section>' +
+            '<section class="form-section"><h3>Trazabilidad técnica y archivo</h3><div class="form-grid">' +
+              '<div class="field full"><label for="calibrationCertUrl">Ruta relativa del certificado (sin barra inicial)</label><input class="input mono" type="text" id="calibrationCertUrl" maxlength="250" placeholder="uploads/HERRAMIENTAS/H0001_Nombre/CALIBRACION/cert_2026.pdf"><div class="field-hint">La carga física se gestiona desde Documentos (attach_file) en la columna Acciones.</div></div>' +
+              '<div class="field"><label for="calibrationNorm">Norma aplicada</label><input class="input" type="text" id="calibrationNorm" maxlength="120" placeholder="Ej.: ISO/IEC 17025 / IEC 60601-1"></div>' +
+              '<div class="field"><label for="calibrationUncertainty">Incertidumbre de medición</label><input class="input" type="text" id="calibrationUncertainty" maxlength="80" placeholder="Ej.: ±0.05 % (k=2)"></div>' +
+              '<div class="field full"><label for="calibrationPoints">Puntos calibrados</label><input class="input" type="text" id="calibrationPoints" maxlength="240" placeholder="Ej.: 0 / 25% / 50% / 75% / 100% escala"></div>' +
+            '</div></section>' +
+            '<section class="form-section"><h3>Costo y observaciones</h3><div class="form-grid">' +
+              '<div class="field"><label for="calibrationCost">Costo de calibración</label><input class="input" type="number" id="calibrationCost" min="0" step="0.01" placeholder="0.00"></div>' +
+              '<div class="field"><label for="calibrationCurrency">Moneda</label><select class="select" id="calibrationCurrency"><option value="BOB">BOB</option><option value="USD">USD</option></select></div>' +
+              '<div class="field full"><label for="calibrationObs">Observaciones</label><textarea class="input" id="calibrationObs" rows="3" maxlength="600" placeholder="Hallazgos, tolerancias, recomendaciones o referencia a ajuste previo."></textarea></div>' +
+            '</div></section>' +
+          '</div>' +
+        '</form></div>' +
+        '<div class="modal-foot"><span class="cell-muted">Al guardar se actualizan fechas, estado y certificado vigente de la herramienta.</span><div class="modal-foot-actions">' +
+          '<button class="btn" type="button" data-calibration-close>Cancelar</button><button class="btn primary" type="submit" form="toolCalibrationForm">Guardar calibración</button></div></div></div></div>' +
       '<div class="overlay drawer-overlay" id="toolDetailOverlay" aria-hidden="true"><aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="toolDetailTitle">' +
         '<div class="drawer-head"><div class="drawer-head-row"><div><div class="eyebrow">Inventario de herramientas</div><h2 id="toolDetailTitle"></h2><div class="drawer-sub" id="toolDetailSub"></div></div>' +
           '<button class="icon-btn" type="button" id="toolDetailClose" aria-label="Cerrar"><span class="ic material-symbols-rounded">close</span></button></div><div class="drawer-badges" id="toolDetailBadges"></div></div>' +
@@ -1113,14 +1290,15 @@
       '<section class="detail-group" id="tool-detail-clasificacion"><h4>Clasificación y Norma</h4><dl>' +
       detailRow("Categoría", tool.categoria) + detailRow("Requiere calibración", tool.requiere_calibracion) +
       detailRow("Estado del equipo", tool.estado_equipo) + "</dl></section>" +
-      '<section class="detail-group" id="tool-detail-metrologia"><h4>Metrología</h4><dl>' +
-      detailRow("Frecuencia (meses)", tool.frecuencia_calibracion_meses) + detailRow("Última calibración", tool.fecha_ultima_calibracion) +
-      detailRow("Próxima calibración", tool.fecha_proxima_calibracion) + detailRow("Estado de calibración", tool.estado_calibracion) +
-      detailRow("Laboratorio", labName(tool.laboratorio_calibracion_id)) + "</dl></section>" +
+      '<section class="detail-group" id="tool-detail-metrologia"><h4>Metrología (Resumen vigente)</h4><dl>' +
+      detailRow("Frecuencia (meses)", tool.frecuencia_calibracion_meses) + detailRow("Última calibración", fmtDateDMY(tool.fecha_ultima_calibracion)) +
+      detailRow("Próxima calibración", fmtDateDMY(tool.fecha_proxima_calibracion)) + detailRow("Estado de calibración", tool.estado_calibracion) +
+      detailRow("Laboratorio", labName(tool.laboratorio_calibracion_id)) +
+      detailRow("Certificado vigente (ruta)", tool.certificado_calibracion_url || "—") + "</dl></section>" +
       '<section class="detail-group" id="tool-detail-inventario"><h4>Inventario y Vida Útil</h4><dl>' +
       detailRow("Cantidad", tool.cantidad) + detailRow("Costo Unitario (Bs)", tool.costo_unitario) +
-      detailRow("Ubicación", tool.ubicacion) + detailRow("Fecha de adquisición", tool.fecha_adquisicion) +
-      detailRow("Vida útil (años)", tool.vida_util_anios) + detailRow("Próxima renovación", tool.fecha_proxima_renovacion) +
+      detailRow("Ubicación", tool.ubicacion) + detailRow("Fecha de adquisición", fmtDateDMY(tool.fecha_adquisicion)) +
+      detailRow("Vida útil (años)", tool.vida_util_anios) + detailRow("Próxima renovación", fmtDateDMY(tool.fecha_proxima_renovacion)) +
       detailRow("Desgaste (%)", tool.desgaste_acumulado) + "</dl></section>" +
       '<section class="detail-group" id="tool-detail-resguardo"><h4>Resguardo y Custodia</h4><dl>' +
       detailRow("Modalidad", tool.modalidad_resguardo) + detailRow("Responsable", tool.tipo_responsable === "Institución" ? tool.institucion_resguardo : tool.responsable_resguardo) +
@@ -1403,10 +1581,23 @@
     var tool = findTool(id);
     if (!tool) return;
     calibrationToolId = id;
-    document.getElementById("toolCalibrationSubtitle").textContent = tool.nombre_equipo + " · " + tool.codigo_interno;
-    document.getElementById("calibrationDate").value = today();
-    var select = document.getElementById("calibrationLab");
-    select.innerHTML = calibrationLabOptions(tool.laboratorio_calibracion_id || "");
+    var issue = today();
+    var freq = Number(tool.frecuencia_calibracion_meses);
+    var defaultExpiry = datePlusMonths(issue, Number.isInteger(freq) && freq >= 1 ? freq : 12);
+    document.getElementById("toolCalibrationSubtitle").textContent = tool.nombre_equipo + " · " + tool.codigo_interno + " (" + (tool.numero_serie || "Sin N° serie") + ")";
+    document.getElementById("calibrationLab").innerHTML = calibrationLabOptions(tool.laboratorio_calibracion_id || "");
+    document.getElementById("calibrationTech").value = "";
+    document.getElementById("calibrationCertNum").value = "";
+    document.getElementById("calibrationDate").value = issue;
+    document.getElementById("calibrationExpiry").value = defaultExpiry;
+    document.getElementById("calibrationResult").value = "Aprobado";
+    document.getElementById("calibrationCertUrl").value = defaultCalCertPath(tool, "cert_" + issue.slice(0, 4) + ".pdf");
+    document.getElementById("calibrationNorm").value = "ISO/IEC 17025 / IEC 60601-1";
+    document.getElementById("calibrationUncertainty").value = "";
+    document.getElementById("calibrationPoints").value = "";
+    document.getElementById("calibrationCost").value = "";
+    document.getElementById("calibrationCurrency").value = "BOB";
+    document.getElementById("calibrationObs").value = "";
     overlay("toolCalibrationOverlay", true);
   }
 
@@ -1420,38 +1611,94 @@
     event.preventDefault();
     var tool = findTool(calibrationToolId);
     if (!tool) return;
+    var labId = document.getElementById("calibrationLab").value;
+    var tech = document.getElementById("calibrationTech").value.trim();
+    var certNum = document.getElementById("calibrationCertNum").value.trim();
     var date = document.getElementById("calibrationDate").value;
-    if (!date) {
-      toast("La fecha de calibración es obligatoria.", true);
+    var expiry = document.getElementById("calibrationExpiry").value;
+    var result = document.getElementById("calibrationResult").value;
+    var certUrl = stripLeadingSlash(document.getElementById("calibrationCertUrl").value);
+    var norm = document.getElementById("calibrationNorm").value.trim();
+    var uncertainty = document.getElementById("calibrationUncertainty").value.trim();
+    var points = document.getElementById("calibrationPoints").value.trim();
+    var costRaw = document.getElementById("calibrationCost").value;
+    var cost = costRaw === "" ? 0 : Number(costRaw);
+    var currency = document.getElementById("calibrationCurrency").value || "BOB";
+    var obs = document.getElementById("calibrationObs").value.trim();
+
+    if (!labId) { toast("Seleccione un laboratorio acreditado (ofrece calibración).", true); return; }
+    if (!tech) { toast("Ingrese el nombre del técnico responsable.", true); return; }
+    if (!certNum) { toast("Ingrese el número de certificado.", true); return; }
+    if (!date || !expiry) { toast("Las fechas de emisión y vencimiento son obligatorias.", true); return; }
+    if (expiry <= date) { toast("La fecha de vencimiento debe ser posterior a la fecha de emisión.", true); return; }
+    if (certUrl && certUrl.indexOf("uploads/HERRAMIENTAS/") !== 0) {
+      toast("La ruta del certificado debe ser relativa bajo uploads/HERRAMIENTAS/.../CALIBRACION/ sin barra inicial.", true);
       return;
     }
-    var previous = Object.assign({}, tool, {
+    if (!Number.isFinite(cost) || cost < 0) { toast("El costo debe ser un número no negativo.", true); return; }
+
+    var calRecord = {
+      id_calibracion: uuid(),
+      id_herramienta: tool.id_herramienta,
+      id_laboratorio: labId,
+      nombre_tecnico_responsable: tech,
+      numero_certificado: certNum,
+      fecha_emision: date,
+      fecha_vencimiento: expiry,
+      certificado_url: certUrl,
+      resultado: result,
+      observaciones: obs,
+      norma_aplicada: norm,
+      incertidumbre_medicion: uncertainty,
+      puntos_calibrados: points,
+      costo_calibracion_bs: cost,
+      moneda: currency,
+      creado_en: new Date().toISOString(),
+      creado_por: currentUserId()
+    };
+
+    var previousTool = Object.assign({}, tool, {
       historial_calibraciones: (tool.historial_calibraciones || []).slice()
     });
-    tool.requiere_calibracion = true;
-    if (!Number.isInteger(Number(tool.frecuencia_calibracion_meses)) || Number(tool.frecuencia_calibracion_meses) < 1) {
-      tool.frecuencia_calibracion_meses = 12;
-    }
-    tool.fecha_ultima_calibracion = date;
-    tool.laboratorio_calibracion_id = document.getElementById("calibrationLab").value;
-    tool.historial_calibraciones = tool.historial_calibraciones || [];
-    tool.historial_calibraciones.push({
-      fecha: date,
-      laboratorio_calibracion_id: tool.laboratorio_calibracion_id,
-      registrado_en: new Date().toISOString()
-    });
-    if (tool.estado_equipo === "En Calibración") tool.estado_equipo = "Operativo";
-    tool.actualizado_en = new Date().toISOString();
-    updateCalculatedFields(tool);
-    if (!saveTools()) {
-      Object.assign(tool, previous);
+    calibrations.unshift(calRecord);
+    if (!saveCalibrations()) {
+      calibrations.shift();
       return;
     }
+
+    tool.requiere_calibracion = true;
+    tool.fecha_ultima_calibracion = date;
+    tool.fecha_proxima_calibracion = (Number.isInteger(Number(tool.frecuencia_calibracion_meses)) && Number(tool.frecuencia_calibracion_meses) >= 1)
+      ? datePlusMonths(date, Number(tool.frecuencia_calibracion_meses))
+      : expiry;
+    tool.estado_calibracion = calEstadoByExpiry(expiry);
+    tool.certificado_calibracion_url = certUrl;
+    tool.laboratorio_calibracion_id = labId;
+    tool.historial_calibraciones = tool.historial_calibraciones || [];
+    tool.historial_calibraciones.push({
+      id_calibracion: calRecord.id_calibracion,
+      fecha: date,
+      fecha_vencimiento: expiry,
+      numero_certificado: certNum,
+      resultado: result,
+      laboratorio_calibracion_id: labId,
+      registrado_en: calRecord.creado_en
+    });
+    if (tool.estado_equipo === "En Calibración") tool.estado_equipo = "Operativo";
+    tool.actualizado_en = calRecord.creado_en;
+    if (!saveTools()) {
+      Object.assign(tool, previousTool);
+      return;
+    }
+
+    logToolAudit("create", "Calibración registrada: " + tool.codigo_interno + " (" + certNum + ")",
+      tool.nombre_equipo + " · Emisión " + fmtDateDMY(date) + " · Vence " + fmtDateDMY(expiry) + " · Resultado: " + result + ".", "verified");
     closeCalibrationForm();
     renderInventory();
     renderIndicator();
+    renderCalibrationHistory();
     notifyToolsUpdated();
-    toast("Calibración registrada.");
+    toast("Calibración inmutable registrada. Estado herramienta: " + tool.estado_calibracion + ".");
   }
 
   function toolPathRecord(tool) {
@@ -1730,10 +1977,31 @@
     ["Resguardo y Custodia","observaciones","Texto largo","No","—","Notas operativas adicionales.","Máximo 500 caracteres","MVP"]
   ];
 
+  var CAL_DICTIONARY = [
+    ["Calibraciones (inmutable)","id_calibracion","UUID","Sí","PK","Identificador único de la calibración.","UUID generado automáticamente","MVP"],
+    ["Calibraciones (inmutable)","id_herramienta","UUID","Sí","FK","Herramienta calibrada.","Tabla herramienta","MVP"],
+    ["Calibraciones (inmutable)","id_laboratorio","UUID","Sí","FK","Laboratorio acreditado ejecutor.","Proveedor con ofrece_calibracion = true","MVP"],
+    ["Calibraciones (inmutable)","nombre_tecnico_responsable","Texto","Sí","—","Técnico responsable del proceso metrológico.","Texto libre","MVP"],
+    ["Calibraciones (inmutable)","numero_certificado","Texto","Sí","—","Número oficial del certificado emitido.","Ej.: CERT-IBM-2026-101","MVP"],
+    ["Calibraciones (inmutable)","fecha_emision","Fecha ISO","Sí","—","Fecha de emisión del certificado.","YYYY-MM-DD (mostrada DD/MM/YYYY)","MVP"],
+    ["Calibraciones (inmutable)","fecha_vencimiento","Fecha ISO","Sí","—","Fecha de vencimiento del certificado.","YYYY-MM-DD (> fecha_emision)","MVP"],
+    ["Calibraciones (inmutable)","certificado_url","Texto","No","—","Ruta relativa del certificado sin barra inicial.","uploads/HERRAMIENTAS/.../CALIBRACION/...","MVP"],
+    ["Calibraciones (inmutable)","resultado","Lista","Sí","—","Dictamen final de la calibración.","Aprobado / Rechazado / Con_observaciones","MVP"],
+    ["Calibraciones (inmutable)","observaciones","Texto largo","No","—","Notas, hallazgos o referencia de ajuste.","Texto libre","MVP"],
+    ["Calibraciones (inmutable)","norma_aplicada","Texto","No","—","Norma metrológica de referencia.","Ej.: ISO/IEC 17025 / IEC 60601-1","MVP"],
+    ["Calibraciones (inmutable)","incertidumbre_medicion","Texto","No","—","Incertidumbre expandida reportada.","Ej.: ±0.05 % (k=2)","MVP"],
+    ["Calibraciones (inmutable)","puntos_calibrados","Texto","No","—","Puntos o rango de prueba calibrado.","Texto libre","MVP"],
+    ["Calibraciones (inmutable)","costo_calibracion_bs","Decimal","No","—","Costo del servicio de calibración.","Número ≥ 0","MVP"],
+    ["Calibraciones (inmutable)","moneda","Lista","No","—","Moneda del costo de calibración.","BOB / USD","MVP"],
+    ["Calibraciones (inmutable)","creado_en","Timestamp","Sí","—","Fecha y hora de registro (inmutable).","Automático ISO 8601","MVP"],
+    ["Calibraciones (inmutable)","creado_por","UUID","Sí","FK","Usuario que registró la calibración.","Tabla usuario","MVP"]
+  ];
+
   var TOOL_DICT_GROUPS = [
-    ["todos","Todos",24],["identificacion","Identificación",6],
+    ["todos","Todos",41],["identificacion","Identificación",6],
     ["clasificacion","Clasificación y Norma",3],["metrologia","Metrología",5],
-    ["inventario","Inventario y Vida Útil",7],["resguardo","Resguardo y Custodia",3]
+    ["inventario","Inventario y Vida Útil",7],["resguardo","Resguardo y Custodia",3],
+    ["calibracion","Calibraciones (inmutable)",17]
   ];
   var TOOL_FORM_COUNTS = { identificacion:6, clasificacion:3, metrologia:5, inventario:7, resguardo:3 };
   var toolDictGroup = "todos";
@@ -1764,15 +2032,17 @@
     var groupMap = {
       identificacion:"Identificación",
       clasificacion:"Clasificación y Norma", metrologia:"Metrología",
-      inventario:"Inventario y Vida Útil", resguardo:"Resguardo y Custodia"
+      inventario:"Inventario y Vida Útil", resguardo:"Resguardo y Custodia",
+      calibracion:"Calibraciones (inmutable)"
     };
+    var allDictFields = TOOL_DICTIONARY.concat(CAL_DICTIONARY);
     var chips = TOOL_DICT_GROUPS.map(function (group) {
       return '<button type="button" class="gchip' + (toolDictGroup === group[0] ? " active" : "") +
         '" data-tool-dict-group="' + group[0] + '">' + esc(group[1]) + " · " + group[2] + "</button>";
     }).join("");
     var selectedGroups = toolDictGroup === "todos" ? null : [groupMap[toolDictGroup]];
-    var sections = (selectedGroups || ["Identificación","Clasificación y Norma","Metrología","Inventario y Vida Útil","Resguardo y Custodia"]).map(function (groupName) {
-      var fields = TOOL_DICTIONARY.filter(function (field) {
+    var sections = (selectedGroups || ["Identificación","Clasificación y Norma","Metrología","Inventario y Vida Útil","Resguardo y Custodia","Calibraciones (inmutable)"]).map(function (groupName) {
+      var fields = allDictFields.filter(function (field) {
         if (field[0] !== groupName) return false;
         return !toolDictQuery || normalizeHeader(field.join(" ")).indexOf(toolDictQuery) >= 0;
       });
@@ -1801,7 +2071,7 @@
       '<div class="users-card-grid three"><article class="users-info-card"><h3>Propósito normativo</h3><p>Inventario trazable para RM 0129/2026, Tablas 8 y 9.</p></article>' +
       '<article class="users-info-card"><h3>Alcance</h3><p>Una unidad física por registro, con código interno y número de serie único.</p></article>' +
       '<article class="users-info-card"><h3>Reglas de cálculo</h3><p>Próxima calibración = última + frecuencia; renovación = adquisición + vida útil.</p></article></div></article>' +
-      '<article class="card users-section-card" style="margin-top:14px"><div class="users-section-head"><span class="users-info-label">Esquema de datos · 24 campos</span><h2>Diccionario de Datos de Herramientas</h2></div>' +
+      '<article class="card users-section-card" style="margin-top:14px"><div class="users-section-head"><span class="users-info-label">Esquema de datos · 24 campos Herramienta + 17 campos Calibración</span><h2>Diccionario de Datos de Herramientas</h2></div>' +
       '<div class="dict-toolbar"><div class="search"><span class="ic material-symbols-rounded" aria-hidden="true">search</span><input class="input" id="toolDictSearch" type="search" placeholder="Buscar campo, descripción o regla..." value="' + esc(toolDictQuery) + '"></div></div>' +
       '<div class="group-chips" id="toolDictChips">' + chips + "</div><div id=\"toolDictGroups\">" + (sections || '<div class="card"><p>Sin resultados.</p></div>') + "</div></article>" + developer;
     document.getElementById("toolDictChips").addEventListener("click", function (event) {
@@ -1849,10 +2119,188 @@
       rows + "</tbody></table></div></div>";
   }
 
+  function filteredCalibrations() {
+    var q = normalizeHeader(calFilters.q);
+    return calibrations.filter(function (c) {
+      if (calFilters.toolId && c.id_herramienta !== calFilters.toolId) return false;
+      if (calFilters.labId && c.id_laboratorio !== calFilters.labId) return false;
+      if (calFilters.resultado && c.resultado !== calFilters.resultado) return false;
+      if (calFilters.desde && c.fecha_vencimiento < calFilters.desde) return false;
+      if (calFilters.hasta && c.fecha_vencimiento > calFilters.hasta) return false;
+      if (q) {
+        var tool = findTool(c.id_herramienta);
+        var hay = normalizeHeader([
+          c.numero_certificado, c.nombre_tecnico_responsable, c.norma_aplicada, c.observaciones,
+          tool ? tool.codigo_interno + " " + tool.nombre_equipo : "", labName(c.id_laboratorio)
+        ].join(" "));
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    }).sort(function (a, b) {
+      // Próximas a vencer primero
+      return String(a.fecha_vencimiento || "9999-12-31").localeCompare(String(b.fecha_vencimiento || "9999-12-31"));
+    });
+  }
+
+  function calResultBadge(resultado) {
+    if (resultado === "Aprobado") return '<span class="badge b-ok"><i></i>Aprobado</span>';
+    if (resultado === "Rechazado") return '<span class="badge b-danger"><i></i>Rechazado</span>';
+    return '<span class="badge b-warn"><i></i>Con observaciones</span>';
+  }
+
+  function openCalibrationDetail(calId) {
+    var cal = calibrations.find(function (c) { return c.id_calibracion === calId; });
+    if (!cal) return;
+    ensureOverlays();
+    var tool = findTool(cal.id_herramienta);
+    document.getElementById("toolDetailTitle").textContent = "Certificado " + (cal.numero_certificado || "");
+    document.getElementById("toolDetailSub").textContent = (tool ? tool.codigo_interno + " · " + tool.nombre_equipo : "Herramienta") + " · Inmutable";
+    document.getElementById("toolDetailBadges").innerHTML =
+      calResultBadge(cal.resultado) +
+      '<span class="badge ' + calibrationBadgeClass(calEstadoByExpiry(cal.fecha_vencimiento)) + '">' + esc(calEstadoByExpiry(cal.fecha_vencimiento)) + '</span>';
+    document.getElementById("toolDetailBody").innerHTML =
+      '<section class="detail-group"><h4>Identificación (Inmutable)</h4><dl>' +
+        detailRow("ID calibración", cal.id_calibracion) +
+        detailRow("Herramienta", tool ? tool.codigo_interno + " · " + tool.nombre_equipo : cal.id_herramienta) +
+        detailRow("Laboratorio", labName(cal.id_laboratorio)) +
+        detailRow("Técnico responsable", cal.nombre_tecnico_responsable) +
+        detailRow("N° de certificado", cal.numero_certificado) +
+        detailRow("Resultado", cal.resultado) +
+      '</dl></section>' +
+      '<section class="detail-group"><h4>Vigencia y Trazabilidad</h4><dl>' +
+        detailRow("Fecha de emisión", fmtDateDMY(cal.fecha_emision)) +
+        detailRow("Fecha de vencimiento", fmtDateDMY(cal.fecha_vencimiento)) +
+        detailRow("Ruta certificado", cal.certificado_url || "—") +
+        detailRow("Norma aplicada", cal.norma_aplicada) +
+        detailRow("Incertidumbre", cal.incertidumbre_medicion) +
+        detailRow("Puntos calibrados", cal.puntos_calibrados) +
+      '</dl></section>' +
+      '<section class="detail-group"><h4>Costo y Auditoría</h4><dl>' +
+        detailRow("Costo calibración", (cal.moneda || "BOB") + " " + Number(cal.costo_calibracion_bs || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })) +
+        detailRow("Observaciones", cal.observaciones) +
+        detailRow("Registrado en", fmtDateDMY(cal.creado_en)) +
+        detailRow("Registrado por", cal.creado_por) +
+      '</dl></section>';
+    overlay("toolDetailOverlay", true);
+  }
+
+  function renderCalibrationHistoryRows() {
+    var body = document.getElementById("calHistoryBody");
+    var countEl = document.getElementById("calHistoryCount");
+    if (!body) return;
+    var rows = filteredCalibrations();
+    var visible = calPager ? calPager.slice(rows) : rows;
+    if (countEl) countEl.textContent = rows.length + " de " + calibrations.length + " calibraciones";
+    if (!visible.length) {
+      body.innerHTML = '<tr><td colspan="7"><div class="empty"><span class="ic material-symbols-rounded">verified</span><h3>Sin calibraciones registradas</h3><p>Registre una calibración desde la acción <b>Registrar calibración</b> en Inventario y Calibración.</p></div></td></tr>';
+      return;
+    }
+    body.innerHTML = visible.map(function (c) {
+      var tool = findTool(c.id_herramienta);
+      var vig = calEstadoByExpiry(c.fecha_vencimiento);
+      return '<tr data-cal-view="' + esc(c.id_calibracion) + '">' +
+        '<td><b class="mono">' + esc(fmtDateDMY(c.fecha_vencimiento)) + '</b><div class="cell-muted">Emisión: ' + esc(fmtDateDMY(c.fecha_emision)) + '</div><span class="badge ' + calibrationBadgeClass(vig) + '">' + esc(vig) + '</span></td>' +
+        '<td><b>' + esc(tool ? tool.nombre_equipo : "Herramienta") + '</b><div class="cell-muted mono">' + esc(tool ? tool.codigo_interno : c.id_herramienta) + '</div></td>' +
+        '<td><div class="cell-main mono">' + esc(c.numero_certificado) + '</div><div class="cell-muted">' + esc(c.certificado_url || "Sin ruta") + '</div></td>' +
+        '<td>' + esc(labName(c.id_laboratorio)) + '<div class="cell-muted">' + esc(c.nombre_tecnico_responsable) + '</div></td>' +
+        '<td>' + calResultBadge(c.resultado) + '</td>' +
+        '<td class="mono">' + esc(c.moneda || "BOB") + " " + Number(c.costo_calibracion_bs || 0).toLocaleString("es-BO", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</td>' +
+        '<td class="td-actions"><div class="row-actions-stack"><div class="action-line">' +
+          '<button class="icon-btn" type="button" data-cal-view="' + esc(c.id_calibracion) + '" title="Ver detalle (inmutable)" aria-label="Ver detalle"><span class="ic material-symbols-rounded" aria-hidden="true">visibility</span></button>' +
+        '</div></div></td>' +
+      '</tr>';
+    }).join("");
+  }
+
+  function renderCalibrationHistory() {
+    var host = document.getElementById("toolCalibrationHistoryView");
+    if (!host) return;
+    if (!document.getElementById("calHistoryBody")) {
+      var labs = supplierList();
+      var total = calibrations.length;
+      var aprob = calibrations.filter(function (c) { return c.resultado === "Aprobado"; }).length;
+      var venc = calibrations.filter(function (c) { return calEstadoByExpiry(c.fecha_vencimiento) === "Vencida"; }).length;
+      var porVenc = calibrations.filter(function (c) { return calEstadoByExpiry(c.fecha_vencimiento) === "Por Vencer"; }).length;
+      host.innerHTML =
+        '<div class="stats" id="calStats">' +
+          '<div class="stat"><div class="stat-top"><span>Total calibraciones</span><span class="stat-icon"><span class="ic material-symbols-rounded">verified</span></span></div><div class="stat-value">' + total + '</div><div class="stat-sub">registros inmutables</div></div>' +
+          '<div class="stat"><div class="stat-top"><span>Aprobadas</span><span class="stat-icon"><span class="ic material-symbols-rounded">check_circle</span></span></div><div class="stat-value">' + aprob + '</div><div class="stat-sub">dentro de tolerancia</div></div>' +
+          '<div class="stat"><div class="stat-top"><span>Por vencer (≤ 30d)</span><span class="stat-icon"><span class="ic material-symbols-rounded">schedule</span></span></div><div class="stat-value">' + porVenc + '</div><div class="stat-sub">programar recalibración</div></div>' +
+          '<div class="stat"><div class="stat-top"><span>Vencidas</span><span class="stat-icon"><span class="ic material-symbols-rounded">warning</span></span></div><div class="stat-value">' + venc + '</div><div class="stat-sub">requieren atención inmediata</div></div>' +
+        '</div>' +
+        '<div class="rep-view-row"><div class="cell-muted" style="font-size:12.5px">Ordenadas por fecha de vencimiento (próximas a vencer primero). Registros inmutables.</div>' +
+          '<div class="rep-action-buttons"><button class="btn" type="button" id="calExportBtn"><span class="ic material-symbols-rounded" aria-hidden="true">download</span>Exportar calibraciones</button></div></div>' +
+        '<div class="filters">' +
+          '<div class="search"><span class="ic material-symbols-rounded" aria-hidden="true">search</span><input class="input" id="calSearch" type="search" placeholder="Buscar certificado, técnico o norma…"></div>' +
+          '<div class="filters-controls">' +
+            '<select class="select filter-select" id="calToolFilter" aria-label="Filtrar por herramienta"><option value="">Todas las herramientas</option>' +
+              tools.map(function (t) { return '<option value="' + esc(t.id_herramienta) + '">' + esc(t.codigo_interno + " · " + t.nombre_equipo) + '</option>'; }).join("") +
+            '</select>' +
+            '<select class="select filter-select" id="calLabFilter" aria-label="Filtrar por laboratorio"><option value="">Todos los laboratorios</option>' +
+              labs.map(function (l) { return '<option value="' + esc(l.id_proveedor) + '">' + esc(l.nombre_comercial || l.razon_social || l.codigo_interno) + '</option>'; }).join("") +
+            '</select>' +
+            '<select class="select filter-select" id="calResultFilter" aria-label="Filtrar por resultado"><option value="">Todo resultado</option><option value="Aprobado">Aprobado</option><option value="Con_observaciones">Con observaciones</option><option value="Rechazado">Rechazado</option></select>' +
+            '<input class="input" type="date" id="calFromDate" title="Vence desde" aria-label="Vence desde" style="width:140px">' +
+            '<input class="input" type="date" id="calToDate" title="Vence hasta" aria-label="Vence hasta" style="width:140px">' +
+            '<button class="link-btn" type="button" id="calClearFilters">Limpiar</button>' +
+            '<div class="result-count" id="calHistoryCount"></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="card"><div class="table-wrap"><table class="data"><thead><tr>' +
+          '<th>Vencimiento / Emisión</th><th>Herramienta</th><th>Certificado / Ruta</th><th>Laboratorio / Técnico</th><th>Resultado</th><th>Costo</th><th class="th-actions">Acciones</th>' +
+        '</tr></thead><tbody id="calHistoryBody"></tbody></table></div></div>' +
+        '<div class="pagination" id="calHistoryPagination"></div>';
+      calPager = window.CMMS_Pagination.create("calHistoryPagination", renderCalibrationHistoryRows);
+      document.getElementById("calSearch").addEventListener("input", function (e) { calFilters.q = e.target.value; calPager.reset(); renderCalibrationHistoryRows(); });
+      document.getElementById("calToolFilter").addEventListener("change", function (e) { calFilters.toolId = e.target.value; calPager.reset(); renderCalibrationHistoryRows(); });
+      document.getElementById("calLabFilter").addEventListener("change", function (e) { calFilters.labId = e.target.value; calPager.reset(); renderCalibrationHistoryRows(); });
+      document.getElementById("calResultFilter").addEventListener("change", function (e) { calFilters.resultado = e.target.value; calPager.reset(); renderCalibrationHistoryRows(); });
+      document.getElementById("calFromDate").addEventListener("change", function (e) { calFilters.desde = e.target.value; calPager.reset(); renderCalibrationHistoryRows(); });
+      document.getElementById("calToDate").addEventListener("change", function (e) { calFilters.hasta = e.target.value; calPager.reset(); renderCalibrationHistoryRows(); });
+      document.getElementById("calClearFilters").addEventListener("click", function () {
+        calFilters = { q: "", toolId: "", labId: "", resultado: "", desde: "", hasta: "" };
+        ["calSearch", "calToolFilter", "calLabFilter", "calResultFilter", "calFromDate", "calToDate"].forEach(function (fid) {
+          var el = document.getElementById(fid); if (el) el.value = "";
+        });
+        calPager.reset();
+        renderCalibrationHistoryRows();
+      });
+      document.getElementById("calExportBtn").addEventListener("click", function () {
+        if (typeof XLSX === "undefined") { toast("No se encontró el motor de Excel.", true); return; }
+        var headers = ["id_calibracion","id_herramienta","codigo_herramienta","id_laboratorio","nombre_tecnico_responsable","numero_certificado","fecha_emision","fecha_vencimiento","certificado_url","resultado","observaciones","norma_aplicada","incertidumbre_medicion","puntos_calibrados","costo_calibracion_bs","moneda","creado_en","creado_por"];
+        var rows = [headers].concat(filteredCalibrations().map(function (c) {
+          var t = findTool(c.id_herramienta);
+          return [c.id_calibracion,c.id_herramienta,t?t.codigo_interno:"",c.id_laboratorio,c.nombre_tecnico_responsable,c.numero_certificado,c.fecha_emision,c.fecha_vencimiento,c.certificado_url,c.resultado,c.observaciones,c.norma_aplicada,c.incertidumbre_medicion,c.puntos_calibrados,c.costo_calibracion_bs,c.moneda,c.creado_en,c.creado_por];
+        }));
+        var ws = XLSX.utils.aoa_to_sheet(rows);
+        var wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Calibraciones");
+        XLSX.writeFile(wb, "Historial_Calibraciones_" + today() + ".xlsx");
+        toast("Historial de calibraciones exportado.");
+      });
+      document.getElementById("calHistoryBody").addEventListener("click", function (e) {
+        var trigger = e.target.closest("[data-cal-view]");
+        if (trigger) openCalibrationDetail(trigger.getAttribute("data-cal-view"));
+      });
+    } else {
+      var stats = document.getElementById("calStats");
+      if (stats) {
+        var tot = calibrations.length;
+        var ap = calibrations.filter(function (c) { return c.resultado === "Aprobado"; }).length;
+        var vn = calibrations.filter(function (c) { return calEstadoByExpiry(c.fecha_vencimiento) === "Vencida"; }).length;
+        var pv = calibrations.filter(function (c) { return calEstadoByExpiry(c.fecha_vencimiento) === "Por Vencer"; }).length;
+        var vals = stats.querySelectorAll(".stat-value");
+        if (vals.length === 4) { vals[0].textContent = tot; vals[1].textContent = ap; vals[2].textContent = pv; vals[3].textContent = vn; }
+      }
+    }
+    renderCalibrationHistoryRows();
+  }
+
   function onTab(event) {
     if (!event.detail || event.detail.page !== "herramientas") return;
     if (event.detail.tab === "cumplimiento") renderIndicator();
     else if (event.detail.tab === "requerimientos" && window.CMMSUGEMEquipment) window.CMMSUGEMEquipment.refresh();
+    else if (event.detail.tab === "calibraciones") renderCalibrationHistory();
     else if (event.detail.tab === "prestamos") renderLoanHistory();
     else if (event.detail.tab === "diccionario") renderToolDictionary();
   }
@@ -1862,10 +2310,12 @@
   document.addEventListener("DOMContentLoaded", function () {
     ensureOverlays();
     loadTools();
+    loadCalibrations();
     renderHost();
     pager = window.CMMS_Pagination.create("toolsPagination", renderInventory);
     renderInventory();
     renderIndicator();
+    renderCalibrationHistory();
     renderLoanHistory();
     renderToolDictionary();
     document.addEventListener("cmms:tools-updated", renderIndicator);

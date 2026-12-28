@@ -40,14 +40,15 @@ function repAutoWidths(rows, min, max) {
 }
 
 function repBuildRepuestosSheet() {
-  const header = REP_FIELDS.map(function (f) { return REP_LABELS[f.campo] || f.campo; });
+  const repFieldsOnly = REP_FIELDS.filter(function (f) { return f.grupo !== "Movimientos"; });
+  const header = repFieldsOnly.map(function (f) { return REP_LABELS[f.campo] || f.campo; });
   const rows = [header].concat(repuestos.map(function (r) {
-    return REP_FIELDS.map(function (f) { return repCellValue(f.campo, r[f.campo]); });
+    return repFieldsOnly.map(function (f) { return repCellValue(f.campo, r[f.campo]); });
   }));
   const ws = XLSX.utils.aoa_to_sheet(rows);
-  ws["!cols"] = REP_FIELDS.map(function (f) { return { wch: repColWidth(f) }; });
+  ws["!cols"] = repFieldsOnly.map(function (f) { return { wch: repColWidth(f) }; });
   ws["!autofilter"] = {
-    ref: XLSX.utils.encode_range({ s: { c: 0, r: 0 }, e: { c: REP_FIELDS.length - 1, r: Math.max(rows.length - 1, 0) } })
+    ref: XLSX.utils.encode_range({ s: { c: 0, r: 0 }, e: { c: repFieldsOnly.length - 1, r: Math.max(rows.length - 1, 0) } })
   };
   return ws;
 }
@@ -146,16 +147,30 @@ function repBuildAlertSheet() {
 }
 
 function repBuildMovementsSheet() {
-  const rows = [["Fecha", "Código", "Repuesto", "Tipo", "Cantidad", "Stock antes", "Stock después", "Motivo", "Usuario"]];
-  movimientos.slice().sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); }).forEach(function (m) {
+  const rows = [["id_movimiento", "id_repuesto", "tipo_movimiento", "cantidad", "stock_anterior", "stock_posterior", "id_orden_trabajo", "id_equipo", "id_usuario", "id_proveedor", "numero_documento", "lote_repuesto", "fecha_movimiento", "observacion"]];
+  movimientos.slice().sort(function (a, b) {
+    return String(b.fecha_movimiento || b.at || "").localeCompare(String(a.fecha_movimiento || a.at || ""));
+  }).forEach(function (m) {
     rows.push([
-      m.at, m.codigo_interno, m.nombre, m.tipo, m.cantidad,
-      m.stock_antes, m.stock_despues, m.motivo || "", repUserName(m.by)
+      m.id_movimiento || m.id || "",
+      m.id_repuesto || m.repuesto_id || "",
+      m.tipo_movimiento || m.tipo || "",
+      m.cantidad,
+      m.stock_anterior != null ? m.stock_anterior : (m.stock_antes || 0),
+      m.stock_posterior != null ? m.stock_posterior : (m.stock_despues || 0),
+      m.id_orden_trabajo || "",
+      m.id_equipo || "",
+      m.id_usuario || m.by || "",
+      m.id_proveedor || "",
+      m.numero_documento || "",
+      m.lote_repuesto || "",
+      m.fecha_movimiento || m.at || "",
+      m.observacion || m.motivo || ""
     ]);
   });
   const ws = XLSX.utils.aoa_to_sheet(rows);
-  ws["!cols"] = [{ wch: 19 }, { wch: 18 }, { wch: 38 }, { wch: 12 }, { wch: 11 }, { wch: 12 }, { wch: 13 }, { wch: 52 }, { wch: 20 }];
-  ws["!autofilter"] = { ref: "A1:I" + rows.length };
+  ws["!cols"] = [{ wch: 36 }, { wch: 36 }, { wch: 16 }, { wch: 10 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 16 }, { wch: 36 }, { wch: 36 }, { wch: 18 }, { wch: 16 }, { wch: 20 }, { wch: 46 }];
+  ws["!autofilter"] = { ref: "A1:N" + rows.length };
   return ws;
 }
 

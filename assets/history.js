@@ -36,6 +36,20 @@ function historyNowStamp() {
 
 const CHANGELOG = [
   {
+    version: "0.6.2",
+    date: "2026-12-28",
+    title: "Catálogo Oficial Anexo 1, Calibraciones y Movimientos de Stock",
+    changes: [
+      "Tipo: Nueva funcionalidad normativa y trazabilidad inmutable.",
+      "Se creó assets/data/catalogo_equipos_oficial.js con los 239 registros oficiales de los 9 grupos de Normas/ANEXOS/ANEXO 1.xlsx (compatible con file:// y http://, sin fetch).",
+      "Equipos.html agrega la pestaña Catálogo Oficial (Anexo 1) con filtros por grupo/nombre, paginación 10/20/50, exportación Excel y administración restringida a UGEM/Admin/Desarrollador.",
+      "EQUIPO incorpora vínculo opcional por id_catalogo (FK simple) más grupo_numero, subgrupo_numero, mpa_oficial y tiempo_mp_minutos (73 campos en Diccionario de Datos), selector en cascada con confirmación de cambios y badge amarillo clicable Sin homologar en la columna Clasificación.",
+      "assets/ugem-equipamiento.js calcula carga anual preventiva Σ(cantidad × MPA × tiempo MP), técnicos requeridos (1.687 h/año, 35% MP), ingenieros clínicos y m² de taller desde el catálogo oficial.",
+      "Herramientas.html integra la tabla inmutable calibracion (17 campos), pestaña Historial de Calibraciones ordenada por vencimiento próximo, botón add_circle en la fila superior de Acciones y actualización automática de fechas/estado/certificado de la herramienta.",
+      "Repuestos.html integra la tabla inmutable movimiento_repuesto (14 campos), pestaña Movimientos de Stock con filtros por tipo/repuesto/equipo/OT, validaciones de stock posterior >= 0, alerta roja Stock bajo, toast y registro automático en Bitácora."
+    ]
+  },
+  {
     version: "0.6.1",
     date: "2026-12-27",
     title: "Limpieza, roles de trabajo, unificación de rutas y gestión documental",
@@ -431,6 +445,12 @@ let historyFilter = "todos";
 /* ---------- Persistencia ---------- */
 function histSeed() {
   return [
+    {
+      id: historyUuid(), type: "system", at: "2026-12-28T00:05:00",
+      title: "Catálogo Oficial Anexo 1, Calibraciones y Movimientos v0.6.2",
+      detail: "Versión 0.6.2 · Catálogo oficial de 239 ítems (9 grupos de ANEXO 1.xlsx) en assets/data/catalogo_equipos_oficial.js compatible con file://. Equipos añade pestaña Catálogo Oficial, selector en cascada y vínculo opcional id_catalogo (73 campos). ugem-equipamiento.js calcula carga preventiva, técnicos y m² de taller. Herramientas suma calibracion (17 campos inmutables) e Historial de Calibraciones. Repuestos suma movimiento_repuesto (14 campos inmutables), filtros por equipo/OT y alerta roja Stock bajo.",
+      icon: "menu_book"
+    },
     {
       id: historyUuid(), type: "system", at: "2026-12-27T21:20:00",
       title: "Limpieza, roles y gestión documental v0.6.1",

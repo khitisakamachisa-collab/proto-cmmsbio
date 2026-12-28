@@ -29,8 +29,9 @@
 
     <div class="tabs" data-tabs role="tablist" aria-label="Secciones de Equipos">
       <button class="tab active" type="button" data-tab="inventario" role="tab" aria-selected="true"><span class="ic material-symbols-rounded" aria-hidden="true">grid_view</span>Inventario de Equipos</button>
+      <button class="tab" type="button" data-tab="catalogo_oficial" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">menu_book</span>Catálogo Oficial (Anexo 1)</button>
       <button class="tab" type="button" data-tab="emdn" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">category</span>Clasificación EMDN</button>
-      <button class="tab" type="button" data-tab="diccionario" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">menu_book</span>Diccionario de Datos</button>
+      <button class="tab" type="button" data-tab="diccionario" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">table_chart</span>Diccionario de Datos</button>
     </div>
 
     <section class="tab-panel" data-panel="inventario" id="view-inventario">
@@ -67,7 +68,7 @@
             <thead>
               <tr>
                 <th>Equipo</th>
-                <th>Categoría</th>
+                <th>Clasificación</th>
                 <th>Marca / modelo</th>
                 <th>Ubicación</th>
                 <th>Criticidad</th>
@@ -82,6 +83,10 @@
       </div>
       <div class="rep-card-grid" id="equiposCardGrid" hidden></div>
       <div class="pagination" id="equiposPagination"></div>
+    </section>
+
+    <section class="tab-panel" data-panel="catalogo_oficial" id="view-catalogo-oficial" hidden>
+      <div id="catalogoOficialView"></div>
     </section>
 
     <section class="tab-panel" data-panel="emdn" id="view-emdn" hidden>
@@ -100,7 +105,7 @@
     </section>
 
     <section class="tab-panel" data-panel="diccionario" id="view-diccionario" hidden>
-      <p class="panel-intro">Los <b id="dictFieldCount">68</b> campos de la pestaña <b>Equipo</b> del archivo Excel, organizados por categoría. Esta es la base del formulario y de la tabla.</p>
+      <p class="panel-intro">Los <b id="dictFieldCount">73</b> campos de la entidad <b>Equipo</b> (incluyendo vínculo opcional al <b>Catálogo Oficial Anexo 1</b>), organizados por categoría. Esta es la base del formulario y de la tabla.</p>
 
       <div class="dict-summary" id="dictSummary"></div>
 
@@ -177,6 +182,8 @@
 <script src="assets/vendor/xlsx.full.min.js"></script>
 <script src="assets/shell.js"></script>
 <script src="assets/rutas.js"></script>
+<script src="assets/data/catalogo_equipos_oficial.js"></script>
+<script src="assets/catalogo-oficial.js"></script>
 <script src="assets/data.js"></script>
 <script src="assets/seed.js"></script>
 <script src="assets/gestor-documentos.js"></script>

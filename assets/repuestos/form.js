@@ -177,7 +177,7 @@ function repOpenForm(id) {
     : "Completa la información del repuesto. Los campos con * son obligatorios.";
   document.getElementById("repFormSave").textContent = isEdit ? "Guardar cambios" : "Crear repuesto";
 
-  repFormGroups.innerHTML = REP_GROUPS.map(function (g) {
+  repFormGroups.innerHTML = REP_GROUPS.filter(function (g) { return g.id !== "Movimientos"; }).map(function (g) {
     const n = REP_FIELDS.filter(function (f) {
       return f.grupo === g.id && !REP_FORM_ATTACHMENT_FIELDS.has(f.campo);
     }).length;
@@ -185,7 +185,7 @@ function repOpenForm(id) {
     return '<button type="button" class="form-group-btn" data-goto="' + g.id + '"><span>' + esc(g.label) + '</span><span class="count">' + n + "</span></button>";
   }).join("");
 
-  repFormScroll.innerHTML = REP_GROUPS.map(function (g) { return repRenderSection(g, record); }).filter(Boolean).join("");
+  repFormScroll.innerHTML = REP_GROUPS.filter(function (g) { return g.id !== "Movimientos"; }).map(function (g) { return repRenderSection(g, record); }).filter(Boolean).join("");
   repOpenOverlay("formOverlay");
   repFormScroll.scrollTop = 0;
   repUpdateProgress();
@@ -315,7 +315,7 @@ function repOnFormScroll() {
   });
 }
 function repUpdateProgress() {
-  const required = REP_FIELDS.filter(function (f) { return f.obligatorio === "si" && !REP_READONLY.has(f.campo); });
+  const required = REP_FIELDS.filter(function (f) { return f.grupo !== "Movimientos" && f.obligatorio === "si" && !REP_READONLY.has(f.campo); });
   let filled = 0;
   required.forEach(function (f) {
     const el = repFormEl.elements[f.campo];
@@ -344,7 +344,8 @@ function repOnSubmit(e) {
 
   const fd = new FormData(repFormEl);
   const data = {};
-  REP_FIELDS.forEach(function (f) {
+  const repOnlyFields = REP_FIELDS.filter(function (f) { return f.grupo !== "Movimientos"; });
+  repOnlyFields.forEach(function (f) {
     const raw = fd.get(f.campo);
     data[f.campo] = raw == null ? "" : String(raw).trim();
   });
@@ -357,7 +358,7 @@ function repOnSubmit(e) {
   data.institucion_resguardo = existingRecord ? existingRecord.institucion_resguardo || "" : "";
   data.fecha_retorno = existingRecord ? existingRecord.fecha_retorno || "" : "";
 
-  REP_FIELDS.forEach(function (f) {
+  repOnlyFields.forEach(function (f) {
     if (REP_NUMBERS.has(f.campo) && data[f.campo] !== "") {
       const n = Number(data[f.campo]);
       if (Number.isFinite(n)) data[f.campo] = n;
@@ -365,7 +366,7 @@ function repOnSubmit(e) {
   });
 
   const errors = [];
-  REP_FIELDS.forEach(function (f) {
+  repOnlyFields.forEach(function (f) {
     if (f.obligatorio !== "si" || REP_READONLY.has(f.campo)) return;
     if (data[f.campo] === "" || data[f.campo] == null) errors.push([f.campo, "Este campo es obligatorio."]);
   });
@@ -530,7 +531,7 @@ function repOpenDetail(id) {
     "</div></div><button class=\"icon-btn\" type=\"button\" id=\"repDetailCloseX\" aria-label=\"Cerrar\"><span class=\"ic material-symbols-rounded\">close</span></button></div>";
 
   const skip = { stock_actual: 1, stock_minimo: 1, stock_maximo: 1 };
-  const body = REP_GROUPS.map(function (g) {
+  const body = REP_GROUPS.filter(function (g) { return g.id !== "Movimientos"; }).map(function (g) {
     const rows = REP_FIELDS.filter(function (f) {
       return f.grupo === g.id && !skip[f.campo] &&
         !REP_MEDIA_FIELDS.has(f.campo) && !REP_FORM_ATTACHMENT_FIELDS.has(f.campo);

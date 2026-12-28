@@ -201,13 +201,31 @@ function loadState() {
           }
         } catch (e) { /* sin almacenamiento */ }
         if (migrated) saveState();
+        if (autoHomologateEquipos(equipos)) saveState();
         return;
       }
     }
   } catch (e) { /* almacenamiento no disponible */ }
   equipos = seedData();
+  autoHomologateEquipos(equipos);
   saveState();
   try { localStorage.setItem(MIGRATION_KEY, "ok"); } catch (e) { /* sin almacenamiento */ }
+}
+function autoHomologateEquipos(list) {
+  if (!window.CMMSCatalogoOficial || !window.CMMSCatalogoOficial.isLoaded()) return false;
+  let changed = false;
+  (list || []).forEach(function (e) {
+    if (!e || e.id_catalogo) return;
+    const match = window.CMMSCatalogoOficial.matchEquipment(e);
+    if (!match) return;
+    e.id_catalogo = match.id_catalogo;
+    e.grupo_numero = match.grupo_numero;
+    e.subgrupo_numero = match.subgrupo_numero;
+    e.mpa_oficial = match.mpa_oficial;
+    e.tiempo_mp_minutos = match.tiempo_mp_minutos;
+    changed = true;
+  });
+  return changed;
 }
 function saveState() {
   try { localStorage.setItem(LS_KEY, JSON.stringify(equipos)); } catch (e) { /* modo solo lectura */ }
@@ -300,10 +318,13 @@ function renderTable() {
   if (cardGrid) cardGrid.innerHTML = visible.map(function (e) {
     const docCount = typeof docsFor === "function" ? docsFor(e).length : 0;
     const vital = isTrue(e.soporte_vital) ? '<span class="yes">' + ICONS.check + "Soporte vital</span>" : "";
+    const catRef = e.id_catalogo
+      ? '<span class="cell-muted mono">G' + esc(e.grupo_numero || "") + "·" + esc(e.subgrupo_numero || "") + " · MPA " + esc(e.mpa_oficial || "") + " · " + esc(e.tiempo_mp_minutos || "") + " min</span>"
+      : '<button type="button" class="badge b-warn badge-btn" data-homologar="' + esc(e.id_equipo) + '" title="Clic para homologar con el Catálogo Oficial (Anexo 1)">Sin homologar</button>';
     return '<article class="rep-card" data-id="' + esc(e.id_equipo) + '">' +
       '<div class="rep-card-head"><div><span class="rep-card-pn">' + esc(e.codigo_interno || "Sin código") + '</span><h3>' + esc(e.nombre_equipo || "Sin nombre") + '</h3></div>' + estadoBadge(e.estado_operativo) + '</div>' +
       '<dl class="rep-card-meta">' +
-        '<div><dt>Categoría</dt><dd>' + esc(e.categoria || "—") + (e.subcategoria ? " · " + esc(e.subcategoria) : "") + '</dd></div>' +
+        '<div><dt>Clasificación</dt><dd>' + esc(e.categoria || "—") + (e.subcategoria ? " · " + esc(e.subcategoria) : "") + '<div style="margin-top:3px">' + catRef + '</div></dd></div>' +
         '<div><dt>Marca / modelo</dt><dd>' + esc(e.marca || "—") + (e.modelo ? " · " + esc(e.modelo) : "") + '</dd></div>' +
         '<div><dt>Ubicación</dt><dd>' + esc(e.area_servicio || "—") + (e.sala_o_ambiente ? " · " + esc(e.sala_o_ambiente) : "") + '</dd></div>' +
       '</dl>' +
@@ -321,9 +342,12 @@ function renderTable() {
     const sub = esc(e.codigo_interno || "Sin código") +
       (inactive ? '<span class="inactive-tag">Inactivo</span>' : "") +
       (e.numero_serie ? " · " + esc(e.numero_serie) : "");
+    const homologacion = e.id_catalogo
+      ? '<div class="cell-muted mono" title="' + esc(e.id_catalogo) + '">G' + esc(e.grupo_numero || "") + "·" + esc(e.subgrupo_numero || "") + " · MPA " + esc(e.mpa_oficial || "") + " · " + esc(e.tiempo_mp_minutos || "") + " min</div>"
+      : '<div style="margin-top:3px"><button type="button" class="badge b-warn badge-btn" data-homologar="' + esc(e.id_equipo) + '" title="Clic para vincular con el Catálogo Oficial (Anexo 1)">Sin homologar</button></div>';
     return '<tr data-id="' + esc(e.id_equipo) + '">' +
       '<td><div class="eq-name">' + esc(e.nombre_equipo || "Sin nombre") + '</div><div class="eq-sub">' + sub + '</div></td>' +
-      '<td><div class="cell-main">' + esc(e.categoria || "—") + '</div><div class="cell-muted">' + esc(e.subcategoria || "") + '</div></td>' +
+      '<td><div class="cell-main">' + esc(e.categoria || "—") + '</div><div class="cell-muted">' + esc(e.subcategoria || "") + '</div>' + homologacion + '</td>' +
       '<td><div class="cell-main">' + esc(e.marca || "—") + '</div><div class="cell-muted">' + esc(e.modelo || "") + '</div></td>' +
       '<td><div class="cell-main">' + esc(e.area_servicio || "—") + '</div><div class="cell-muted">' + esc(e.sala_o_ambiente || "") + '</div></td>' +
       '<td>' + criticidadBadge(e.criticidad) + '</td>' +
@@ -722,6 +746,31 @@ function bindEvents() {
   });
 
   function handleEquipoAction(e) {
+    const homoBtn = e.target.closest("[data-homologar]");
+    if (homoBtn) {
+      e.stopPropagation();
+      const id = homoBtn.getAttribute("data-homologar");
+      const record = equipos.find(function (item) { return item.id_equipo === id; });
+      if (record && window.CMMSCatalogoOficial) {
+        window.CMMSCatalogoOficial.openHomologarModal(record, function (picked) {
+          record.id_catalogo = picked.id_catalogo;
+          record.grupo_numero = picked.grupo_numero;
+          record.subgrupo_numero = picked.subgrupo_numero;
+          record.mpa_oficial = picked.mpa_oficial;
+          record.tiempo_mp_minutos = picked.tiempo_mp_minutos;
+          record.soporte_vital = !!picked.es_apoyo_vital;
+          record.actualizado_en = nowStamp();
+          saveState();
+          renderAll();
+          if (typeof logAction === "function") {
+            logAction("update", "Equipo homologado: " + (record.nombre_equipo || "Sin nombre"),
+              "Vinculado a " + picked.id_catalogo + " (" + picked.nombre_equipo_oficial + ") · MPA " + picked.mpa_oficial + " · " + picked.tiempo_mp_minutos + " min.", "link");
+          }
+          toast("Equipo vinculado a " + picked.id_catalogo);
+        });
+      }
+      return true;
+    }
     const btn = e.target.closest("button[data-action]");
     if (btn) {
       e.stopPropagation();
@@ -758,6 +807,7 @@ function bindEvents() {
       tone: "primary",
       onConfirm: function () {
         equipos = seedData();
+        autoHomologateEquipos(equipos);
         saveState();
         if (typeof resetDocs === "function") resetDocs();
         renderAll();
@@ -799,6 +849,12 @@ function bindEvents() {
     if (document.getElementById("confirmOverlay").classList.contains("open")) {
       closeOverlay("confirmOverlay");
       confirmAction = null;
+    } else if (document.getElementById("catFormOverlay") && document.getElementById("catFormOverlay").classList.contains("open")) {
+      closeOverlay("catFormOverlay");
+    } else if (document.getElementById("catDetailOverlay") && document.getElementById("catDetailOverlay").classList.contains("open")) {
+      closeOverlay("catDetailOverlay");
+    } else if (document.getElementById("homologarOverlay") && document.getElementById("homologarOverlay").classList.contains("open")) {
+      closeOverlay("homologarOverlay");
     } else if (document.getElementById("equipoPhotosOverlay") && document.getElementById("equipoPhotosOverlay").classList.contains("open")) {
       closeEquipoPhotos();
     } else if (document.getElementById("equipoQrOverlay") && document.getElementById("equipoQrOverlay").classList.contains("open")) {

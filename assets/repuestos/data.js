@@ -9,7 +9,8 @@ const REP_GROUPS = [
   { id: "Compatibilidad", label: "Compatibilidad", desc: "Equipos y marcas donde el repuesto puede instalarse." },
   { id: "Inventario", label: "Inventario", desc: "Existencias, punto de reorden, ubicación, lote y vencimiento." },
   { id: "Comercial", label: "Comercial", desc: "Proveedores, costo, moneda y plazo de entrega." },
-  { id: "Auditoria", label: "Auditoría", desc: "Trazabilidad automática de creación y modificación." }
+  { id: "Auditoria", label: "Auditoría", desc: "Trazabilidad automática de creación y modificación." },
+  { id: "Movimientos", label: "Movimientos de Stock (inmutable)", desc: "Entidad movimiento_repuesto (14 campos, solo lectura tras crearse)." }
 ];
 
 const REP_LABELS = {
@@ -38,7 +39,21 @@ const REP_LABELS = {
   tiempo_entrega_dias: "Tiempo de entrega (días)",
   creado_en: "Creado en",
   actualizado_en: "Actualizado en",
-  creado_por: "Creado por"
+  creado_por: "Creado por",
+  id_movimiento: "ID de movimiento",
+  id_repuesto_fk: "ID de repuesto (FK)",
+  tipo_movimiento: "Tipo de movimiento",
+  cantidad: "Cantidad",
+  stock_anterior: "Stock anterior",
+  stock_posterior: "Stock posterior",
+  id_orden_trabajo: "ID orden de trabajo",
+  id_equipo: "ID equipo",
+  id_usuario: "ID usuario",
+  id_proveedor: "ID proveedor",
+  numero_documento: "Número de documento",
+  lote_repuesto: "Lote del repuesto",
+  fecha_movimiento: "Fecha de movimiento",
+  observacion: "Observación"
 };
 
 const REP_ENUMS = {
@@ -76,7 +91,21 @@ const REP_FIELDS = [
   { grupo: "Comercial", campo: "tiempo_entrega_dias", tipo: "INTEGER", obligatorio: "recomendado", clave: "", descripcion: "Plazo típico de entrega del proveedor", ejemplo: "21", regla: "Crítico para cálculo de stock de seguridad", fase: "MVP" },
   { grupo: "Auditoria", campo: "creado_en", tipo: "TIMESTAMP", obligatorio: "si", clave: "", descripcion: "Fecha de creación", ejemplo: "2026-12-04T09:15:00", regla: "Automático", fase: "MVP" },
   { grupo: "Auditoria", campo: "actualizado_en", tipo: "TIMESTAMP", obligatorio: "si", clave: "", descripcion: "Última modificación", ejemplo: "2026-12-04T10:02:00", regla: "Automático", fase: "MVP" },
-  { grupo: "Auditoria", campo: "creado_por", tipo: "UUID", obligatorio: "si", clave: "FK", descripcion: "Usuario que registró el repuesto", ejemplo: "c3d4e5f6-0000-4000-8000-abcdef123456", regla: "Tabla usuario", fase: "MVP" }
+  { grupo: "Auditoria", campo: "creado_por", tipo: "UUID", obligatorio: "si", clave: "FK", descripcion: "Usuario que registró el repuesto", ejemplo: "c3d4e5f6-0000-4000-8000-abcdef123456", regla: "Tabla usuario", fase: "MVP" },
+  { grupo: "Movimientos", campo: "id_movimiento", tipo: "UUID", obligatorio: "si", clave: "PK", descripcion: "Identificador único del movimiento (inmutable)", ejemplo: "880e8400-0000-4000-8000-000000000001", regla: "Generado automáticamente", fase: "MVP" },
+  { grupo: "Movimientos", campo: "id_repuesto_fk", tipo: "UUID", obligatorio: "si", clave: "FK", descripcion: "Repuesto afectado (campo real: id_repuesto)", ejemplo: "770e8400-0000-4000-8000-000000000001", regla: "Tabla repuesto", fase: "MVP" },
+  { grupo: "Movimientos", campo: "tipo_movimiento", tipo: "VARCHAR(15)", obligatorio: "si", clave: "", descripcion: "Naturaleza del movimiento de inventario", ejemplo: "Entrada", regla: "Entrada / Salida / Ajuste / Devolucion", fase: "MVP" },
+  { grupo: "Movimientos", campo: "cantidad", tipo: "INTEGER", obligatorio: "si", clave: "", descripcion: "Unidades movidas con signo", ejemplo: "-2", regla: "Entero != 0 (+ entrada/devolución, − salida)", fase: "MVP" },
+  { grupo: "Movimientos", campo: "stock_anterior", tipo: "INTEGER", obligatorio: "si", clave: "", descripcion: "Existencia antes del movimiento", ejemplo: "5", regla: ">= 0; calculado automáticamente (no editable)", fase: "MVP" },
+  { grupo: "Movimientos", campo: "stock_posterior", tipo: "INTEGER", obligatorio: "si", clave: "", descripcion: "Existencia después del movimiento", ejemplo: "3", regla: ">= 0; stock_anterior + cantidad (no editable)", fase: "MVP" },
+  { grupo: "Movimientos", campo: "id_orden_trabajo", tipo: "VARCHAR(40)", obligatorio: "no", clave: "FK", descripcion: "Orden de Trabajo asociada (opcional)", ejemplo: "OT-000012", regla: "Tabla orden_trabajo", fase: "MVP" },
+  { grupo: "Movimientos", campo: "id_equipo", tipo: "UUID", obligatorio: "no", clave: "FK", descripcion: "Equipo biomédico destino (opcional)", ejemplo: "BIO-UCI-0001", regla: "Tabla equipo", fase: "MVP" },
+  { grupo: "Movimientos", campo: "id_usuario", tipo: "UUID", obligatorio: "si", clave: "FK", descripcion: "Usuario que registra el movimiento", ejemplo: "c3d4e5f6-0000-4000-8000-abcdef123456", regla: "Tabla usuario", fase: "MVP" },
+  { grupo: "Movimientos", campo: "id_proveedor", tipo: "UUID", obligatorio: "no", clave: "FK", descripcion: "Proveedor involucrado en la entrada (opcional)", ejemplo: "a1b2c3d4-0000-4000-8000-abcdef123456", regla: "Tabla proveedor", fase: "MVP" },
+  { grupo: "Movimientos", campo: "numero_documento", tipo: "VARCHAR(80)", obligatorio: "no", clave: "", descripcion: "Factura, vale o acta respaldatoria", ejemplo: "FAC-00451", regla: "", fase: "MVP" },
+  { grupo: "Movimientos", campo: "lote_repuesto", tipo: "VARCHAR(60)", obligatorio: "no", clave: "", descripcion: "Lote específico del movimiento", ejemplo: "LOT-2026-045", regla: "", fase: "MVP" },
+  { grupo: "Movimientos", campo: "fecha_movimiento", tipo: "TIMESTAMP", obligatorio: "si", clave: "", descripcion: "Fecha y hora ISO 8601 del movimiento", ejemplo: "2026-12-03T10:45:00", regla: "Mostrada como DD/MM/YYYY", fase: "MVP" },
+  { grupo: "Movimientos", campo: "observacion", tipo: "TEXT", obligatorio: "no", clave: "", descripcion: "Justificación o detalle operativo", ejemplo: "Consumo en mantenimiento correctivo", regla: "Inmutable tras guardarse", fase: "MVP" }
 ];
 
 /* Directorio simulado de proveedores (tabla proveedor del MVP) */

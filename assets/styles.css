@@ -1575,3 +1575,131 @@ input[name*="registro"],
   .media-meta { padding: 6px; }
   .media-meta span { display: none; }
 }
+
+/* ---------- Catálogo Oficial (Anexo 1), Homologación y Modales v0.6.2 ---------- */
+.badge-btn {
+  appearance: none;
+  cursor: pointer;
+  font-family: inherit;
+  border-style: dashed;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.badge-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+.badge-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.catalog-cascade-box {
+  grid-column: 1 / -1;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 12px 14px;
+  margin-bottom: 4px;
+}
+.catalog-cascade-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+.catalog-cascade-head .ic {
+  font-size: 16px;
+  color: var(--color-primary);
+}
+.catalog-inherit-banner {
+  margin-top: 10px;
+  padding: 8px 11px;
+  border-radius: 7px;
+  background: var(--primary-tint);
+  border: 1px solid var(--border-contrast);
+  color: var(--on-primary-tint);
+  font-size: 11.8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+}
+.catalog-inherit-banner .ic { font-size: 16px; }
+.catalog-inherit-banner b { font-weight: 650; }
+.homologar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 360px;
+  overflow-y: auto;
+  margin-top: 10px;
+}
+.homologar-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+.homologar-option:hover {
+  border-color: var(--color-primary);
+  background: var(--primary-tint);
+}
+.homologar-option b { display: block; font-size: 13px; }
+.homologar-meta { display: flex; flex-wrap: wrap; gap: 5px; flex: none; }
+.ugem-calc-card {
+  margin: 14px 0;
+  padding: 14px 16px;
+}
+.ugem-calc-card h3 {
+  margin: 0 0 4px;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.ugem-calc-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.ugem-calc-metric {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+}
+.ugem-calc-metric span { display: block; font-size: 11px; color: var(--muted); }
+.ugem-calc-metric b { display: block; font-size: 18px; font-weight: 650; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.ugem-calc-metric small { display: block; font-size: 10.5px; color: var(--muted-2); margin-top: 2px; }
+.stock-calc-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.cal-immutable-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--info-bg);
+  color: var(--info);
+  border: 1px solid var(--border-contrast);
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+.cal-immutable-note .ic { font-size: 17px; flex: none; }
+@media (max-width: 900px) {
+  .ugem-calc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

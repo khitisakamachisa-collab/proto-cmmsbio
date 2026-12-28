@@ -104,16 +104,26 @@
       <div class="filters">
         <div class="search">
           <span class="ic" data-icon="search"></span>
-          <input class="input" id="repMovSearch" type="search" placeholder="Buscar por repuesto, motivo o usuario…" autocomplete="off">
+          <input class="input" id="repMovSearch" type="search" placeholder="Buscar por repuesto, documento, lote, OT u observación…" autocomplete="off">
         </div>
-        <select class="select filter-select" id="repMovType" aria-label="Filtrar por tipo de movimiento">
-          <option value="">Todos los tipos</option>
-          <option>Entrada</option>
-          <option>Salida</option>
-          <option>Ajuste</option>
-        </select>
-        <button class="link-btn" id="repMovClear">Limpiar</button>
-        <div class="result-count" id="repMovCount"></div>
+        <div class="filters-controls">
+          <select class="select filter-select" id="repMovType" aria-label="Filtrar por tipo de movimiento">
+            <option value="">Todos los tipos</option>
+            <option value="Entrada">Entrada</option>
+            <option value="Salida">Salida</option>
+            <option value="Ajuste">Ajuste</option>
+            <option value="Devolucion">Devolución</option>
+          </select>
+          <select class="select filter-select" id="repMovRepuesto" aria-label="Filtrar por repuesto">
+            <option value="">Todos los repuestos</option>
+          </select>
+          <select class="select filter-select" id="repMovEquipo" aria-label="Filtrar por equipo">
+            <option value="">Todos los equipos</option>
+          </select>
+          <input class="input" id="repMovOT" type="search" placeholder="Filtrar OT…" aria-label="Filtrar por Orden de Trabajo" style="width:130px">
+          <button class="link-btn" id="repMovClear">Limpiar</button>
+          <div class="result-count" id="repMovCount"></div>
+        </div>
       </div>
 
       <div class="card">
@@ -122,11 +132,12 @@
             <thead>
               <tr>
                 <th>Fecha</th>
-                <th>Repuesto</th>
+                <th>Repuesto / Lote</th>
                 <th>Tipo</th>
                 <th>Cantidad</th>
-                <th>Stock antes → después</th>
-                <th>Motivo</th>
+                <th>Anterior → Posterior</th>
+                <th>OT / Equipo / Proveedor</th>
+                <th>Documento / Observación</th>
               </tr>
             </thead>
             <tbody id="repMovBody"></tbody>
@@ -161,7 +172,7 @@
     </section>
 
     <section class="tab-panel" data-panel="diccionario" id="view-diccionario" hidden>
-      <p class="panel-intro">Los <b id="repDictFieldCount">26</b> campos de la pestaña <b>Repuestos</b> del archivo Excel, organizados por categoría. Esta es la base del formulario y de la tabla.</p>
+      <p class="panel-intro">Los <b id="repDictFieldCount">37</b> campos de <b>Repuestos</b> y <b>Movimientos de Stock</b> (14 campos inmutables), organizados por categoría. Esta es la base del formulario, la tabla y las exportaciones Excel.</p>
 
       <div class="dict-summary" id="repDictSummary"></div>
 
@@ -243,92 +254,101 @@
   </div>
 </div>
 
-<!-- Ajuste de stock -->
+<!-- Movimiento de stock (inmutable) -->
 <div class="overlay" id="stockOverlay" aria-hidden="true">
-  <div class="modal small" role="dialog" aria-modal="true" aria-labelledby="stockTitle">
+  <div class="modal modal-form" role="dialog" aria-modal="true" aria-labelledby="stockTitle">
     <div class="modal-head">
       <div>
-        <div class="eyebrow">Inventario</div>
-        <h2 class="modal-title" id="stockTitle">Ajustar stock</h2>
+        <div class="eyebrow">Movimiento de stock inmutable</div>
+        <h2 class="modal-title" id="stockTitle">Registrar movimiento de stock</h2>
         <div class="modal-sub" id="stockSub"></div>
       </div>
-      <button class="icon-btn" id="stockClose" aria-label="Cerrar"><span class="ic" data-icon="x"></span></button>
+      <button class="icon-btn" id="stockClose" type="button" aria-label="Cerrar"><span class="ic" data-icon="x"></span></button>
     </div>
     <div class="modal-body stock-body">
-      <div class="stock-current" id="stockCurrent"></div>
-      <form id="stockForm">
-        <div class="field">
-          <label for="stockType">Tipo de movimiento</label>
-          <select class="select" id="stockType" name="tipo">
-            <option>Entrada</option>
-            <option>Salida</option>
-            <option>Ajuste</option>
-          </select>
-          <div class="field-hint">La entrada suma, la salida resta y el ajuste fija el nuevo stock.</div>
+      <form class="form-layout" id="stockForm">
+        <nav class="form-groups" aria-label="Secciones del movimiento">
+          <button type="button" class="form-group-btn active"><span>Movimiento</span><span class="count">4</span></button>
+          <button type="button" class="form-group-btn"><span>Trazabilidad</span><span class="count">6</span></button>
+          <button type="button" class="form-group-btn"><span>Observación</span><span class="count">1</span></button>
+        </nav>
+        <div class="form-scroll">
+          <div class="cal-immutable-note"><span class="ic material-symbols-rounded" aria-hidden="true">lock</span><span>Los movimientos de stock son <b>inmutables</b> tras crearse. Para corregir un error, registre un nuevo movimiento de tipo <b>Ajuste</b>.</span></div>
+          <div class="stock-current" id="stockCurrent"></div>
+          <section class="form-section">
+            <h3>Datos del movimiento</h3>
+            <div class="form-grid">
+              <div class="field">
+                <label for="stockType">Tipo de movimiento <span class="req">*</span></label>
+                <select class="select" id="stockType" name="tipo_movimiento" required>
+                  <option value="Entrada">Entrada (+)</option>
+                  <option value="Salida">Salida (−)</option>
+                  <option value="Ajuste">Ajuste (+ / −)</option>
+                  <option value="Devolucion">Devolución (+)</option>
+                </select>
+                <div class="field-hint">Entrada/Devolución suman, Salida resta y Ajuste aplica diferencia con signo (±).</div>
+              </div>
+              <div class="field">
+                <label for="stockQty" id="stockQtyLabel">Cantidad <span class="req">*</span></label>
+                <input class="input" type="number" id="stockQty" name="cantidad" step="1" placeholder="Ej.: 5" required>
+                <div class="field-hint" id="stockQtyHint">Entero distinto de cero.</div>
+              </div>
+              <div class="field">
+                <label for="stockBefore">Stock anterior (auto)</label>
+                <input class="input readonly mono" type="number" id="stockBefore" name="stock_anterior" readonly>
+              </div>
+              <div class="field">
+                <label for="stockAfter">Stock posterior (auto)</label>
+                <input class="input readonly mono" type="number" id="stockAfter" name="stock_posterior" readonly>
+              </div>
+              <div class="field full">
+                <div class="stock-preview ok" id="stockPreview"></div>
+              </div>
+            </div>
+          </section>
+          <section class="form-section">
+            <h3>Trazabilidad operativa</h3>
+            <div class="form-grid">
+              <div class="field">
+                <label for="stockDate">Fecha y hora del movimiento <span class="req">*</span></label>
+                <input class="input" type="datetime-local" id="stockDate" name="fecha_movimiento" required>
+              </div>
+              <div class="field">
+                <label for="stockDocNum">N° de documento / factura / vale</label>
+                <input class="input mono" type="text" id="stockDocNum" name="numero_documento" maxlength="80" placeholder="Ej.: FAC-00451 / VAL-12">
+              </div>
+              <div class="field">
+                <label for="stockBatch">Lote del repuesto</label>
+                <input class="input mono" type="text" id="stockBatch" name="lote_repuesto" maxlength="60" placeholder="Ej.: LOT-2026-045">
+              </div>
+              <div class="field">
+                <label for="stockOT">Orden de Trabajo (OT opcional)</label>
+                <input class="input mono" type="text" id="stockOT" name="id_orden_trabajo" maxlength="60" placeholder="Ej.: OT-000012">
+              </div>
+              <div class="field">
+                <label for="stockEquip">Equipo asociado (opcional)</label>
+                <select class="select" id="stockEquip" name="id_equipo"><option value="">Sin equipo vinculado</option></select>
+              </div>
+              <div class="field">
+                <label for="stockSupplier">Proveedor (opcional)</label>
+                <select class="select" id="stockSupplier" name="id_proveedor"><option value="">Sin proveedor</option></select>
+              </div>
+            </div>
+          </section>
+          <section class="form-section">
+            <h3>Observación</h3>
+            <div class="form-grid">
+              <div class="field full">
+                <label for="stockReason">Observación / motivo</label>
+                <textarea class="input" id="stockReason" name="observacion" rows="3" maxlength="300" placeholder="Ej.: Reposición por compra, consumo en OT, ajuste por conteo físico o devolución…"></textarea>
+              </div>
+            </div>
+          </section>
         </div>
-        <div class="field">
-          <label for="stockQty" id="stockQtyLabel">Cantidad</label>
-          <input class="input" type="number" id="stockQty" name="cantidad" min="0" step="1" placeholder="0" required>
-        </div>
-        <div class="field full">
-          <label for="stockReason">Motivo</label>
-          <input class="input" type="text" id="stockReason" name="motivo" maxlength="120" placeholder="Ej.: Reposición de proveedor, cambio en equipo, merma…">
-        </div>
-        <div class="field full">
-          <label for="stockCustodyStage">Etapa</label>
-          <select class="select" id="stockCustodyStage">
-            <option value="Salida / Asignación">1. Salida / Asignación</option>
-            <option value="Retorno / Devolución">2. Retorno / Devolución</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="stockCustodyMode">Modalidad de Resguardo / Préstamo</label>
-          <select class="select" id="stockCustodyMode">
-            <option value="">Sin asignar</option>
-            <option>Resguardo fijo</option>
-            <option>Préstamo interno (UGEM)</option>
-            <option>Préstamo externo saliente (Institución)</option>
-            <option>Préstamo recibido (con devolución)</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="stockCustodyType">Responsable</label>
-          <select class="select" id="stockCustodyType"><option>Persona UGEM</option><option>Institución</option></select>
-        </div>
-        <div class="field full">
-          <label for="stockCustodyResponsible">Persona / institución responsable</label>
-          <input class="input" id="stockCustodyResponsible" maxlength="120">
-        </div>
-        <div class="field full">
-          <label for="stockCustodyDate">Fecha de retorno / devolución</label>
-          <input class="input" type="date" id="stockCustodyDate">
-        </div>
-        <div class="field full">
-          <label for="stockCustodyState">Estado físico al envío / al retorno</label>
-          <select class="select" id="stockCustodyState">
-            <option>Óptimo</option>
-            <option>Desgaste leve</option>
-            <option>Incompleto</option>
-            <option>Dañado / Observado</option>
-          </select>
-        </div>
-        <div class="field full">
-          <label for="stockCustodyNote">Nota operativa</label>
-          <textarea class="input" id="stockCustodyNote" rows="3" maxlength="1000" placeholder="Motivo, OS asociada o incidencia"></textarea>
-        </div>
-        <div class="field">
-          <label for="stockCustodyPhotos">Fotos de estado</label>
-          <input class="input" id="stockCustodyPhotos" type="file" accept="image/*" multiple>
-        </div>
-        <div class="field">
-          <label for="stockCustodyDocument">Acta / documento</label>
-          <input class="input" id="stockCustodyDocument" type="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
-        </div>
-        <div class="stock-preview ok" id="stockPreview"></div>
       </form>
     </div>
     <div class="modal-foot">
-      <div class="doc-foot-note">El movimiento queda registrado en el kardex.</div>
+      <div class="doc-foot-note">El movimiento es inmutable y actualiza el stock actual del repuesto.</div>
       <div class="modal-foot-actions">
         <button class="btn" id="stockCancel" type="button">Cancelar</button>
         <button class="btn primary" type="submit" form="stockForm" id="stockSave">Guardar movimiento</button>

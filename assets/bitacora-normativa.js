@@ -29,10 +29,13 @@
     return "Usuario UGEM";
   }
   function auditEvents() {
-    var events = load("cmms_biomedico_history_v1");
+    var events = load("cmms_biomedico_historial_v1");
+    if (!events.length) events = load("cmms_biomedico_history_v1");
     if (!events.length) return [
-      { at: now(), type: "Acceso", user: role(), module: "Bitácora", action: "Consulta del registro clínico-normativo" },
-      { at: now(), type: "Exportar", user: role(), module: "Equipos", action: "Registro disponible para auditoría" }
+      { at: "2026-12-28T00:05:00", type: "Crear", user: "Sistema CMMS-BioAI", module: "Equipos / Catálogo Anexo 1", action: "v0.6.2 · Catálogo Oficial Anexo 1 (239 ítems) y vínculo opcional id_catalogo en EQUIPO" },
+      { at: "2026-12-28T00:05:00", type: "Crear", user: "Sistema CMMS-BioAI", module: "Herramientas", action: "v0.6.2 · Entidad inmutable calibracion (17 campos) y pestaña Historial de Calibraciones" },
+      { at: "2026-12-28T00:05:00", type: "Crear", user: "Sistema CMMS-BioAI", module: "Repuestos", action: "v0.6.2 · Entidad inmutable movimiento_repuesto (14 campos) y alerta automática Stock bajo" },
+      { at: now(), type: "Acceso", user: role(), module: "Bitácora", action: "Consulta del registro clínico-normativo" }
     ];
     return events.map(function (item) {
       var type = item.type === "delete" ? "Eliminar" : item.type === "create" ? "Crear" :
