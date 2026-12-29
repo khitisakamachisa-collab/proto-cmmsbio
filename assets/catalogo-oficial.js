@@ -648,6 +648,44 @@
     initCatalogView();
   });
 
+  var GRUPO_TO_CATEGORIA = {
+    "01": "Otro",
+    "02": "Esterilización",
+    "03": "Laboratorio",
+    "04": "Terapia",
+    "05": "Diagnóstico",
+    "06": "Diagnóstico",
+    "07": "Terapia",
+    "08": "Diagnóstico",
+    "09": "Otro"
+  };
+
+  function mapGrupoToCategoria(grupoNumero, esApoyoVital) {
+    if (esApoyoVital === true) return "Soporte vital";
+    var key = String(grupoNumero || "").padStart(2, "0");
+    return GRUPO_TO_CATEGORIA[key] || "Otro";
+  }
+
+  function computeGE(item) {
+    if (!item) return 0;
+    return Number(item.puntaje_funcion_default || 0) +
+      Number(item.puntaje_riesgo_default || 0) +
+      Number(item.puntaje_requisitos_default || 0);
+  }
+
+  function computePuntajeCriticidad(item) {
+    var ge = computeGE(item);
+    return Math.min(10, Math.max(1, Math.round(ge / 2)));
+  }
+
+  function suggestCriticidad(item) {
+    if (!item) return "";
+    var ge = computeGE(item);
+    if (item.es_apoyo_vital === true || ge >= 12) return "Alta";
+    if (ge >= 8) return "Media";
+    return "Baja";
+  }
+
   window.CMMSCatalogoOficial = {
     ERROR_MSG: CAT_LOAD_ERROR,
     isLoaded: function () { return catLoadedOk || Array.isArray(window.CATALOGO_EQUIPOS_OFICIAL); },
@@ -657,6 +695,10 @@
     findById: findById,
     matchEquipment: matchEquipment,
     applyCatalogToRecord: applyCatalogToRecord,
+    mapGrupoToCategoria: mapGrupoToCategoria,
+    computeGE: computeGE,
+    computePuntajeCriticidad: computePuntajeCriticidad,
+    suggestCriticidad: suggestCriticidad,
     openHomologarModal: openHomologarModal,
     canAdmin: canAdminCatalog,
     refresh: function () { renderCatalogStats(); renderCatalogTable(); }

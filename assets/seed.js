@@ -32,6 +32,7 @@ function mk(overrides) {
     etiqueta_placa_url: "",
     categoria: "",
     subcategoria: "",
+    fuente_clasificacion: "Manual",
     marca: "",
     modelo: "",
     numero_serie: "",

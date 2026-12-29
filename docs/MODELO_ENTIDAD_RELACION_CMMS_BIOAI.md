@@ -55,8 +55,11 @@
   - `1:N` con `Contrato` (`proveedor_id` — obligatorio).
 
 ### 2.3. `Equipo` (`id_equipo` · PK)
-- **Atributos clave:** `codigo_interno` (UNIQUE, no reutilizable tras la baja), `codigo_emd` (EMDN), `nombre_equipo`, `marca`, `modelo`, `numero_serie`, `grupo_numero` (derivado), `subgrupo_numero` (derivado), `mpa_oficial` (heredado), `tiempo_mp_minutos` (heredado), `clase_riesgo` (`I`, `IIa`, `IIb`, `III` AGEMED), `criticidad` (`Alta`, `Media`, `Baja`), `soporte_vital` (boolean), `puntaje_criticidad` (Fennigkoh y Smith / Anexo 12), `area_servicio`, `estado_operativo`, `estado_registro`.
+- **Atributos clave:** `codigo_interno` (UNIQUE, no reutilizable tras la baja), `codigo_emd` (EMDN), `nombre_equipo`, `marca`, `modelo`, `numero_serie`, `grupo_numero` (derivado), `subgrupo_numero` (derivado), `mpa_oficial` (heredado), `tiempo_mp_minutos` (heredado), `categoria`, `subcategoria`, `clase_riesgo` (`I`, `IIa`, `IIb`, `III` AGEMED), `criticidad` (`Alta`, `Media`, `Baja`; alias `nivel_criticidad`), `soporte_vital` (boolean), `puntaje_criticidad` (Fennigkoh y Smith / Anexo 12, `Math.round(GE / 2)` escala 1–10), `fuente_clasificacion` (`'Manual'` | `'Clasificador_IA'` | `'Mixto'`), `area_servicio`, `estado_operativo`, `estado_registro`.
 - **Llaves foráneas:** `id_catalogo` → `CatalogoEquiposOficial` (opcional para compatibilidad con registros previos), `proveedor_id` → `Proveedor`, `tecnico_responsable_id` → `Usuario`, `creado_por` → `Usuario`.
+- **Contrato de Integración Futura (`clasificador_medico` · Backend Python):**
+  - El prototipo frontend actual **no** integra el backend Python, pero preserva los **campos gancho** (`codigo_emd`, `clase_riesgo`, `puntaje_criticidad`, `criticidad`/`nivel_criticidad` y `fuente_clasificacion`) para que en fase de producción el servicio externo `clasificador_medico` consuma y sugiera valores vía `POST /api/v1/clasificar`.
+  - **Inmutabilidad de la decisión humana:** si el usuario edita manualmente cualquier campo sugerido (ya sea desde `CatalogoEquiposOficial` o desde `Clasificador_IA`), el sistema marca el campo como **Personalizado** (y `fuente_clasificacion = 'Mixto'` o `'Manual'`) y bloquea la sobrescritura automática.
 - **Relaciones:**
   - `N:M` con `Repuesto` (compatibilidad equipo–repuesto).
   - `N:M` con `Contrato` (equipos cubiertos por un contrato).

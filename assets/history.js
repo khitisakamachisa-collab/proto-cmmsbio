@@ -36,6 +36,20 @@ function historyNowStamp() {
 
 const CHANGELOG = [
   {
+    version: "0.6.3",
+    date: "2026-12-28",
+    title: "Clasificación, herencia inteligente y hook clasificador_medico",
+    changes: [
+      "Tipo: Mejora de clasificación, herencia normativa y preparación de integración futura.",
+      "Se agregó el campo fuente_clasificacion (Manual / Clasificador_IA / Mixto; fallback Manual en registros previos) en assets/data.js como gancho para POST /api/v1/clasificar junto con codigo_emd, clase_riesgo, puntaje_criticidad y criticidad (74 campos totales preservando v0.6.2).",
+      "Regla A: puntaje_criticidad corregido a Math.min(10, Math.max(1, Math.round(GE / 2))) con GE = F + R + M (rango 4–20).",
+      "Regla B: mapeo inteligente de grupo_numero (01–09) a categoria (forzando Soporte vital cuando es_apoyo_vital = true) y autocompletado de subcategoria con nombre_equipo_oficial.",
+      "Regla C: badges de origen Heredado del catálogo / Personalizado en categoria, subcategoria, soporte_vital, puntaje_criticidad y criticidad; override humano inmutable durante la edición y transición automática de fuente_clasificacion a Mixto.",
+      "Regla D: pre-sugerencia de criticidad (Alta/Media/Baja) solo cuando está vacía; clase_riesgo permanece 100 % manual.",
+      "Regla E: orden visual reestructurado en la sección Clasificación (selector en cascada → banner resumen → categoria y subcategoria → resto de campos)."
+    ]
+  },
+  {
     version: "0.6.2",
     date: "2026-12-28",
     title: "Catálogo Oficial Anexo 1, Calibraciones y Movimientos de Stock",
@@ -445,6 +459,12 @@ let historyFilter = "todos";
 /* ---------- Persistencia ---------- */
 function histSeed() {
   return [
+    {
+      id: historyUuid(), type: "system", at: "2026-12-28T23:42:00",
+      title: "Clasificación, herencia inteligente y hook clasificador_medico v0.6.3",
+      detail: "Versión 0.6.3 · Incorporado fuente_clasificacion (Manual / Clasificador_IA / Mixto) en Equipos (74 campos preservando v0.6.2). Mapeo automático grupo→categoria (Soporte vital si apoyo vital), subcategoria=nombre_equipo_oficial, escala GE/2 en puntaje_criticidad, badges Heredado del catálogo / Personalizado con override humano y pre-sugerencia segura de criticidad manteniendo clase_riesgo 100 % manual.",
+      icon: "auto_awesome"
+    },
     {
       id: historyUuid(), type: "system", at: "2026-12-28T00:05:00",
       title: "Catálogo Oficial Anexo 1, Calibraciones y Movimientos v0.6.2",

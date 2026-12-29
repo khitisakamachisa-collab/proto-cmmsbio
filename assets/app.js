@@ -201,15 +201,28 @@ function loadState() {
           }
         } catch (e) { /* sin almacenamiento */ }
         if (migrated) saveState();
-        if (autoHomologateEquipos(equipos)) saveState();
+        const normalized = normalizeFuenteClasificacion(equipos);
+        if (autoHomologateEquipos(equipos) || normalized) saveState();
         return;
       }
     }
   } catch (e) { /* almacenamiento no disponible */ }
   equipos = seedData();
+  normalizeFuenteClasificacion(equipos);
   autoHomologateEquipos(equipos);
   saveState();
   try { localStorage.setItem(MIGRATION_KEY, "ok"); } catch (e) { /* sin almacenamiento */ }
+}
+function normalizeFuenteClasificacion(list) {
+  let changed = false;
+  (list || []).forEach(function (e) {
+    if (!e) return;
+    if (e.fuente_clasificacion !== "Manual" && e.fuente_clasificacion !== "Clasificador_IA" && e.fuente_clasificacion !== "Mixto") {
+      e.fuente_clasificacion = "Manual";
+      changed = true;
+    }
+  });
+  return changed;
 }
 function autoHomologateEquipos(list) {
   if (!window.CMMSCatalogoOficial || !window.CMMSCatalogoOficial.isLoaded()) return false;
@@ -759,6 +772,21 @@ function bindEvents() {
           record.mpa_oficial = picked.mpa_oficial;
           record.tiempo_mp_minutos = picked.tiempo_mp_minutos;
           record.soporte_vital = !!picked.es_apoyo_vital;
+          if (!record.categoria) {
+            record.categoria = window.CMMSCatalogoOficial.mapGrupoToCategoria(picked.grupo_numero, !!picked.es_apoyo_vital);
+          }
+          if (!record.subcategoria) {
+            record.subcategoria = picked.nombre_equipo_oficial;
+          }
+          if (!record.puntaje_criticidad) {
+            record.puntaje_criticidad = window.CMMSCatalogoOficial.computePuntajeCriticidad(picked);
+          }
+          if (!record.criticidad) {
+            record.criticidad = window.CMMSCatalogoOficial.suggestCriticidad(picked);
+          }
+          if (!record.fuente_clasificacion) {
+            record.fuente_clasificacion = "Manual";
+          }
           record.actualizado_en = nowStamp();
           saveState();
           renderAll();

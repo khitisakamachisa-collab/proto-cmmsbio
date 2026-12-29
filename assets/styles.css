@@ -1700,6 +1700,30 @@ input[name*="registro"],
   margin-bottom: 12px;
 }
 .cal-immutable-note .ic { font-size: 17px; flex: none; }
+/* ---------- Badges de origen de herencia (v0.6.3) ---------- */
+.origin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px;
+  margin-left: 6px;
+  border-radius: 999px;
+  font-size: 9.8px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  vertical-align: middle;
+  border: 1px solid var(--border-contrast);
+  white-space: nowrap;
+}
+.origin-badge.inherited {
+  background: var(--info-bg);
+  color: var(--info);
+}
+.origin-badge.custom {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
 @media (max-width: 900px) {
   .ugem-calc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

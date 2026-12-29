@@ -215,6 +215,7 @@ function newEquipo() {
     institucion: "Clínica San Rafael",
     sede: "Sede Central",
     estado_registro: "Activo",
+    fuente_clasificacion: "Manual",
     moneda: "BOB",
     requiere_preventivo: true,
     creado_en: now,
@@ -250,6 +251,7 @@ function openForm(id) {
 
   formScroll.innerHTML = GROUPS.map(function (g) { return renderSection(g, record); }).filter(Boolean).join("");
   bindCatalogCascade();
+  initInheritanceState(record);
   openOverlay("formOverlay");
   formScroll.scrollTop = 0;
   updateProgress();
@@ -261,13 +263,23 @@ function openForm(id) {
   }, 80);
 }
 
+const INHERITABLE_FIELDS = new Set(["categoria", "subcategoria", "soporte_vital", "puntaje_criticidad", "criticidad"]);
+
 function renderSection(group, record) {
-  const fields = FIELDS.filter(function (f) {
+  let fields = FIELDS.filter(function (f) {
     return f.grupo === group.id && !FORM_ATTACHMENT_FIELDS.has(f.campo) &&
       f.campo !== "id_catalogo" && f.campo !== "grupo_numero" &&
       f.campo !== "subgrupo_numero" && f.campo !== "mpa_oficial" && f.campo !== "tiempo_mp_minutos";
   });
   if (!fields.length) return "";
+  // Regla E: dentro de Clasificación, categoria y subcategoria van inmediatamente tras el selector y el banner
+  if (group.id === "Clasificacion") {
+    const priorityOrder = { categoria: 1, subcategoria: 2 };
+    const top = fields.filter(function (f) { return priorityOrder[f.campo]; })
+      .sort(function (a, b) { return priorityOrder[a.campo] - priorityOrder[b.campo]; });
+    const rest = fields.filter(function (f) { return !priorityOrder[f.campo]; });
+    fields = top.concat(rest);
+  }
   const cascade = group.id === "Clasificacion" ? renderCatalogCascade(record) : "";
   return '<section class="form-section" id="sec_' + group.id + '" data-group="' + group.id + '">' +
     "<h3>" + esc(group.label) + "</h3>" +
@@ -277,6 +289,105 @@ function renderSection(group, record) {
 }
 
 let lastCatalogSelection = null;
+
+function setOriginBadge(fieldName, mode) {
+  if (!formScroll) return;
+  const host = formScroll.querySelector('[data-origin-badge="' + fieldName + '"]');
+  if (!host) return;
+  if (mode === "inherited") {
+    host.innerHTML = '<span class="origin-badge inherited">Heredado del catálogo</span>';
+  } else if (mode === "custom") {
+    host.innerHTML = '<span class="origin-badge custom">Personalizado</span>';
+  } else {
+    host.innerHTML = "";
+  }
+}
+
+function hasAnyManualOverride() {
+  if (!formEl) return false;
+  let found = false;
+  INHERITABLE_FIELDS.forEach(function (campo) {
+    const el = formEl.elements[campo];
+    if (el && el.dataset && el.dataset.override === "true") found = true;
+  });
+  return found;
+}
+
+function syncFuenteClasificacion(baseFuente) {
+  if (!formEl) return;
+  const fuenteEl = formEl.elements.fuente_clasificacion;
+  if (!fuenteEl) return;
+  const catId = (document.getElementById("f_id_catalogo") || {}).value || "";
+  const current = baseFuente || fuenteEl.value || "Manual";
+  const overridden = hasAnyManualOverride();
+  if (!catId && current !== "Clasificador_IA") {
+    fuenteEl.value = "Manual";
+  } else if (overridden) {
+    fuenteEl.value = "Mixto";
+  } else if (current === "Clasificador_IA") {
+    fuenteEl.value = "Clasificador_IA";
+  } else {
+    fuenteEl.value = "Manual";
+  }
+}
+
+function initInheritanceState(record) {
+  if (!formEl || !window.CMMSCatalogoOficial) return;
+  const fuenteEl = formEl.elements.fuente_clasificacion;
+  if (fuenteEl && !fuenteEl.value) fuenteEl.value = "Manual";
+
+  const catId = record && record.id_catalogo;
+  const item = catId ? window.CMMSCatalogoOficial.findById(catId) : null;
+  if (item) {
+    const expected = {
+      categoria: window.CMMSCatalogoOficial.mapGrupoToCategoria(item.grupo_numero, !!item.es_apoyo_vital),
+      subcategoria: item.nombre_equipo_oficial,
+      soporte_vital: item.es_apoyo_vital ? "true" : "false",
+      puntaje_criticidad: String(window.CMMSCatalogoOficial.computePuntajeCriticidad(item)),
+      criticidad: window.CMMSCatalogoOficial.suggestCriticidad(item)
+    };
+    INHERITABLE_FIELDS.forEach(function (campo) {
+      const el = formEl.elements[campo];
+      if (!el) return;
+      const val = el.value == null ? "" : String(el.value).trim();
+      if (!val) {
+        delete el.dataset.override;
+        setOriginBadge(campo, "");
+      } else if (val === String(expected[campo])) {
+        delete el.dataset.override;
+        setOriginBadge(campo, "inherited");
+      } else {
+        el.dataset.override = "true";
+        setOriginBadge(campo, "custom");
+      }
+    });
+  } else {
+    INHERITABLE_FIELDS.forEach(function (campo) {
+      const el = formEl.elements[campo];
+      if (el) delete el.dataset.override;
+      setOriginBadge(campo, "");
+    });
+  }
+
+  INHERITABLE_FIELDS.forEach(function (campo) {
+    const el = formEl.elements[campo];
+    if (!el) return;
+    const markOverride = function (ev) {
+      if (!ev || !ev.isTrusted) return;
+      el.dataset.override = "true";
+      const catSelected = !!((document.getElementById("f_id_catalogo") || {}).value);
+      const fuenteVal = fuenteEl ? fuenteEl.value : "Manual";
+      setOriginBadge(campo, "custom");
+      if (catSelected || fuenteVal === "Clasificador_IA") {
+        syncFuenteClasificacion(fuenteVal);
+      } else if (fuenteEl) {
+        fuenteEl.value = "Manual";
+      }
+    };
+    el.addEventListener("input", markOverride);
+    el.addEventListener("change", markOverride);
+  });
+}
 
 function renderCatalogCascade(record) {
   if (!window.CMMSCatalogoOficial || !window.CMMSCatalogoOficial.isLoaded()) {
@@ -317,14 +428,16 @@ function renderCatalogCascade(record) {
 }
 
 function buildInheritBanner(item) {
-  const ge = Number(item.puntaje_funcion_default || 0) + Number(item.puntaje_riesgo_default || 0) + Number(item.puntaje_requisitos_default || 0);
+  const ge = window.CMMSCatalogoOficial && typeof window.CMMSCatalogoOficial.computeGE === "function"
+    ? window.CMMSCatalogoOficial.computeGE(item)
+    : Number(item.puntaje_funcion_default || 0) + Number(item.puntaje_riesgo_default || 0) + Number(item.puntaje_requisitos_default || 0);
   return '<div class="catalog-inherit-banner">' +
     '<span class="ic material-symbols-rounded" aria-hidden="true">info</span>' +
-    '<span>Heredado de <b>' + esc(item.id_catalogo) + '</b>:</span>' +
-    '<span>MPA: <b>' + esc(item.mpa_oficial) + '/año</b></span>' +
-    '<span>Tiempo MP: <b>' + esc(item.tiempo_mp_minutos) + ' min</b></span>' +
-    '<span>Apoyo vital: <b>' + (item.es_apoyo_vital ? "Sí" : "No") + '</b></span>' +
-    '<span>Fennigkoh-Smith sugerido: <b>F=' + esc(item.puntaje_funcion_default) + " R=" + esc(item.puntaje_riesgo_default) + " M=" + esc(item.puntaje_requisitos_default) + " (GE base " + ge + ")</b></span>" +
+    '<span>Heredado de <b>' + esc(item.id_catalogo) + '</b></span>' +
+    '<span>· MPA: <b>' + esc(item.mpa_oficial) + '/año</b></span>' +
+    '<span>· Tiempo MP: <b>' + esc(item.tiempo_mp_minutos) + ' min</b></span>' +
+    '<span>· Apoyo vital: <b>' + (item.es_apoyo_vital ? "Sí" : "No") + '</b></span>' +
+    '<span>· GE base: <b>' + ge + '</b></span>' +
   '</div>';
 }
 
@@ -350,7 +463,7 @@ function populateCascadeItems(grupo, query, selectedId) {
 }
 
 function applyCascadeSelection(item, confirmedChange) {
-  if (!formEl || !item) return;
+  if (!formEl || !item || !window.CMMSCatalogoOficial) return;
   const setVal = function (id, val) {
     const el = document.getElementById(id);
     if (el) el.value = val == null ? "" : String(val);
@@ -365,18 +478,47 @@ function applyCascadeSelection(item, confirmedChange) {
   if (nameEl && (!nameEl.value.trim() || confirmedChange)) {
     nameEl.value = item.nombre_equipo_oficial;
   }
-  const vitalEl = formEl.elements.soporte_vital;
-  if (vitalEl) vitalEl.value = item.es_apoyo_vital ? "true" : "false";
 
-  const critScoreEl = formEl.elements.puntaje_criticidad;
-  if (critScoreEl && (!critScoreEl.value || confirmedChange)) {
-    const suggestedGe = Math.min(10, Math.max(1, Math.round((Number(item.puntaje_funcion_default || 6) + Number(item.puntaje_riesgo_default || 3) + Number(item.puntaje_requisitos_default || 3)) / 2)));
-    critScoreEl.value = suggestedGe;
+  // Regla B: categoria y subcategoria (respetando override manual)
+  const catEl = formEl.elements.categoria;
+  if (catEl && catEl.dataset.override !== "true") {
+    catEl.value = window.CMMSCatalogoOficial.mapGrupoToCategoria(item.grupo_numero, !!item.es_apoyo_vital);
+    setOriginBadge("categoria", "inherited");
   }
+  const subEl = formEl.elements.subcategoria;
+  if (subEl && subEl.dataset.override !== "true") {
+    subEl.value = item.nombre_equipo_oficial;
+    setOriginBadge("subcategoria", "inherited");
+  }
+
+  // Regla C: soporte_vital (respetando override manual)
+  const vitalEl = formEl.elements.soporte_vital;
+  if (vitalEl && vitalEl.dataset.override !== "true") {
+    vitalEl.value = item.es_apoyo_vital ? "true" : "false";
+    setOriginBadge("soporte_vital", "inherited");
+  }
+
+  // Regla A: puntaje_criticidad = Math.min(10, Math.max(1, Math.round(GE / 2)))
+  const critScoreEl = formEl.elements.puntaje_criticidad;
+  if (critScoreEl && critScoreEl.dataset.override !== "true") {
+    critScoreEl.value = String(window.CMMSCatalogoOficial.computePuntajeCriticidad(item));
+    setOriginBadge("puntaje_criticidad", "inherited");
+  }
+
+  // Regla D: Pre-sugerencia de criticidad solo si está vacía y sin override manual
+  const critEl = formEl.elements.criticidad;
+  if (critEl && !String(critEl.value || "").trim() && critEl.dataset.override !== "true") {
+    critEl.value = window.CMMSCatalogoOficial.suggestCriticidad(item);
+    setOriginBadge("criticidad", "inherited");
+  }
+
+  // clase_riesgo permanece 100% manual (no se toca)
+
   const freqEl = formEl.elements.frecuencia_preventivo_dias;
   if (freqEl && (!freqEl.value || confirmedChange) && item.mpa_oficial) {
     freqEl.value = Math.round(365 / Number(item.mpa_oficial));
   }
+  syncFuenteClasificacion();
   const banner = document.getElementById("catInheritBanner");
   if (banner) banner.innerHTML = buildInheritBanner(item);
   lastCatalogSelection = { grupo: item.grupo_numero, id: item.id_catalogo };
@@ -490,9 +632,13 @@ function renderField(f, value) {
   else if (f.campo === "motivo_no_operativo") hint = "Obligatorio si el estado operativo no es «Operativo».";
   else if (f.regla) hint = f.regla;
 
+  const originSlot = INHERITABLE_FIELDS.has(f.campo)
+    ? '<span data-origin-badge="' + f.campo + '"></span>'
+    : "";
+
   return '<div class="field' + full + '" data-field="' + f.campo + '">' +
     '<label for="' + id + '">' + esc(label) +
-      (required ? ' <span class="req">*</span>' : "") + optTag +
+      (required ? ' <span class="req">*</span>' : "") + optTag + originSlot +
       '<span class="type-tag">' + esc(typeTag) + "</span>" +
     "</label>" +
     control +
@@ -610,6 +756,7 @@ function onSubmit(e) {
   }
 
   const now = nowStamp();
+  if (!data.fuente_clasificacion) data.fuente_clasificacion = "Manual";
   if (editingId) {
     const idx = equipos.findIndex(function (x) { return x.id_equipo === editingId; });
     if (idx < 0) { toast("No se encontró el equipo"); return; }
@@ -669,6 +816,10 @@ function formatDetailValue(f, value, record) {
   }
   if (f.campo === "codigo_emd") {
     return '<span class="code-chip">' + esc(value) + "</span>";
+  }
+  if (f.campo === "fuente_clasificacion") {
+    const cls = value === "Clasificador_IA" ? "b-blue" : (value === "Mixto" ? "b-warn" : "b-gray");
+    return '<span class="badge ' + cls + '">' + esc(value) + "</span>";
   }
   if (DATES.has(f.campo)) return '<span class="mono">' + esc(fmtDate(value)) + "</span>";
   if (/_url$/.test(f.campo)) {
