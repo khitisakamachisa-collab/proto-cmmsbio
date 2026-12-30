@@ -531,40 +531,126 @@ function equipoResolveMedia(path) {
   return String(path);
 }
 
-function renderEquipoPhotos(record) {
-  const body = document.getElementById("equipoPhotosBody");
-  if (!body || !record) return;
-  const folderPath = "uploads/EQUIPOS/" + (record.codigo_interno || record.id_equipo);
-  const folderBar = '<div class="media-folder-path"><span class="ic material-symbols-rounded" aria-hidden="true">folder_open</span><div><small>Carpeta contenedora</small><code>' + esc(folderPath) + '</code></div></div>';
+function equipoPhotosList(record) {
+  if (!record) return [];
   const fixed = [
-    { label: "Fotografía del equipo", url: equipoResolveMedia(record.foto_url) },
-    { label: "Etiqueta / placa", url: equipoResolveMedia(record.etiqueta_placa_url) }
+    { id: "fixed:foto_url", name: "Fotografía del equipo", type: "Fotografía", url: equipoResolveMedia(record.foto_url), path: record.foto_url || "", size: 0, date: "", readonly: true },
+    { id: "fixed:etiqueta_placa_url", name: "Etiqueta / placa", type: "Etiqueta / placa", url: equipoResolveMedia(record.etiqueta_placa_url), path: record.etiqueta_placa_url || "", size: 0, date: "", readonly: true }
   ].filter(function (item) { return Boolean(item.url); });
-  const gallery = Array.isArray(record.fotos) ? record.fotos : [];
-  const cards = fixed.map(function (item) {
-    return '<div class="rep-photo-item"><img src="' + esc(item.url) + '" alt="' + esc(item.label) + '"><div><span class="cell-muted">' + esc(item.label) + '</span><span class="action-line"><a class="icon-btn" href="' + esc(item.url) + '" target="_blank" rel="noopener" title="Ver fotografía" aria-label="Ver fotografía"><span class="ic material-symbols-rounded">visibility</span></a><a class="icon-btn" href="' + esc(item.url) + '" download title="Descargar" aria-label="Descargar fotografía"><span class="ic material-symbols-rounded">download</span></a></span></div></div>';
-  }).concat(gallery.map(function (p) {
-    return '<div class="rep-photo-item"><img src="' + esc(p.url) + '" alt="' + esc(p.name || "Fotografía") + '"><div><span class="tools-photo-name">' + esc(p.name || "Foto") + '</span><span class="action-line"><a class="icon-btn" href="' + esc(p.url) + '" target="_blank" rel="noopener" title="Ver fotografía" aria-label="Ver fotografía"><span class="ic material-symbols-rounded">visibility</span></a><a class="icon-btn" href="' + esc(p.url) + '" download="' + esc(p.name || "fotografia") + '" title="Descargar" aria-label="Descargar fotografía"><span class="ic material-symbols-rounded">download</span></a><button class="icon-btn danger" type="button" data-equipo-photo-del="' + esc(p.id) + '" title="Eliminar foto" aria-label="Eliminar foto">' + ICONS.trash + '</button></span></div></div>';
-  }));
-  body.innerHTML =
-    folderBar +
-    '<div class="field"><label for="equipoPhotoUpload">Agregar fotografía</label><input class="input doc-file-input" id="equipoPhotoUpload" type="file" accept="image/*"></div>' +
-    (cards.length
-      ? '<div class="rep-media-grid">' + cards.join("") + '</div>'
-      : '<div class="doc-empty" style="margin-top:14px"><span class="ic material-symbols-rounded" aria-hidden="true">photo_camera</span><p>Sin fotografías registradas</p><span>Sube una imagen desde esta acción de Fotos.</span></div>');
+  const gallery = (Array.isArray(record.fotos) ? record.fotos : []).map(function (p) {
+    return {
+      id: p.id,
+      name: p.name || "Fotografía",
+      type: p.type || "Fotografía",
+      url: p.url,
+      path: p.ruta_relativa || ("uploads/EQUIPOS/" + (record.codigo_interno || record.id_equipo) + "/FOTOS/" + (p.name || "foto.jpg")),
+      size: p.size || 0,
+      date: p.at ? fmtDate(p.at) : "",
+      readonly: false
+    };
+  });
+  return fixed.concat(gallery);
 }
 
 function openEquipoPhotos(id) {
   const record = equipos.find(function (item) { return item.id_equipo === id; });
   if (!record) return;
-  ensureEquipoModals();
+  if (!window.GestorDocumentos) {
+    toast("El gestor de archivos no está disponible.");
+    return;
+  }
   equipoPhotoId = id;
-  document.getElementById("equipoPhotosSub").textContent = (record.codigo_interno || "Sin código") + " · " + (record.nombre_equipo || "Equipo");
-  renderEquipoPhotos(record);
-  openOverlay("equipoPhotosOverlay");
+  const folderPath = "uploads/EQUIPOS/" + (record.codigo_interno || record.id_equipo) + "/FOTOS";
+  window.GestorDocumentos.open({
+    eyebrow: "Fotografías del equipo",
+    title: record.nombre_equipo || "Equipo sin nombre",
+    subtitle: function (count) { return (record.codigo_interno || "Sin código") + " · " + count + " fotografía(s)"; },
+    folder: folderPath,
+    isPhoto: true,
+    documents: function () { return equipoPhotosList(record); },
+    id: "id",
+    name: "name",
+    type: "type",
+    size: "size",
+    date: "date",
+    path: "path",
+    accept: "image/*",
+    types: ["Fotografía del equipo", "Etiqueta / placa", "Evidencia técnica", "Otro"],
+    multiple: false,
+    maxBytes: EQUIPO_MAX_PHOTO_BYTES,
+    uploadHelp: "Formatos de imagen (.png, .jpg, .webp). Hasta 1,2 MB por archivo.",
+    onError: toast,
+    onUpload: function (files, formData) {
+      const file = files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (ev) {
+        const current = equipos.find(function (item) { return item.id_equipo === id; });
+        if (!current) return;
+        if (!Array.isArray(current.fotos)) current.fotos = [];
+        const rel = folderPath + "/" + file.name.replace(/\s+/g, "_");
+        current.fotos.unshift({
+          id: uuid(),
+          name: file.name,
+          type: formData.type || "Fotografía del equipo",
+          url: ev.target.result,
+          ruta_relativa: rel,
+          size: file.size,
+          at: nowStamp()
+        });
+        saveState();
+        renderTable();
+        if (window.GestorDocumentos) window.GestorDocumentos.refresh();
+        if (typeof logAction === "function") {
+          logAction("document", "Fotografía adjuntada: " + file.name,
+            (current.nombre_equipo || "Equipo") + " · " + rel + ".", "photo_camera");
+        }
+        toast("Fotografía adjuntada");
+      };
+      reader.onerror = function () { toast("No se pudo leer la imagen."); };
+      reader.readAsDataURL(file);
+    },
+    onView: function (item) {
+      if (!item || !item.url) return;
+      const win = window.open(item.url, "_blank");
+      if (win) win.opener = null;
+      else toast("El navegador bloqueó la nueva pestaña.");
+    },
+    onDownload: function (item) {
+      if (!item || !item.url) return;
+      const a = document.createElement("a");
+      a.href = item.url;
+      a.download = item.name || "fotografia";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    },
+    onDelete: function (item) {
+      if (!item || item.readonly) return;
+      askConfirm({
+        title: "Eliminar fotografía",
+        message: "Se eliminará <strong>" + esc(item.name || "esta fotografía") + "</strong> de " + esc(record.nombre_equipo || "este equipo") + ". Esta acción no se puede deshacer.",
+        confirmLabel: "Eliminar fotografía",
+        onConfirm: function () {
+          const current = equipos.find(function (e) { return e.id_equipo === id; });
+          if (!current || !Array.isArray(current.fotos)) return;
+          current.fotos = current.fotos.filter(function (f) { return f.id !== item.id; });
+          saveState();
+          renderTable();
+          if (window.GestorDocumentos) window.GestorDocumentos.refresh();
+          if (typeof logAction === "function") {
+            logAction("document", "Fotografía eliminada: " + (item.name || "Foto"),
+              (current.nombre_equipo || "Equipo") + ".", "delete");
+          }
+          toast("Fotografía eliminada");
+        }
+      });
+    }
+  });
 }
 
 function closeEquipoPhotos() {
+  if (window.GestorDocumentos) window.GestorDocumentos.close();
   closeOverlay("equipoPhotosOverlay");
   equipoPhotoId = null;
 }
@@ -783,6 +869,9 @@ function bindEvents() {
           }
           if (!record.criticidad) {
             record.criticidad = window.CMMSCatalogoOficial.suggestCriticidad(picked);
+          }
+          if (!record.frecuencia_preventivo_dias && picked.mpa_oficial) {
+            record.frecuencia_preventivo_dias = window.CMMSCatalogoOficial.mpaToPreventivoDias(picked.mpa_oficial);
           }
           if (!record.fuente_clasificacion) {
             record.fuente_clasificacion = "Manual";

@@ -38,51 +38,92 @@ function repInitPhotos() {
 function repOpenPhotos(id) {
   const record = repDocumentRecord(id);
   if (!record) return;
-  repEnsureMediaOverlays();
-  document.getElementById("repPhotosTitle").textContent = record.nombre || "Repuesto";
-  document.getElementById("repPhotosSub").textContent = record.codigo_interno || "Sin código";
-  const list = document.getElementById("repPhotosList");
-  const items = repPhotos[id] || [];
-  const folderPath = "uploads/REPUESTOS/" + (record.codigo_interno || record.id_repuesto);
-  const folderBar = '<div class="media-folder-path"><span class="ic material-symbols-rounded" aria-hidden="true">folder_open</span><div><small>Carpeta contenedora</small><code>' + esc(folderPath) + '</code></div></div>';
-  const mediaBody = list.parentElement;
-  let existing = mediaBody.querySelector(".media-folder-path");
-  if (existing) existing.remove();
-  mediaBody.insertAdjacentHTML("afterbegin", folderBar);
-  list.innerHTML = items.length ? items.map(function (photo) {
-    return '<div class="rep-photo-item"><img src="' + esc(photo.url) + '" alt="' + esc(photo.name) + '"><div><b>' + esc(photo.name) + '</b><span class="action-line"><a class="icon-btn" href="' + esc(photo.url) + '" target="_blank" rel="noopener" title="Ver fotografía"><span class="ic material-symbols-rounded">visibility</span></a><a class="icon-btn" href="' + esc(photo.url) + '" download="' + esc(photo.name || "fotografia") + '" title="Descargar"><span class="ic material-symbols-rounded">download</span></a><button class="icon-btn danger" type="button" data-rep-photo-delete="' + esc(photo.id) + '" aria-label="Eliminar fotografía"><span class="ic material-symbols-rounded">delete</span></button></span></div></div>';
-  }).join("") : '<div class="empty"><span class="ic material-symbols-rounded">photo_camera</span><p>No hay fotografías registradas.</p></div>';
-  list.querySelectorAll("[data-rep-photo-delete]").forEach(function (button) {
-    button.addEventListener("click", function () {
-      if (!confirm("¿Eliminar esta fotografía?")) return;
-      repPhotos[id] = (repPhotos[id] || []).filter(function (photo) { return photo.id !== button.dataset.repPhotoDelete; });
-      localStorage.setItem(REP_PHOTOS_KEY, JSON.stringify(repPhotos));
-      repOpenPhotos(id);
-      if (typeof repRenderTable === "function") repRenderTable();
-      repToast("Fotografía eliminada.");
-    });
-  });
-  const input = document.getElementById("repPhotosInput");
-  input.value = "";
-  input.onchange = function () {
-    Array.from(input.files || []).forEach(function (file) {
-      if (file.size > REP_DOC_MAX_BYTES) { repToast("Una fotografía supera 1,2 MB."); return; }
+  if (!window.GestorDocumentos) {
+    repToast("El gestor de archivos no está disponible.");
+    return;
+  }
+  const folderPath = "uploads/REPUESTOS/" + (record.codigo_interno || record.id_repuesto) + "/FOTOS";
+  window.GestorDocumentos.open({
+    eyebrow: "Fotografías del repuesto",
+    title: record.nombre || "Repuesto",
+    subtitle: function (count) { return (record.codigo_interno || "Sin código") + " · " + count + " fotografía(s)"; },
+    folder: folderPath,
+    isPhoto: true,
+    documents: function () {
+      return (repPhotos[id] || []).map(function (p) {
+        return {
+          id: p.id,
+          name: p.name || "Fotografía",
+          type: p.type || "Fotografía",
+          url: p.url,
+          path: p.ruta_relativa || (folderPath + "/" + (p.name || "foto.jpg")),
+          size: p.size || 0,
+          date: p.added_at ? fmtDate(p.added_at) : ""
+        };
+      });
+    },
+    id: "id",
+    name: "name",
+    type: "type",
+    size: "size",
+    date: "date",
+    path: "path",
+    accept: "image/*",
+    types: ["Fotografía del repuesto", "Lote / empaque", "Estado en resguardo", "Otro"],
+    multiple: false,
+    maxBytes: REP_DOC_MAX_BYTES,
+    uploadHelp: "Formatos de imagen (.png, .jpg, .webp). Hasta 1,2 MB por archivo.",
+    onError: repToast,
+    onUpload: function (files, formData) {
+      const file = files[0];
+      if (!file) return;
       const reader = new FileReader();
       reader.onload = function (event) {
         repPhotos[id] = repPhotos[id] || [];
-        repPhotos[id].push({ id: uuid(), name: file.name, url: event.target.result, added_at: nowStamp() });
+        repPhotos[id].unshift({
+          id: uuid(),
+          name: file.name,
+          type: formData.type || "Fotografía del repuesto",
+          url: event.target.result,
+          ruta_relativa: folderPath + "/" + file.name.replace(/\s+/g, "_"),
+          size: file.size,
+          added_at: nowStamp()
+        });
         try {
           localStorage.setItem(REP_PHOTOS_KEY, JSON.stringify(repPhotos));
-          repOpenPhotos(id);
           if (typeof repRenderTable === "function") repRenderTable();
-          repToast("Fotografía agregada.");
+          if (window.GestorDocumentos) window.GestorDocumentos.refresh();
+          repToast("Fotografía adjuntada.");
+        } catch (e) {
+          repToast("No hay espacio disponible para guardar la fotografía.", true);
         }
-        catch (e) { repToast("No hay espacio disponible para guardar la fotografía.", true); }
       };
       reader.readAsDataURL(file);
-    });
-  };
-  repOpenOverlay("repPhotosOverlay");
+    },
+    onView: function (item) {
+      if (!item || !item.url) return;
+      const win = window.open(item.url, "_blank");
+      if (win) win.opener = null;
+      else repToast("El navegador bloqueó la nueva pestaña.");
+    },
+    onDownload: function (item) {
+      if (!item || !item.url) return;
+      const a = document.createElement("a");
+      a.href = item.url;
+      a.download = item.name || "fotografia";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    },
+    onDelete: function (item) {
+      if (!item || !confirm("¿Eliminar la fotografía " + (item.name || "") + "?")) return;
+      repPhotos[id] = (repPhotos[id] || []).filter(function (photo) { return photo.id !== item.id; });
+      localStorage.setItem(REP_PHOTOS_KEY, JSON.stringify(repPhotos));
+      if (typeof repRenderTable === "function") repRenderTable();
+      if (window.GestorDocumentos) window.GestorDocumentos.refresh();
+      repToast("Fotografía eliminada.");
+    }
+  });
 }
 
 function repOpenQr(id) {

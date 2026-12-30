@@ -36,6 +36,20 @@ function historyNowStamp() {
 
 const CHANGELOG = [
   {
+    version: "0.6.4",
+    date: "2026-12-29",
+    title: "Reglas Universales UI/UX, Uniformidad Documentos/Fotos y Normalización Comercial",
+    changes: [
+      "Tipo: Estandarización transversal de UI/UX, normalización de datos maestros y limpieza de formularios.",
+      "AGENTS.md incorpora las 5 Reglas Universales obligatorias (Uniformidad Documentos/Fotos, Normalización de Proveedor con excepción manual, Herencia Normativa con Override Técnico y ENUMs estrictos, Limpieza de Formularios y Trazabilidad Transversal de Auditoría).",
+      "assets/gestor-documentos.js y assets/styles.css eliminan la zona .doc-dropzone y textos redundantes de arrastrar/soltar; cada ítem en Documentos y Fotos muestra exactamente 3 acciones (visibility, download, delete) bajo la barra folder_open Carpeta contenedora y un único botón principal Adjuntar (upload).",
+      "Equipos, Repuestos y Herramientas unifican sus modales de Fotos reutilizando GestorDocumentos con confirmación y registro en Bitácora.",
+      "Equipos normaliza proveedor_id como selector maestro leyendo cmms_biomedico_proveedores_v1 y cmms_biomedico_contactos_proveedores_v1, autocompletando nombre_empresa, contacto_principal y contacto_servicio_tecnico en readonly (con opción Otro / No registrado para carga manual).",
+      "assets/data.js mueve registro_sanitario de Documentos a Identificacion y agrega estado_registro a READONLY (74 campos totales, preservando fuente_clasificacion y v0.6.3). assets/form.js oculta la sección Documentos y los campos de auditoría automática en Nuevo / Editar, mostrándolos en Diccionario y al final del drawer Ver Detalle.",
+      "frecuencia_preventivo_dias se integra a los campos heredables con mapeo clínico exacto desde mpa_oficial (1→365, 2→180, 3→120 días), badge Heredado del catálogo / Personalizado y protección de override humano."
+    ]
+  },
+  {
     version: "0.6.3",
     date: "2026-12-28",
     title: "Clasificación, herencia inteligente y hook clasificador_medico",
@@ -459,6 +473,12 @@ let historyFilter = "todos";
 /* ---------- Persistencia ---------- */
 function histSeed() {
   return [
+    {
+      id: historyUuid(), type: "system", at: "2026-12-29T21:51:00",
+      title: "Reglas Universales UI/UX y Normalización de Equipos v0.6.4",
+      detail: "Versión 0.6.4 · AGENTS.md incorpora las 5 Reglas Universales. Eliminada .doc-dropzone de GestorDocumentos y styles.css; Documentos y Fotos unificados en Equipos, Repuestos y Herramientas con 3 acciones (visibility, download, delete) y botón Adjuntar. proveedor_id normalizado desde maestro Proveedores con excepción manual. registro_sanitario movido a Identificación, estado_registro readonly, campos de auditoría ocultos en Nuevo/Editar y visibles en Ver Detalle. Preservado fuente_clasificacion y herencia v0.6.3.",
+      icon: "rule"
+    },
     {
       id: historyUuid(), type: "system", at: "2026-12-28T23:42:00",
       title: "Clasificación, herencia inteligente y hook clasificador_medico v0.6.3",

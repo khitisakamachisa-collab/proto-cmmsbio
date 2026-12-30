@@ -41,3 +41,28 @@
 - **Modo Desarrollador dentro del Diccionario:** Cada pestaña `Diccionario de Datos` debe incluir un bloque técnico visible únicamente con cuenta/modo `Desarrollador`, oculto para Hospital, UGEM y Auditoría. Debe contener la Bitácora local del módulo, la lógica técnica y relaciones con otros módulos, y las notas de cambio a futuro.
 - **Carpeta única de ayuda:** Todas las páginas `Ayuda<Modulo>.html` se centralizan en `ayuda/`. Las rutas deben actualizarse en `assets/rutas.js` y las referencias relativas deben apuntar a `assets/`.
 - **CSS compartido en hoja global:** Todo componente visual compartido (Fila 3 `.rep-view-row`, selector `Tabla | Tarjetas`, `.rep-card-grid`, `.rep-card`, `.rep-card-actions` y acciones en 2 filas `.th-actions` / `.td-actions` / `.row-actions-stack`) debe vivir en `assets/styles.css`, nunca solo en el CSS de un módulo.
+
+## Reglas Universales de UI/UX y Arquitectura de Datos (v0.6.4)
+
+Aplican de forma obligatoria a todos los módulos (`Equipos`, `Repuestos`, `Herramientas`, `Proveedores`, `Usuarios`, `Contratos`, `Órdenes`, etc.):
+
+1. **Regla 1 — Uniformidad Absoluta en Documentos y Fotos:**
+   - Los modales de **Documentos** y **Fotos** deben usar exactamente la misma estructura y comportamiento (`GestorDocumentos`):
+     - Barra superior con la ruta relativa de la **Carpeta contenedora** (`folder_open`).
+     - Un único botón principal **`Adjuntar`** (`upload`).
+     - **Prohibido** incluir textos o zonas redundantes como *"Arrastra y suelta archivos aquí o selecciona archivos"* o *"Agregar fotografía"*.
+     - Cada archivo o foto en la lista debe mostrar exactamente los mismos 3 iconos de acción: Ver (`visibility`), Descargar (`download`) y Eliminar (`delete`).
+2. **Regla 2 — Normalización y Autocompletado de Datos Maestros:**
+   - Cuando una entidad tenga FK hacia una entidad maestra (ej. `Equipo` → `Proveedor`), el selector debe autocompletar los campos descriptivos (`nombre_empresa`, `contacto_principal`, `contacto_servicio_tecnico`) y dejarlos en `readonly`.
+   - El usuario solo captura los datos propios de la transacción (`numero_factura`, `valor_compra`, `moneda`, `contrato_mantenimiento`).
+   - **Excepción:** incluir la opción *"Otro / No registrado (manual)"* para equipos antiguos o donados sin proveedor en el maestro; solo en ese caso se habilita la edición manual de `nombre_empresa` y contactos.
+3. **Regla 3 — Herencia Normativa con Override Técnico y ENUMs Estrictos:**
+   - Los parámetros normativos sugeridos desde el Catálogo Oficial Anexo 1 (`frecuencia_preventivo_dias`, `criticidad`, `categoria`, `subcategoria`, `soporte_vital`, `puntaje_criticidad`) se pre-llenan con el valor normativo, pero permiten ajuste del Ingeniero Biomédico con badge `Heredado del catálogo` / `Personalizado`.
+   - Los campos de referencia oficial (`mpa_oficial`, `tiempo_mp_minutos`) permanecen `readonly`.
+   - Los campos normativos de estado/adquisición (`estado_operativo`, `tipo_adquisicion`, `clase_riesgo`) son **ENUMs estrictos** (`<select>` cerrado, prohibido texto libre).
+   - `estado_registro` (`Activo` / `Inactivo`) es `readonly` en el formulario (se gestiona mediante baja lógica).
+4. **Regla 4 — Limpieza de Formularios (Separación de Responsabilidades):**
+   - Los formularios `Nuevo` y `Editar` son **exclusivamente** para datos alfanuméricos, fechas, booleanos y selectores.
+   - **Prohibido** incluir campos `file`, rutas o URLs de documentos, fotos, etiquetas o QR dentro del formulario principal; su gestión vive únicamente en la fila superior de `Acciones`.
+5. **Regla 5 — Trazabilidad Transversal (Auditoría Obligatoria):**
+   - Toda entidad del sistema debe incluir `creado_en`, `actualizado_en` y `creado_por` (automáticos, no editables), ocultos en `Nuevo / Editar`, y visibles en el `Diccionario de Datos` y al final del drawer lateral `Ver Detalle`.

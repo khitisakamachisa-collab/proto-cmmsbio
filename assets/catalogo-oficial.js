@@ -686,6 +686,13 @@
     return "Baja";
   }
 
+  var MPA_TO_DIAS = { 1: 365, 2: 180, 3: 120 };
+
+  function mpaToPreventivoDias(mpa) {
+    var key = Number(mpa);
+    return MPA_TO_DIAS[key] || "";
+  }
+
   window.CMMSCatalogoOficial = {
     ERROR_MSG: CAT_LOAD_ERROR,
     isLoaded: function () { return catLoadedOk || Array.isArray(window.CATALOGO_EQUIPOS_OFICIAL); },
@@ -699,6 +706,7 @@
     computeGE: computeGE,
     computePuntajeCriticidad: computePuntajeCriticidad,
     suggestCriticidad: suggestCriticidad,
+    mpaToPreventivoDias: mpaToPreventivoDias,
     openHomologarModal: openHomologarModal,
     canAdmin: canAdminCatalog,
     refresh: function () { renderCatalogStats(); renderCatalogTable(); }

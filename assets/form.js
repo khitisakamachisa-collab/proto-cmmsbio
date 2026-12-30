@@ -12,6 +12,10 @@ let groupLockUntil = 0;
 
 const MEDIA_FIELDS = new Set(["qr_imagen_url", "foto_url", "etiqueta_placa_url"]);
 const FORM_ATTACHMENT_FIELDS = new Set(["qr_imagen_url", "foto_url", "etiqueta_placa_url", "manual_url"]);
+const FORM_HIDDEN_AUDIT_FIELDS = new Set(["creado_en", "actualizado_en", "creado_por"]);
+const SUPPLIER_LS_KEY = "cmms_biomedico_proveedores_v1";
+const SUPPLIER_CONTACT_LS_KEY = "cmms_biomedico_contactos_proveedores_v1";
+const SUPPLIER_MANUAL_VALUE = "__OTRO__";
 const MEDIA_LS_KEY = "cmms_biomedico_medios_v1";
 /* Límite temporal del prototipo frontend-only (PENDIENTE: retirar al migrar a IndexedDB/backend). */
 const MEDIA_MAX_BYTES = 1.2 * 1024 * 1024;
@@ -243,7 +247,7 @@ function openForm(id) {
 
   formGroups.innerHTML = GROUPS.map(function (g) {
     const n = FIELDS.filter(function (f) {
-      return f.grupo === g.id && !FORM_ATTACHMENT_FIELDS.has(f.campo);
+      return f.grupo === g.id && !FORM_ATTACHMENT_FIELDS.has(f.campo) && !FORM_HIDDEN_AUDIT_FIELDS.has(f.campo);
     }).length;
     if (!n) return "";
     return '<button type="button" class="form-group-btn" data-goto="' + g.id + '"><span>' + esc(g.label) + '</span><span class="count">' + n + "</span></button>";
@@ -252,6 +256,7 @@ function openForm(id) {
   formScroll.innerHTML = GROUPS.map(function (g) { return renderSection(g, record); }).filter(Boolean).join("");
   bindCatalogCascade();
   initInheritanceState(record);
+  bindSupplierSelect(record);
   openOverlay("formOverlay");
   formScroll.scrollTop = 0;
   updateProgress();
@@ -263,11 +268,12 @@ function openForm(id) {
   }, 80);
 }
 
-const INHERITABLE_FIELDS = new Set(["categoria", "subcategoria", "soporte_vital", "puntaje_criticidad", "criticidad"]);
+const INHERITABLE_FIELDS = new Set(["categoria", "subcategoria", "soporte_vital", "puntaje_criticidad", "criticidad", "frecuencia_preventivo_dias"]);
 
 function renderSection(group, record) {
   let fields = FIELDS.filter(function (f) {
     return f.grupo === group.id && !FORM_ATTACHMENT_FIELDS.has(f.campo) &&
+      !FORM_HIDDEN_AUDIT_FIELDS.has(f.campo) &&
       f.campo !== "id_catalogo" && f.campo !== "grupo_numero" &&
       f.campo !== "subgrupo_numero" && f.campo !== "mpa_oficial" && f.campo !== "tiempo_mp_minutos";
   });
@@ -344,7 +350,8 @@ function initInheritanceState(record) {
       subcategoria: item.nombre_equipo_oficial,
       soporte_vital: item.es_apoyo_vital ? "true" : "false",
       puntaje_criticidad: String(window.CMMSCatalogoOficial.computePuntajeCriticidad(item)),
-      criticidad: window.CMMSCatalogoOficial.suggestCriticidad(item)
+      criticidad: window.CMMSCatalogoOficial.suggestCriticidad(item),
+      frecuencia_preventivo_dias: String(window.CMMSCatalogoOficial.mpaToPreventivoDias(item.mpa_oficial))
     };
     INHERITABLE_FIELDS.forEach(function (campo) {
       const el = formEl.elements[campo];
@@ -515,8 +522,10 @@ function applyCascadeSelection(item, confirmedChange) {
   // clase_riesgo permanece 100% manual (no se toca)
 
   const freqEl = formEl.elements.frecuencia_preventivo_dias;
-  if (freqEl && (!freqEl.value || confirmedChange) && item.mpa_oficial) {
-    freqEl.value = Math.round(365 / Number(item.mpa_oficial));
+  const freqDias = window.CMMSCatalogoOficial.mpaToPreventivoDias(item.mpa_oficial);
+  if (freqEl && freqEl.dataset.override !== "true" && freqDias) {
+    freqEl.value = String(freqDias);
+    setOriginBadge("frecuencia_preventivo_dias", "inherited");
   }
   syncFuenteClasificacion();
   const banner = document.getElementById("catInheritBanner");
@@ -575,6 +584,101 @@ function bindCatalogCascade() {
   });
 }
 
+function loadMasterSuppliers() {
+  let suppliers = [];
+  let contacts = [];
+  try {
+    const rawS = JSON.parse(localStorage.getItem(SUPPLIER_LS_KEY) || "[]");
+    if (Array.isArray(rawS)) suppliers = rawS;
+  } catch (e) { suppliers = []; }
+  try {
+    const rawC = JSON.parse(localStorage.getItem(SUPPLIER_CONTACT_LS_KEY) || "[]");
+    if (Array.isArray(rawC)) contacts = rawC;
+  } catch (e) { contacts = []; }
+  return { suppliers: suppliers, contacts: contacts };
+}
+
+function formatContactLine(c) {
+  if (!c) return "";
+  return [c.nombre || "", c.telefono || c.email || ""].filter(Boolean).join(" · ");
+}
+
+function resolveSupplierAutofill(supplierId) {
+  const master = loadMasterSuppliers();
+  const s = master.suppliers.find(function (x) { return x.id_proveedor === supplierId; });
+  if (!s) return null;
+  const linked = master.contacts.filter(function (c) { return c.proveedor_id === s.id_proveedor; });
+  const primaryContact = linked.find(function (c) { return c.es_principal; }) || linked[0] || null;
+  const techContact = linked.find(function (c) {
+    return /t[eé]cnic|soporte/i.test(String(c.tipo_contacto || "") + " " + String(c.cargo || ""));
+  }) || null;
+  return {
+    nombre_empresa: s.nombre_comercial || s.razon_social || "",
+    contacto_principal: primaryContact
+      ? formatContactLine(primaryContact)
+      : [s.contacto_principal_nombre || "", s.contacto_principal_telefono || s.contacto_principal_email || ""].filter(Boolean).join(" · "),
+    contacto_servicio_tecnico: techContact
+      ? formatContactLine(techContact)
+      : (s.telefono_empresa || s.contacto_principal_telefono || s.email_empresa || "")
+  };
+}
+
+function setSupplierFieldsReadonly(isReadonly) {
+  if (!formEl) return;
+  ["nombre_empresa", "contacto_principal", "contacto_servicio_tecnico"].forEach(function (campo) {
+    const el = formEl.elements[campo];
+    if (!el) return;
+    el.readOnly = isReadonly;
+    el.classList.toggle("readonly", isReadonly);
+  });
+}
+
+function bindSupplierSelect(record) {
+  if (!formEl) return;
+  const sel = formEl.elements.proveedor_id;
+  if (!sel) return;
+  const master = loadMasterSuppliers();
+  const currentId = (record && record.proveedor_id) || "";
+  const hasManualName = !currentId && record && String(record.nombre_empresa || "").trim() !== "";
+  const foundSupplier = currentId && master.suppliers.some(function (s) { return s.id_proveedor === currentId; });
+
+  if (foundSupplier) {
+    sel.value = currentId;
+    setSupplierFieldsReadonly(true);
+  } else if (hasManualName) {
+    sel.value = SUPPLIER_MANUAL_VALUE;
+    setSupplierFieldsReadonly(false);
+  } else if (!master.suppliers.length) {
+    sel.value = "";
+    setSupplierFieldsReadonly(false);
+  } else {
+    sel.value = "";
+    setSupplierFieldsReadonly(false);
+  }
+
+  sel.addEventListener("change", function () {
+    const val = sel.value;
+    if (!val) {
+      setSupplierFieldsReadonly(false);
+      return;
+    }
+    if (val === SUPPLIER_MANUAL_VALUE) {
+      setSupplierFieldsReadonly(false);
+      const nameEl = formEl.elements.nombre_empresa;
+      if (nameEl) nameEl.focus({ preventScroll: true });
+      return;
+    }
+    const filled = resolveSupplierAutofill(val);
+    if (!filled) return;
+    ["nombre_empresa", "contacto_principal", "contacto_servicio_tecnico"].forEach(function (campo) {
+      const el = formEl.elements[campo];
+      if (el) el.value = filled[campo] || "";
+    });
+    setSupplierFieldsReadonly(true);
+    updateProgress();
+  });
+}
+
 function renderField(f, value) {
   const kind = fieldKind(f);
   const label = LABELS[f.campo] || f.campo;
@@ -582,11 +686,26 @@ function renderField(f, value) {
   const required = f.obligatorio === "si" && !READONLY.has(f.campo);
   const optTag = f.obligatorio === "recomendado" ? '<span class="opt-tag">recomendado</span>' : "";
   const full = kind === "textarea" || MEDIA_FIELDS.has(f.campo) ? " full" : "";
-  const typeTag = MEDIA_FIELDS.has(f.campo) ? "imagen" : typeLabel(f.tipo);
+  const typeTag = MEDIA_FIELDS.has(f.campo) ? "imagen" : (f.campo === "proveedor_id" ? "maestro" : typeLabel(f.tipo));
   const val = value == null ? "" : value;
   let control = "";
+  let supplierHint = "";
 
-  if (kind === "readonly") {
+  if (f.campo === "proveedor_id") {
+    const master = loadMasterSuppliers();
+    const opts = ['<option value="">— Seleccionar proveedor —</option>']
+      .concat(master.suppliers.map(function (s) {
+        const sLabel = s.nombre_comercial || s.razon_social || s.codigo_interno;
+        return '<option value="' + esc(s.id_proveedor) + '"' + (String(val) === s.id_proveedor ? " selected" : "") + ">" + esc(sLabel) + "</option>";
+      }))
+      .concat(['<option value="' + SUPPLIER_MANUAL_VALUE + '">Otro / No registrado (manual)</option>']);
+    control = '<select class="select" id="' + id + '" name="' + f.campo + '">' + opts.join("") + "</select>";
+    if (!master.suppliers.length) {
+      supplierHint = "No hay proveedores cargados aún; puedes ingresar los datos manualmente.";
+    } else {
+      supplierHint = "Autocompleta empresa y contactos en solo lectura; usa «Otro / No registrado» para carga manual.";
+    }
+  } else if (kind === "readonly") {
     control = '<input class="input readonly" id="' + id + '" name="' + f.campo + '" value="' + esc(val) + '" readonly>';
   } else if (MEDIA_FIELDS.has(f.campo)) {
     const resolvedPreview = val ? resolveMediaSrc(val) : MISSING_MEDIA_IMG;
@@ -627,7 +746,8 @@ function renderField(f, value) {
   }
 
   let hint = "";
-  if (kind === "readonly") hint = "Generado automáticamente por el sistema.";
+  if (f.campo === "proveedor_id") hint = supplierHint;
+  else if (kind === "readonly") hint = "Generado automáticamente por el sistema.";
   else if (MEDIA_FIELDS.has(f.campo)) hint = "La ruta no se edita manualmente; usa «Subir imagen» para cargar o reemplazar el archivo.";
   else if (f.campo === "motivo_no_operativo") hint = "Obligatorio si el estado operativo no es «Operativo».";
   else if (f.regla) hint = f.regla;
@@ -756,6 +876,7 @@ function onSubmit(e) {
   }
 
   const now = nowStamp();
+  if (data.proveedor_id === SUPPLIER_MANUAL_VALUE) data.proveedor_id = "";
   if (!data.fuente_clasificacion) data.fuente_clasificacion = "Manual";
   if (editingId) {
     const idx = equipos.findIndex(function (x) { return x.id_equipo === editingId; });

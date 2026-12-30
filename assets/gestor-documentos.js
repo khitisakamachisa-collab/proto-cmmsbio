@@ -92,38 +92,42 @@
       : "";
     var upload = current.onUpload
       ? '<form class="doc-upload" id="managerDocForm">' +
-        '<div class="doc-upload-head"><span class="doc-upload-icon"><span class="ic material-symbols-rounded">attach_file</span></span>' +
-        '<div><b>Adjuntar documento</b><p>' + esc(current.uploadHelp || "Arrastra archivos aquí o selecciónalos. La carga se procesa según el almacenamiento configurado.") + '</p></div></div>' +
-        '<div class="doc-upload-fields">' + typeField +
-        '<div class="field"><label for="managerDocFile">Archivos</label><input class="input doc-file-input" type="file" id="managerDocFile" accept="' + accept + '"' + multiple + '></div>' +
+        '<div class="doc-upload-head"><span class="doc-upload-icon"><span class="ic material-symbols-rounded">' + (current.isPhoto ? "photo_camera" : "attach_file") + '</span></span>' +
+        '<div><b>' + esc(current.uploadTitle || (current.isPhoto ? "Adjuntar fotografía" : "Adjuntar documento")) + '</b>' +
+        (current.uploadHelp ? '<p>' + esc(current.uploadHelp) + '</p>' : "") + '</div></div>' +
+        '<div class="doc-upload-fields' + (typeField ? "" : " no-type") + '">' + typeField +
+        '<div class="field"><label for="managerDocFile">' + (current.isPhoto ? "Imagen" : "Archivo") + '</label><input class="input doc-file-input" type="file" id="managerDocFile" accept="' + accept + '"' + multiple + '></div>' +
         '<button class="btn primary" type="submit"><span class="ic material-symbols-rounded">upload</span>Adjuntar</button></div>' +
-        '<div class="doc-dropzone" id="managerDocDropzone" tabindex="0"><span class="ic material-symbols-rounded">cloud_upload</span>Arrastra y suelta archivos aquí o <button class="link-btn" type="button" id="managerDocBrowse">selecciona archivos</button></div>' +
         customName + '<div class="doc-file-name" id="managerDocFileName">Ningún archivo seleccionado</div></form>'
       : "";
     var list = docs.length ? '<div class="doc-list">' + docs.map(function (doc) {
       var id = valueOf(doc, "id", "");
-      var name = valueOf(doc, "name", "Documento");
+      var name = valueOf(doc, "name", current.isPhoto ? "Fotografía" : "Documento");
       var kind = fileIcon(doc);
       var size = valueOf(doc, "size", 0);
-      var type = valueOf(doc, "type", "Archivo");
+      var type = valueOf(doc, "type", current.isPhoto ? "Imagen" : "Archivo");
       var date = valueOf(doc, "date", "");
       var path = valueOf(doc, "path", "");
-      return '<div class="doc-item"><div class="doc-type-icon ' + kind[1] + '"><span class="ic material-symbols-rounded">' + kind[0] + '</span></div>' +
-        '<div class="doc-info"><div class="doc-name">' + esc(name) + '</div><div class="doc-meta">' + esc(type) + ' · ' + esc(sizeLabel(size)) + (date ? " · " + esc(date) : "") + '</div>' +
+      var thumb = current.isPhoto && doc.url
+        ? '<img class="doc-thumb-img" src="' + esc(doc.url) + '" alt="' + esc(name) + '">'
+        : '<span class="ic material-symbols-rounded">' + kind[0] + '</span>';
+      var itemLabel = current.isPhoto ? "fotografía" : "documento";
+      var readonlyItem = doc.readonly === true;
+      return '<div class="doc-item"><div class="doc-type-icon ' + (current.isPhoto ? "img" : kind[1]) + '">' + thumb + '</div>' +
+        '<div class="doc-info"><div class="doc-name">' + esc(name) + '</div><div class="doc-meta">' + esc(type) + (size ? ' · ' + esc(sizeLabel(size)) : "") + (date ? " · " + esc(date) : "") + '</div>' +
         (path ? '<div class="doc-file">' + esc(path) + '</div>' : "") + '</div><div class="doc-actions">' +
-        (current.onView ? '<button class="icon-btn" type="button" data-manager-action="view" data-id="' + esc(id) + '" title="Ver documento" aria-label="Ver documento"><span class="ic material-symbols-rounded">visibility</span></button>' : "") +
-        (current.onDownload ? '<button class="icon-btn" type="button" data-manager-action="download" data-id="' + esc(id) + '" title="Descargar" aria-label="Descargar documento"><span class="ic material-symbols-rounded">download</span></button>' : "") +
-        (current.onPath ? '<button class="icon-btn" type="button" data-manager-action="path" data-id="' + esc(id) + '" title="Ver o copiar ruta" aria-label="Ver o copiar ruta"><span class="ic material-symbols-rounded">folder_open</span></button>' : "") +
-        (current.onDelete ? '<button class="icon-btn danger" type="button" data-manager-action="delete" data-id="' + esc(id) + '" title="Eliminar" aria-label="Eliminar documento"><span class="ic material-symbols-rounded">delete</span></button>' : "") +
+        (current.onView ? '<button class="icon-btn" type="button" data-manager-action="view" data-id="' + esc(id) + '" title="Ver ' + itemLabel + '" aria-label="Ver ' + itemLabel + '"><span class="ic material-symbols-rounded">visibility</span></button>' : "") +
+        (current.onDownload ? '<button class="icon-btn" type="button" data-manager-action="download" data-id="' + esc(id) + '" title="Descargar" aria-label="Descargar ' + itemLabel + '"><span class="ic material-symbols-rounded">download</span></button>' : "") +
+        (current.onDelete ? '<button class="icon-btn danger" type="button" data-manager-action="delete" data-id="' + esc(id) + '"' + (readonlyItem ? ' disabled title="Imagen base del registro"' : ' title="Eliminar" aria-label="Eliminar ' + itemLabel + '"') + '><span class="ic material-symbols-rounded">delete</span></button>' : "") +
         '</div></div>';
-    }).join("") + "</div>" : '<div class="doc-empty"><span class="ic material-symbols-rounded">folder_off</span><p>Sin documentos adjuntos.</p><span>Usa el área de carga para agregar el primero.</span></div>';
+    }).join("") + "</div>" : '<div class="doc-empty"><span class="ic material-symbols-rounded">' + (current.isPhoto ? "photo_camera" : "folder_off") + '</span><p>' + (current.isPhoto ? "Sin fotografías adjuntas." : "Sin documentos adjuntos.") + '</p></div>';
 
     var folder = folderPath();
     var folderBar = folder
       ? '<div class="media-folder-path"><span class="ic material-symbols-rounded" aria-hidden="true">folder_open</span><div><small>Carpeta contenedora</small><code>' + esc(folder) + '</code></div></div>'
       : "";
     document.getElementById("gestorDocumentosBody").innerHTML =
-      folderBar + upload + '<div class="doc-list-head"><span>Documentos asociados</span><span>' + docs.length + " en total</span></div>" + list;
+      folderBar + upload + '<div class="doc-list-head"><span>' + (current.isPhoto ? "Fotografías asociadas" : "Documentos asociados") + '</span><span>' + docs.length + " en total</span></div>" + list;
     bindUpload();
   }
 
@@ -144,23 +148,11 @@
       customWrap.hidden = typeSelect.value !== "Otro";
       if (customInput) customInput.required = typeSelect.value === "Otro";
     });
-    document.getElementById("managerDocBrowse").addEventListener("click", function () { input.click(); });
-    var dropzone = document.getElementById("managerDocDropzone");
-    dropzone.addEventListener("dragover", function (event) { event.preventDefault(); dropzone.classList.add("dragover"); });
-    dropzone.addEventListener("dragleave", function () { dropzone.classList.remove("dragover"); });
-    dropzone.addEventListener("drop", function (event) {
-      event.preventDefault();
-      dropzone.classList.remove("dragover");
-      if (event.dataTransfer && event.dataTransfer.files) {
-        input.files = event.dataTransfer.files;
-        updateLabel();
-      }
-    });
     form.addEventListener("submit", function (event) {
       event.preventDefault();
       var files = Array.prototype.slice.call(input.files || []);
       if (!files.length) {
-        if (typeof current.onError === "function") current.onError("Selecciona o arrastra al menos un archivo.");
+        if (typeof current.onError === "function") current.onError("Selecciona al menos un archivo.");
         return;
       }
       if (current.multiple !== true) files = files.slice(0, 1);
@@ -192,7 +184,7 @@
     });
     if (!doc) return;
     var action = button.getAttribute("data-manager-action");
-    var callback = action === "view" ? current.onView : action === "download" ? current.onDownload : action === "path" ? current.onPath : current.onDelete;
+    var callback = action === "view" ? current.onView : action === "download" ? current.onDownload : current.onDelete;
     if (typeof callback === "function") callback(doc);
     render();
   }

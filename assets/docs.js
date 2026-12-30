@@ -373,14 +373,13 @@ function openDocuments(id) {
     accept: ".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.html,.png,.jpg,.jpeg,.webp,.svg",
     types: DOC_TYPES,
     customName: true,
-    uploadHelp: "Manuales, certificados, fichas técnicas o fotografías. Hasta 1,2 MB por archivo.",
+    uploadHelp: "Manuales, certificados o fichas técnicas. Hasta 1,2 MB por archivo.",
     multiple: false,
     maxBytes: DOC_MAX_BYTES,
     onError: toast,
     onUpload: function (files, formData) { saveDocFiles(files, formData, record); },
     onView: openDoc,
     onDownload: downloadDoc,
-    onPath: function (doc) { revealDocPath(doc, null); },
     onDelete: function (doc) { deleteDocById(doc.id); }
   });
 }

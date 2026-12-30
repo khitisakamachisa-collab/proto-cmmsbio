@@ -1395,13 +1395,107 @@
   }
 
   function openToolPhotos(id) {
-    ensureOverlays();
     var tool = findTool(id);
     if (!tool) return;
-    photoToolId = id;
-    document.getElementById("toolPhotosSub").textContent = tool.codigo_interno + " · " + tool.nombre_equipo;
-    renderToolPhotos();
-    overlay("toolPhotosOverlay", true);
+    if (!window.GestorDocumentos) {
+      toast("El gestor de archivos no está disponible.", true);
+      return;
+    }
+    var folderPath = "uploads/HERRAMIENTAS/" + (tool.codigo_interno || tool.id_herramienta) + "/FOTOS";
+    window.GestorDocumentos.open({
+      eyebrow: "Fotografías de herramienta",
+      title: tool.nombre_equipo || "Herramienta",
+      subtitle: function (count) { return tool.codigo_interno + " · " + count + " fotografía(s)"; },
+      folder: folderPath,
+      isPhoto: true,
+      documents: function () {
+        return (tool.fotos || []).map(function (p) {
+          return {
+            id: p.id_documento || p.id_foto || "",
+            name: p.name || "Fotografía",
+            type: p.type || "Fotografía",
+            url: p.url,
+            path: p.ruta_relativa || (folderPath + "/" + (p.name || "foto.jpg")),
+            size: p.size || 0,
+            date: p.uploaded_at ? fmtDateDMY(p.uploaded_at) : ""
+          };
+        });
+      },
+      id: "id",
+      name: "name",
+      type: "type",
+      size: "size",
+      date: "date",
+      path: "path",
+      accept: "image/*",
+      types: ["Fotografía de la herramienta", "Etiqueta QR", "Estado envío / retorno", "Otro"],
+      multiple: false,
+      maxBytes: MAX_PHOTO_BYTES,
+      uploadHelp: "Formatos de imagen (.png, .jpg, .webp). Hasta 1,2 MB por archivo.",
+      onError: function (msg) { toast(msg, true); },
+      onUpload: function (files, formData) {
+        var file = files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (loadEvent) {
+          var current = findTool(id);
+          if (!current) return;
+          var previous = (current.fotos || []).slice();
+          current.fotos = current.fotos || [];
+          current.fotos.unshift({
+            id_foto: uuid(),
+            name: file.name,
+            type: formData.type || "Fotografía de la herramienta",
+            url: loadEvent.target.result,
+            ruta_relativa: folderPath + "/" + file.name.replace(/\s+/g, "_"),
+            size: file.size,
+            uploaded_at: new Date().toISOString()
+          });
+          if (!saveTools()) {
+            current.fotos = previous;
+            return;
+          }
+          renderInventory();
+          if (window.GestorDocumentos) window.GestorDocumentos.refresh();
+          notifyToolsUpdated();
+          toast("Fotografía adjuntada.");
+        };
+        reader.onerror = function () { toast("No se pudo leer la fotografía seleccionada.", true); };
+        reader.readAsDataURL(file);
+      },
+      onView: function (item) {
+        if (!item || !item.url) return;
+        var tab = window.open(item.url, "_blank");
+        if (tab) tab.opener = null;
+        else toast("El navegador bloqueó la nueva pestaña.", true);
+      },
+      onDownload: function (item) {
+        if (!item || !item.url) return;
+        var a = document.createElement("a");
+        a.href = item.url;
+        a.download = item.name || "fotografia";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      },
+      onDelete: function (item) {
+        if (!item || !window.confirm("¿Eliminar la fotografía " + (item.name || "") + "?")) return;
+        var current = findTool(id);
+        if (!current) return;
+        var previous = (current.fotos || []).slice();
+        current.fotos = (current.fotos || []).filter(function (f) {
+          return (f.id_documento || f.id_foto) !== item.id;
+        });
+        if (!saveTools()) {
+          current.fotos = previous;
+          return;
+        }
+        renderInventory();
+        if (window.GestorDocumentos) window.GestorDocumentos.refresh();
+        notifyToolsUpdated();
+        toast("Fotografía eliminada.");
+      }
+    });
   }
 
   function closeToolPhotos() {

@@ -40,7 +40,7 @@ echo.
 
 REM Hacer commit con mensaje automático (fecha y hora)
 echo [3/4] Creando commit...
-git commit -m "v0.6.3 · Clasificación, Herencia Inteligente y Hook"
+git commit -m "(v0.6.4) Reglas Universales de UI/UX y Normalización de Equipos"
 echo.
 
 REM Push al repositorio remoto
