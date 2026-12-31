@@ -325,6 +325,7 @@ function renderTable() {
         '<button class="icon-btn" type="button" data-action="view" data-id="' + id + '" title="Ver detalle" aria-label="Ver detalle">' + ICONS.eye + '</button>' +
         '<button class="icon-btn" type="button" data-action="edit" data-id="' + id + '" title="Editar" aria-label="Editar">' + ICONS.pencil + '</button>' +
         '<button class="icon-btn danger" type="button" data-action="delete" data-id="' + id + '" title="Eliminar" aria-label="Eliminar">' + ICONS.trash + '</button>' +
+        '<a class="icon-btn" href="Historial.html?equipo=' + encodeURIComponent(e.codigo_interno || "") + '" title="Ver historial" aria-label="Ver historial"><span class="ic material-symbols-rounded" aria-hidden="true">history</span></a>' +
       '</div></div>';
   }
 
@@ -986,6 +987,76 @@ function bindEvents() {
   });
 }
 
+function initGeCalculator() {
+  var equipoSelect = document.getElementById("geEquipo");
+  var funcionSelect = document.getElementById("geFuncion");
+  var riesgoSelect = document.getElementById("geRiesgo");
+  var mantenimientoSelect = document.getElementById("geMantenimiento");
+  var aplicarBtn = document.getElementById("geAplicar");
+  if (!equipoSelect || !funcionSelect || !riesgoSelect || !mantenimientoSelect) return;
+
+  equipos.forEach(function (e) {
+    var opt = document.createElement("option");
+    opt.value = e.id_equipo;
+    opt.textContent = (e.codigo_interno || "Sin código") + " · " + (e.nombre_equipo || "Sin nombre");
+    equipoSelect.appendChild(opt);
+  });
+  for (var f = 2; f <= 10; f++) funcionSelect.add(new Option(String(f), String(f)));
+  for (var r = 1; r <= 5; r++) riesgoSelect.add(new Option(String(r), String(r)));
+  for (var m = 1; m <= 5; m++) mantenimientoSelect.add(new Option(String(m), String(m)));
+
+  function setValuesForEquipo(record) {
+    var base = record && record.id_catalogo ? 6 : 5;
+    funcionSelect.value = record && isTrue(record.soporte_vital) ? "10" : String(base);
+    riesgoSelect.value = record && record.clase_riesgo ? "4" : "3";
+    mantenimientoSelect.value = record && record.requiere_preventivo ? "3" : "2";
+  }
+
+  function calculate() {
+    var ge = Number(funcionSelect.value) + Number(riesgoSelect.value) + Number(mantenimientoSelect.value);
+    var puntaje = Math.min(10, Math.max(1, Math.round(ge / 2)));
+    var record = equipos.find(function (e) { return e.id_equipo === equipoSelect.value; });
+    var criticidad = (ge >= 12 || (record && isTrue(record.soporte_vital))) ? "Alta" : (ge >= 8 ? "Media" : "Baja");
+    var frecuencia = ge >= 15 ? "Trimestral" : (ge >= 12 ? "Semestral" : "Anual");
+    document.getElementById("geTotal").textContent = String(ge);
+    document.getElementById("geResumen").textContent =
+      "Puntaje " + puntaje + "/10 · Criticidad " + criticidad + " · Frecuencia " + frecuencia +
+      " (F " + funcionSelect.value + " + R " + riesgoSelect.value + " + M " + mantenimientoSelect.value + ")";
+    aplicarBtn.disabled = !record;
+    document.getElementById("geAplicarEstado").textContent = record
+      ? "Listo para aplicar al equipo seleccionado."
+      : "La simulación libre no permite aplicar resultados.";
+  }
+
+  equipoSelect.addEventListener("change", function () {
+    var record = equipos.find(function (e) { return e.id_equipo === equipoSelect.value; });
+    setValuesForEquipo(record);
+    calculate();
+  });
+  funcionSelect.addEventListener("change", calculate);
+  riesgoSelect.addEventListener("change", calculate);
+  mantenimientoSelect.addEventListener("change", calculate);
+  aplicarBtn.addEventListener("click", function () {
+    var record = equipos.find(function (e) { return e.id_equipo === equipoSelect.value; });
+    if (!record) return;
+    var ge = Number(funcionSelect.value) + Number(riesgoSelect.value) + Number(mantenimientoSelect.value);
+    record.puntaje_criticidad = Math.min(10, Math.max(1, Math.round(ge / 2)));
+    record.criticidad = (ge >= 12 || isTrue(record.soporte_vital)) ? "Alta" : (ge >= 8 ? "Media" : "Baja");
+    if (record.id_catalogo || record.fuente_clasificacion === "Clasificador_IA") record.fuente_clasificacion = "Mixto";
+    record.actualizado_en = nowStamp();
+    saveState();
+    renderAll();
+    if (typeof logAction === "function") {
+      logAction("update", "Recalculo GE Anexo 12: " + (record.nombre_equipo || "Equipo"),
+        "Código " + (record.codigo_interno || "sin código") + " · GE=" + ge + " · Puntaje=" + record.puntaje_criticidad + " · Criticidad=" + record.criticidad + ".", "calculate");
+    }
+    toast("GE aplicado al equipo seleccionado");
+  });
+
+  setValuesForEquipo(null);
+  calculate();
+}
+
 function init() {
   injectIcons();
   loadState();
@@ -994,6 +1065,7 @@ function init() {
   fillSelect(document.getElementById("filterCriticidad"), ENUMS.criticidad, "Toda criticidad");
   fillSelect(document.getElementById("filterCategoria"), ENUMS.categoria, "Todas las categorías");
   bindEvents();
+  initGeCalculator();
   renderAll();
   switchView("inventario");
 }

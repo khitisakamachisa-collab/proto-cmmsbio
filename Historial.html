@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CMMS-BioAI · Historial</title>
+  <script>document.documentElement.setAttribute("data-theme","claro"); try { if (localStorage.getItem("cmms_biomedico_sidebar_v1") === "collapsed") document.documentElement.classList.add("sidebar-collapsed"); } catch(e){}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="assets/styles.css">
+  <link rel="stylesheet" href="assets/shell.css">
+</head>
+<body data-page="historial">
+<div class="app">
+  <main class="main">
+    <header class="page-head">
+      <div>
+        <div class="eyebrow">Trazabilidad · Hoja de Vida</div>
+        <div class="page-title"><span class="page-title-icon"><span class="ic material-symbols-rounded">history</span></span><h1>Historial de Equipos</h1></div>
+        <p class="page-sub">Consolidación cronológica de mantenimientos, calibraciones y estados por equipo.</p>
+      </div>
+      <div class="head-actions">
+        <button class="help-btn" type="button" data-help="historial" title="Ayuda sobre Historial" aria-label="Ayuda sobre Historial"><span class="material-symbols-rounded" aria-hidden="true">help</span></button>
+      </div>
+    </header>
+
+    <div class="tabs" data-tabs role="tablist" aria-label="Secciones de Historial">
+      <button class="tab active" type="button" data-tab="linea_tiempo" role="tab" aria-selected="true"><span class="ic material-symbols-rounded">timeline</span>Línea de Tiempo (Anexo 7)</button>
+      <button class="tab" type="button" data-tab="resumen" role="tab" aria-selected="false"><span class="ic material-symbols-rounded">summarize</span>Resumen por Equipo</button>
+      <button class="tab" type="button" data-tab="diccionario" role="tab" aria-selected="false"><span class="ic material-symbols-rounded">table_chart</span>Diccionario de Datos</button>
+    </div>
+
+    <section class="tab-panel" data-panel="linea_tiempo" id="view-linea-tiempo">
+      <div class="dict-summary" style="margin-bottom:12px">
+        <span class="chip"><span class="ic material-symbols-rounded">info</span>Vista de demostración · Los eventos mostrados incluyen ejemplos basados en los equipos seed. Cuando los módulos de Órdenes de Trabajo y Preventivos estén activos, esta página consolidará automáticamente los eventos reales del sistema.</span>
+      </div>
+      <div class="stats" id="histKpis"></div>
+      <div class="rep-view-row">
+        <div class="segmented rep-view-toggle" aria-label="Vista del historial">
+          <button class="segment active" type="button" data-hist-view="tabla" aria-pressed="true"><span class="ic material-symbols-rounded">table_rows</span>Tabla</button>
+          <button class="segment" type="button" data-hist-view="timeline" aria-pressed="false"><span class="ic material-symbols-rounded">timeline</span>Línea de Tiempo</button>
+        </div>
+        <div class="rep-action-buttons">
+          <button class="btn" type="button" id="histIrEquipos"><span class="ic material-symbols-rounded">arrow_back</span>Ir a Equipos</button>
+          <button class="btn primary" type="button" id="histExportar"><span class="ic material-symbols-rounded">download</span>Exportar Hoja de Vida</button>
+        </div>
+      </div>
+      <div class="filters">
+        <div class="search"><span class="ic material-symbols-rounded">search</span><input class="input" id="histSearch" type="search" placeholder="Buscar evento, equipo o técnico…" autocomplete="off"></div>
+        <div class="filters-controls">
+          <select class="select filter-select" id="histEquipo"><option value="">Todos los equipos</option></select>
+          <select class="select filter-select" id="histTipo"><option value="">Todos los tipos</option><option value="Preventivo">Preventivo</option><option value="Correctivo">Correctivo</option><option value="Calibración">Calibración</option><option value="Estado">Estado</option></select>
+          <label class="checkbox" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="histOcultarEjemplos"> <span>Ocultar eventos de ejemplo</span></label>
+          <button class="link-btn" type="button" id="histLimpiar">Limpiar</button>
+          <div class="result-count" id="histCount"></div>
+        </div>
+      </div>
+      <div class="card" id="histTableCard">
+        <div class="table-wrap"><table class="data"><thead><tr><th>Fecha</th><th>Equipo</th><th>Tipo</th><th>Descripción</th><th>Técnico</th><th>Resultado</th><th class="th-actions">Acciones</th></tr></thead><tbody id="histBody"></tbody></table></div>
+      </div>
+      <div id="histTimeline" class="card" hidden style="padding:16px"></div>
+    </section>
+
+    <section class="tab-panel" data-panel="resumen" id="view-resumen" hidden>
+      <div class="card"><div class="table-wrap"><table class="data"><thead><tr><th>Equipo</th><th>Total</th><th>Preventivos</th><th>Correctivos</th><th>Calibraciones</th><th>Estados / Baja</th><th>Último evento</th></tr></thead><tbody id="histResumenBody"></tbody></table></div></div>
+    </section>
+
+    <section class="tab-panel" data-panel="diccionario" id="view-diccionario" hidden>
+      <p class="panel-intro">Esquema <b>HistorialEvento</b> utilizado por la Hoja de Vida. Exportación CSV/Excel alineada con estas categorías.</p>
+      <div class="dict-summary" id="histDictSummary"></div>
+      <div id="histDictTable"></div>
+      <details class="dev-panel" id="histDevPanel" hidden>
+        <summary><span class="dev-summary-left"><span class="ic material-symbols-rounded">code</span>Modo Desarrollador · Panel Técnico de Historial</span><span class="ic material-symbols-rounded dev-chevron">expand_more</span></summary>
+        <div class="dev-panel-body"><div class="users-card-grid three">
+          <article class="users-info-card"><h3>Bitácora local del módulo</h3><p>Consolida <code>cmms_biomedico_ots_v1</code>, <code>cmms_biomedico_preventivos_v1</code>, <code>cmms_biomedico_calibraciones_v1</code> y datos de ejemplo.</p></article>
+          <article class="users-info-card"><h3>Lógica técnica y relaciones</h3><p>Relaciona eventos por <code>codigo_interno</code> con Equipos y prepara futura integración de Órdenes y Preventivo.</p></article>
+          <article class="users-info-card"><h3>Notas de cambio a futuro</h3><p>La Hoja de Vida deberá migrar a eventos append-only firmados cuando exista backend.</p></article>
+        </div></div>
+      </details>
+    </section>
+  </main>
+</div>
+
+<div class="overlay drawer-overlay" id="histDetailOverlay" aria-hidden="true">
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="histDetailTitle">
+    <div class="drawer-head" id="histDetailHead"></div>
+    <div class="drawer-body" id="histDetailBody"></div>
+    <div class="drawer-foot"><button class="btn" type="button" id="histDetailClose">Cerrar</button></div>
+  </aside>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/vendor/xlsx.full.min.js"></script>
+<script src="assets/shell.js"></script>
+<script src="assets/rutas.js"></script>
+<script src="assets/data/historial-ejemplo.js"></script>
+<script src="assets/historial.js"></script>
+</body>
+</html>

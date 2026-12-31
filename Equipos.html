@@ -31,6 +31,7 @@
       <button class="tab active" type="button" data-tab="inventario" role="tab" aria-selected="true"><span class="ic material-symbols-rounded" aria-hidden="true">grid_view</span>Inventario de Equipos</button>
       <button class="tab" type="button" data-tab="catalogo_oficial" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">menu_book</span>Catálogo Oficial (Anexo 1)</button>
       <button class="tab" type="button" data-tab="emdn" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">category</span>Clasificación EMDN</button>
+      <button class="tab" type="button" data-tab="fennigkoh" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">calculate</span>Criticidad (Anexo 12)</button>
       <button class="tab" type="button" data-tab="diccionario" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">table_chart</span>Diccionario de Datos</button>
     </div>
 
@@ -100,6 +101,48 @@
           <span class="badge b-blue">Código EMDN</span>
           <span class="badge b-warn">Nivel de riesgo</span>
           <span class="badge b-gray">Sugerencia automática</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" data-panel="fennigkoh" id="view-fennigkoh" hidden>
+      <div class="card" style="padding:20px">
+        <div class="rep-view-row" style="margin-bottom:16px">
+          <div>
+            <div class="eyebrow">OMS · Anexo 12 RM 0129/2026</div>
+            <h2 style="margin:4px 0 0">Calculadora GE Fennigkoh-Smith</h2>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field full">
+            <label for="geEquipo">Equipo a evaluar (opcional)</label>
+            <select class="select" id="geEquipo">
+              <option value="">— Simulación libre (sin equipo) —</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="geFuncion">Función del Equipo</label>
+            <select class="select" id="geFuncion"></select>
+          </div>
+          <div class="field">
+            <label for="geRiesgo">Riesgo Físico</label>
+            <select class="select" id="geRiesgo"></select>
+          </div>
+          <div class="field">
+            <label for="geMantenimiento">Requerimiento de Mantenimiento</label>
+            <select class="select" id="geMantenimiento"></select>
+          </div>
+        </div>
+        <div class="stat" id="geResultado" style="margin-top:16px">
+          <div class="stat-top"><span>Resultado GE en vivo</span><span class="stat-icon"><span class="ic material-symbols-rounded">calculate</span></span></div>
+          <div class="stat-value" id="geTotal">—</div>
+          <div class="stat-sub" id="geResumen">Seleccione los tres factores</div>
+        </div>
+        <div class="rep-view-row" style="margin-top:16px">
+          <div id="geAplicarEstado" class="cell-muted">La simulación libre no permite aplicar resultados.</div>
+          <div class="rep-action-buttons">
+            <button class="btn primary" type="button" id="geAplicar" disabled><span class="ic material-symbols-rounded" aria-hidden="true">check</span>Aplicar GE al equipo seleccionado</button>
+          </div>
         </div>
       </div>
     </section>

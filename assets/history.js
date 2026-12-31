@@ -36,6 +36,18 @@ function historyNowStamp() {
 
 const CHANGELOG = [
   {
+    version: "0.6.5",
+    date: "2026-12-30",
+    title: "Equipos: Criticidad (Anexo 12) e Historial (Hoja de Vida Anexo 7)",
+    changes: [
+      "Tipo: Funcionalidad normativa y trazabilidad transversal.",
+      "Equipos conserva 74 campos y fuente_clasificacion; agrega pestaña Criticidad (Anexo 12) con GE=Función+Riesgo+Mantenimiento, escala 1–10, criticidad dinámica y enlace Ver Historial.",
+      "Historial.html consolida localStorage de OTs, Preventivos y Calibraciones con 16 eventos seed, filtros por equipo/tipo/búsqueda y checkbox de eventos de ejemplo.",
+      "Se agregaron assets/data/historial-ejemplo.js y assets/historial.js, navegación Historial inmediatamente después de Reportes, diccionario HistorialEvento, drawer de lectura pura y exportación Excel/CSV.",
+      "Actualizados CHANGELOG, histSeed(), Reglas de Uso y bitácora normativa."
+    ]
+  },
+  {
     version: "0.6.4",
     date: "2026-12-29",
     title: "Reglas Universales UI/UX, Uniformidad Documentos/Fotos y Normalización Comercial",
@@ -473,6 +485,12 @@ let historyFilter = "todos";
 /* ---------- Persistencia ---------- */
 function histSeed() {
   return [
+    {
+      id: historyUuid(), type: "system", at: "2026-12-30T22:48:30",
+      title: "Criticidad Anexo 12 e Historial Hoja de Vida v0.6.5",
+      detail: "Versión 0.6.5 · Equipos incorpora la pestaña Criticidad (Anexo 12) con calculadora GE Fennigkoh-Smith, aplicación al equipo seleccionado y trazabilidad de recálculo. Se crea Historial.html con agregador de OTs, Preventivos y Calibraciones reales, 16 eventos de ejemplo, filtros, resumen por equipo, drawer de lectura pura y exportación Excel/CSV. Se añade Historial después de Reportes en el menú global.",
+      icon: "history"
+    },
     {
       id: historyUuid(), type: "system", at: "2026-12-29T21:51:00",
       title: "Reglas Universales UI/UX y Normalización de Equipos v0.6.4",
@@ -1055,6 +1073,7 @@ function renderUsageRules() {
 
       '<div class="guide-card span-2">' +
         '<h3>Patrones de módulos CRUD</h3>' +
+        '<p><b>Actualización v0.6.5:</b> Equipos conserva el cálculo GE Fennigkoh-Smith como herramienta normativa del Anexo 12 y enlaza Ver Historial a la Hoja de Vida. Historial consolida eventos reales locales con datos de ejemplo y mantiene el esquema 1:1 del diccionario HistorialEvento.</p>' +
         '<h4>A. Estructura estándar</h4>' +
         '<ol class="usage-list"><li>Título de página y botón help de ayuda contextual: drawer rápido o página dedicada.</li><li>Cuatro tarjetas KPI con métricas de la entidad.</li><li>Filtros y buscador.</li><li>Acciones globales: Nuevo, Importar y Exportar.</li><li>Tabla con columnas de datos y Acciones.</li><li>Paginación al pie de la tabla.</li></ol>' +
         '<h4>B. Orden de acciones por fila</h4>' +

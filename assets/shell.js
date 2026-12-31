@@ -1,6 +1,6 @@
 /* =========================================================
    CMMS-BioAI · Shell transversal
-   Menú lateral de 14 módulos, tema clínico fijo, ayuda contextual,
+   Menú lateral transversal, tema clínico fijo, ayuda contextual,
    pestañas internas y menú hamburguesa en móvil.
    ========================================================= */
 (function () {
@@ -20,6 +20,7 @@
     { id: "planificacion", label: "Planificación", icon: "calendar_month", href: "Planificacion.html" },
     { id: "predictivo", label: "Predictivo", icon: "psychology", href: "Predictivo.html" },
     { id: "reportes", label: "Reportes", icon: "bar_chart", href: "Reportes.html" },
+    { id: "historial", label: "Historial", icon: "history", href: "Historial.html" },
     { id: "usuarios", label: "Usuarios", icon: "group", href: "Usuarios.html" },
     { id: "configuracion", label: "Configuración", icon: "settings", href: "Configuracion.html" },
     { id: "desarrollo", label: "Desarrollo", icon: "code", href: "Desarrollo.html", separated: true, developerOnly: true },
@@ -104,6 +105,13 @@
       desc: "Generación y exportación de documentos resumidos para gerencia o entidades reguladoras.",
       purpose: "Cumplimiento normativo (SEDES) y justificación de presupuestos anuales.",
       limit: "Los formatos son predefinidos. No es un generador ad-hoc ilimitado."
+    },
+    historial: {
+      title: "Historial · Hoja de Vida",
+      icon: "history",
+      desc: "Línea de vida consolidada de mantenimientos, calibraciones y cambios de estado por equipo.",
+      purpose: "Cumplir el Anexo 7 RM 0129/2026 con trazabilidad cronológica.",
+      limit: "Consolida eventos reales locales y datos de demostración hasta conectar Órdenes y Preventivo."
     },
     usuarios: {
       title: "Usuarios",

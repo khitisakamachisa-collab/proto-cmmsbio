@@ -32,6 +32,7 @@
     var events = load("cmms_biomedico_historial_v1");
     if (!events.length) events = load("cmms_biomedico_history_v1");
     if (!events.length) return [
+      { at: "2026-12-30T22:48:30", type: "Modificar", user: "Sistema CMMS-BioAI", module: "Equipos / Historial", action: "v0.6.5 · Calculadora GE Fennigkoh-Smith (Anexo 12) y consolidación de Hoja de Vida (Anexo 7)" },
       { at: "2026-12-29T21:51:00", type: "Modificar", user: "Sistema CMMS-BioAI", module: "Global / Equipos", action: "v0.6.4 · Reglas Universales UI/UX, uniformidad Documentos/Fotos y normalización comercial de Proveedor" },
       { at: "2026-12-28T23:42:00", type: "Modificar", user: "Sistema CMMS-BioAI", module: "Equipos", action: "v0.6.3 · Clasificación inteligente, badges de herencia/override y hook fuente_clasificacion (clasificador_medico)" },
       { at: "2026-12-28T00:05:00", type: "Crear", user: "Sistema CMMS-BioAI", module: "Equipos / Catálogo Anexo 1", action: "v0.6.2 · Catálogo Oficial Anexo 1 (239 ítems) y vínculo opcional id_catalogo en EQUIPO" },
