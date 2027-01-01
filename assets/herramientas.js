@@ -53,6 +53,7 @@
   var filterCategory = "";
   var filterCalibration = "";
   var filterState = "";
+  var filterAvailableOnly = false;
   var quickFilter = "all";
   var toolViewMode = "tabla";
 
@@ -136,6 +137,23 @@
     var date = new Date();
     return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" +
       String(date.getDate()).padStart(2, "0");
+  }
+
+  function parseLocalDate(value) {
+    var raw = String(value || "").trim();
+    if (!raw) return null;
+    var iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ].*)?$/);
+    if (iso) return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+    var dmy = raw.match(/^(\d{2})[/-](\d{2})[/-](\d{4})$/);
+    if (dmy) return new Date(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]));
+    var parsed = new Date(raw);
+    return isNaN(parsed.getTime()) ? null : new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+  }
+
+  function midnightLocal(value) {
+    var date = parseLocalDate(value);
+    if (!date) return null;
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
   }
 
   function fmtDateDMY(value) {
@@ -453,6 +471,10 @@
           '<select class="select filter-select" id="toolStateFilter" aria-label="Filtrar por estado del equipo">' +
             '<option value="">Todos los estados</option>' + equipmentStates.map(function (status) { return "<option>" + status + "</option>"; }).join("") +
           '</select>' +
+          '<button class="gchip" type="button" id="toolAvailableFilter" data-tool-available="false" aria-pressed="false">' +
+            '<span class="material-symbols-rounded" aria-hidden="true">check_circle</span>' +
+            'Disponibles ahora <span id="toolAvailableCount">(0)</span>' +
+          '</button>' +
           '<button class="link-btn" type="button" id="toolClearFilters">Limpiar</button>' +
           '<div class="result-count" id="toolResultCount"></div>' +
         '</div>' +
@@ -465,6 +487,20 @@
     bindInventoryControls();
   }
 
+  function isToolAvailableNow(tool) {
+    var validCalibration = ["Vigente", "Exento", "No Aplica"];
+    var activeModalities = ["prestamo", "externo", "prestamo interno", "prestamo externo"];
+    var modality = String(tool.modalidad_resguardo || "").trim().toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ");
+    return tool.estado_equipo === "Operativo" &&
+      validCalibration.indexOf(tool.estado_calibracion) >= 0 &&
+      activeModalities.indexOf(modality) < 0;
+  }
+
+  function availableToolsCount() {
+    return tools.filter(isToolAvailableNow).length;
+  }
+
   function filteredTools() {
     var query = searchText.trim().toLowerCase();
     return tools.filter(function (tool) {
@@ -473,6 +509,7 @@
         (!filterCategory || tool.categoria === filterCategory) &&
         (!filterCalibration || tool.estado_calibracion === filterCalibration) &&
         (!filterState || tool.estado_equipo === filterState) &&
+        (!filterAvailableOnly || isToolAvailableNow(tool)) &&
         (quickFilter === "all" ||
           (quickFilter === "vigentes" && tool.estado_calibracion === "Vigente") ||
           (quickFilter === "attention" && (tool.estado_calibracion === "Por Vencer" || tool.estado_calibracion === "Vencida")));
@@ -527,6 +564,14 @@
 
   function renderInventory() {
     renderToolStats();
+    var availableCount = document.getElementById("toolAvailableCount");
+    if (availableCount) availableCount.textContent = "(" + availableToolsCount() + ")";
+    var availableFilter = document.getElementById("toolAvailableFilter");
+    if (availableFilter) {
+      availableFilter.setAttribute("aria-pressed", filterAvailableOnly ? "true" : "false");
+      availableFilter.setAttribute("data-tool-available", filterAvailableOnly ? "true" : "false");
+      availableFilter.classList.toggle("active", filterAvailableOnly);
+    }
     var body = document.getElementById("toolTableBody");
     var tableCard = document.getElementById("toolTableCard");
     var cardGrid = document.getElementById("toolCardGrid");
@@ -598,6 +643,13 @@
       pager.reset();
       renderInventory();
     });
+    var availableFilter = document.getElementById("toolAvailableFilter");
+    if (availableFilter) availableFilter.addEventListener("click", function () {
+      filterAvailableOnly = !filterAvailableOnly;
+      quickFilter = "all";
+      pager.reset();
+      renderInventory();
+    });
     document.getElementById("newToolBtn").addEventListener("click", function () { openToolForm(null); });
     document.getElementById("exportToolBtn").addEventListener("click", exportTools);
     document.getElementById("importToolBtn").addEventListener("click", function () {
@@ -621,6 +673,7 @@
       filterCategory = "";
       filterCalibration = "";
       filterState = "";
+      filterAvailableOnly = false;
       document.getElementById("toolSearch").value = "";
       document.getElementById("toolCategoryFilter").value = "";
       document.getElementById("toolCalibrationFilter").value = "";
@@ -634,6 +687,7 @@
       filterCategory = "";
       filterCalibration = "";
       filterState = "";
+      filterAvailableOnly = false;
       document.getElementById("toolSearch").value = "";
       document.getElementById("toolCategoryFilter").value = "";
       document.getElementById("toolCalibrationFilter").value = "";
@@ -1373,6 +1427,8 @@
       id: uuid(),
       fecha: today(),
       plazo: tool.fecha_retorno || "",
+      fecha_devolucion_esperada: stage === "Salida / Entrega" ? (tool.fecha_retorno || "") : (previousEntry ? (previousEntry.fecha_devolucion_esperada || previousEntry.plazo || "") : (tool.fecha_retorno || "")),
+      fecha_devolucion_real: stage === "Retorno / Devolución" ? today() : "",
       stage: stage,
       mode: mode,
       origin: stage === "Salida / Entrega" ? "Taller UGEM" : (responsible || "Origen"),
@@ -2186,6 +2242,8 @@
     var host = document.getElementById("toolLoanHistoryView");
     if (!host) return;
     var entries = [];
+    var todayMs = midnightLocal(today());
+    var overdueCount = 0;
     tools.forEach(function (tool) {
       (tool.historial_prestamos || []).forEach(function (entry) {
         entries.push({ tool:tool, entry:entry });
@@ -2196,19 +2254,46 @@
     });
     var rows = entries.length ? entries.map(function (row) {
       var entry = row.entry;
+      var expected = entry.fecha_devolucion_esperada || entry.plazo || entry.fecha_retorno || row.tool.fecha_retorno || "";
+      var real = entry.fecha_devolucion_real || (entry.stage === "Retorno / Devolución" ? entry.fecha : "");
+      var expectedMs = midnightLocal(expected);
+      var realMs = midnightLocal(real);
+      var statusBadge = "";
+      var overdue = false;
+      var rowLateClass = "";
+      if (realMs != null && expectedMs != null && realMs > expectedMs) {
+        statusBadge = '<span class="badge b-warn"><i></i>Devuelto con retraso</span>';
+      } else if (!real && expectedMs != null && todayMs != null && todayMs > expectedMs && entry.stage !== "Retorno / Devolución") {
+        var delayDays = Math.floor((todayMs - expectedMs) / 86400000);
+        overdueCount += 1;
+        overdue = true;
+        rowLateClass = " loan-row-overdue";
+        statusBadge = '<span class="badge b-danger"><i></i>Vencido · +' + delayDays + 'd</span>';
+      } else if (real) {
+        statusBadge = '<span class="badge b-ok"><i></i>Devuelto a tiempo</span>';
+      } else {
+        statusBadge = '<span class="badge b-blue"><i></i>En curso</span>';
+      }
       var exit = entry.salida || "No registrado";
       var returned = entry.retorno || "Pendiente";
       var worsened = entry.retorno && stateRank(entry.retorno) > stateRank(entry.salida);
       var evidence = (entry.evidence || []).join("<br>");
       var note = entry.nota ? esc(entry.nota) : "Sin nota operativa";
-      return '<tr class="' + (worsened ? "loan-row-worsened" : "") + '">' +
-        "<td>" + esc(entry.fecha || "") + '<div class="cell-muted">Plazo: ' + esc(entry.plazo || "Sin plazo") + "</div></td>" +
+      return '<tr class="' + (worsened ? "loan-row-worsened" : "") + rowLateClass + '">' +
+        "<td>" + esc(entry.fecha || "") + '<div class="cell-muted">Plazo: ' + esc(fmtDateDMY(expected) || "Sin plazo") + "</div>" + statusBadge + "</td>" +
         "<td><b>" + esc(row.tool.nombre_equipo) + '</b><div class="cell-muted">' + esc(row.tool.codigo_interno) + " · " + esc(row.tool.numero_serie || "Sin serie") + "</div></td>" +
         "<td>" + esc(entry.origin || "Taller UGEM") + " → " + esc(entry.destination || "Sin destino") + "</td>" +
         "<td>" + esc(exit) + " → " + esc(returned) + (worsened ? '<div class="loan-alert"><span class="ic material-symbols-rounded">warning</span>Empeoró al retorno</div>' : "") + "</td>" +
         "<td>" + note + (evidence ? '<div class="cell-muted">' + esc(evidence.replace(/<br>/g, " · ")) + "</div>" : "") + "</td></tr>";
     }).join("") : '<tr><td colspan="5"><div class="empty"><span class="ic material-symbols-rounded">swap_horiz</span><h3>Sin movimientos registrados</h3><p>Las entradas de resguardo y préstamo aparecerán aquí.</p></div></td></tr>';
-    host.innerHTML = '<div class="card ugem-equipment-card"><div class="table-wrap"><table class="data loan-history-table"><thead><tr>' +
+    host.innerHTML =
+      '<div class="dict-toolbar">' +
+        '<div><h2 class="modal-title">Historial de Préstamos</h2><p class="panel-intro">Seguimiento de devoluciones y retrasos.</p></div>' +
+        '<span class="badge ' + (overdueCount ? "b-danger" : "b-ok") + '">' +
+          '<i></i>' + overdueCount + ' préstamo' + (overdueCount === 1 ? "" : "s") + ' vencido' + (overdueCount === 1 ? "" : "s") +
+        '</span>' +
+      '</div>' +
+      '<div class="card ugem-equipment-card"><div class="table-wrap"><table class="data loan-history-table"><thead><tr>' +
       "<th>Fecha / Plazo</th><th>Herramienta</th><th>Origen → Destino</th><th>Estado Salida → Retorno</th><th>Nota y Evidencia</th></tr></thead><tbody>" +
       rows + "</tbody></table></div></div>";
   }

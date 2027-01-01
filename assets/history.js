@@ -36,6 +36,18 @@ function historyNowStamp() {
 
 const CHANGELOG = [
   {
+    version: "0.6.8",
+    date: "2026-12-31",
+    title: "Herramientas: Disponibles ahora y alertas de préstamo vencido",
+    changes: [
+      "Tipo: Micro-ajustes operativos.",
+      "Inventario y Calibración incorpora el filtro rápido Disponibles ahora con conteo dinámico.",
+      "Disponibles ahora excluye herramientas dadas de baja, calibraciones vencidas o por vencer y préstamos activos.",
+      "Historial de Préstamos muestra préstamos vencidos con badge rojo y retraso en días, devoluciones con retraso en ámbar y resumen de incidencias.",
+      "Las fechas de devolución se normalizan a medianoche local para evitar desfases de zona horaria."
+    ]
+  },
+  {
     version: "0.6.7",
     date: "2026-12-31",
     title: "Repuestos: Stock Mínimo y Solicitudes + Consumo por OS/Equipo",
@@ -510,6 +522,12 @@ let historyFilter = "todos";
 /* ---------- Persistencia ---------- */
 function histSeed() {
   return [
+    {
+      id: historyUuid(), type: "system", at: "2026-12-31T23:47:44",
+      title: "Herramientas: Disponibles ahora y préstamos vencidos v0.6.8",
+      detail: "Versión 0.6.8 · Herramientas incorpora el filtro rápido Disponibles ahora con conteo dinámico y alerta de devolución vencida o devuelta con retraso en el Historial de Préstamos.",
+      icon: "handyman"
+    },
     {
       id: historyUuid(), type: "system", at: "2026-12-31T22:47:11",
       title: "Repuestos: Stock Mínimo y Solicitudes + Consumo por OS/Equipo v0.6.7",
@@ -1173,7 +1191,7 @@ function renderUsageRules() {
         '<h3>F. Cumplimiento normativo, roles y Bitácora</h3>' +
         '<p>La gestión documental se alinea con la <b>Norma Nacional RM 0129/2026, Anexos 1 al 15</b>. Mantener separación de responsabilidades entre <b>UGEM</b> (gestión técnica de equipos médicos), <b>Servicios Médicos</b> (operación asistencial) y <b>Administración y Finanzas</b> (gestión administrativa y presupuestaria).</p>' +
         '<p>Todo módulo CRUD/operativo debe incluir una pestaña <b>Diccionario de Datos</b> agrupada con chips, tabla estándar de 7 columnas y Panel Técnico visible solo para Desarrollador. Los formularios Nuevo/Editar, el detalle y Excel/CSV deben compartir exactamente el mismo conjunto de campos y validaciones. En ninguna página activa se muestran bloques de Identificación Visual ni Archivos adjuntos en Ver Detalle, ni se permiten cargas de fotos, QR, etiquetas o documentos en Nuevo/Editar. Esos medios se gestionan exclusivamente desde Acciones. Los títulos <code>.form-section h3</code> de Nuevo/Editar llevan el mismo adorno vertical <code>::before</code> que <code>.detail-group h4</code>, sin aplicarlo a las categorías laterales. Las ayudas dedicadas se centralizan en <code>ayuda/</code>.</p>' +
-        '<p>Herramientas separa Inventario y Calibración, Requerimientos Normativos, Cumplimiento Normativo (Anexo 1) e Historial de Préstamos. Cada unidad física conserva N° de Serie, ubicación, costo, vida útil y desgaste; el cumplimiento KPI y la tabla usan el mismo conteo 1×1 con las Tablas 8 y 9. Resguardo registra etapa, estado físico, nota, fotos, acta y alertas de empeoramiento al retorno.</p>' +
+        '<p>Herramientas separa Inventario y Calibración, Requerimientos Normativos, Cumplimiento Normativo (Anexo 1) e Historial de Préstamos. Cada unidad física conserva N° de Serie, ubicación, costo, vida útil y desgaste; el cumplimiento KPI y la tabla usan el mismo conteo 1×1 con las Tablas 8 y 9. Resguardo registra etapa, estado físico, nota, fotos, acta y alertas de empeoramiento al retorno. v0.6.8 agrega Disponibles ahora y seguimiento visible de préstamos vencidos o devueltos con retraso.</p>' +
         '<p>Repuestos v0.5.9 usa vista Tabla/Tarjetas, acciones de compra, consumo, resguardo, documentos, fotos y QR en dos filas, y conserva el historial de entregas/devoluciones. Crear y Editar comparten el modal de 1024 px; Ver usa drawer sin menú lateral.</p>' +
         '<p>Desarrollo y Bitácora están separados: Desarrollo.html es interno y exclusivo de Desarrollador (visible por defecto cuando no hay rol explícito en <code>localStorage</code>); Bitacora.html conserva la auditoría clínica-normativa, Cuidado Diario Anexo 11 y Registro de Uso/Tecnovigilancia Anexo 15.</p>' +
         '<p>Todo componente visual compartido (Fila 3 <code>.rep-view-row</code>, selector <code>Tabla | Tarjetas</code>, <code>.rep-card-grid</code>, <code>.rep-card-actions</code> y acciones en 2 filas <code>.row-actions-stack</code>) debe definirse en <code>assets/styles.css</code>, nunca únicamente en la hoja CSS de un módulo.</p>' +

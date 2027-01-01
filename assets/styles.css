@@ -823,6 +823,7 @@ table.data { width: 100%; border-collapse: collapse; min-width: 980px; backgroun
 .tool-vigencia .green { background:#16803a; }
 .loan-history-table { min-width:900px; }
 .loan-row-worsened td { background:rgba(198,40,40,.06); }
+.loan-row-overdue td { background:rgba(198,40,40,.045); }
 .loan-alert { display:flex; align-items:center; gap:4px; margin-top:5px; color:var(--danger); font-size:11px; font-weight:700; }
 .ugem-compliance-status.is-danger { color:var(--danger); }
 
