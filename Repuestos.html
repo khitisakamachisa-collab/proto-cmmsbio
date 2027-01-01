@@ -29,13 +29,15 @@
     <input type="file" id="repImportFile" accept=".xlsx,.xls,.csv" hidden>
 
     <div class="tabs" data-tabs role="tablist" aria-label="Secciones de Repuestos">
-      <button class="tab active" type="button" data-tab="inventario" role="tab" aria-selected="true"><span class="ic material-symbols-rounded" aria-hidden="true">inventory_2</span>Inventario Actual</button>
+      <button class="tab active" type="button" data-tab="catalogo" role="tab" aria-selected="true"><span class="ic material-symbols-rounded" aria-hidden="true">inventory_2</span>Inventario Actual</button>
       <button class="tab" type="button" data-tab="movimientos" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">swap_horiz</span>Movimientos de Stock</button>
+      <button class="tab" type="button" data-tab="solicitudes" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">warning_amber</span>Stock Mínimo y Solicitudes <span class="tab-badge" id="repLowStockBadge" hidden>0</span></button>
+      <button class="tab" type="button" data-tab="consumo" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">trending_down</span>Consumo por OS / Equipo</button>
       <button class="tab" type="button" data-tab="resguardo" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">assignment_ind</span>Resguardo y Préstamos</button>
       <button class="tab" type="button" data-tab="diccionario" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">menu_book</span>Diccionario de Datos</button>
     </div>
 
-    <section class="tab-panel" data-panel="inventario" id="view-inventario">
+    <section class="tab-panel" data-panel="catalogo" id="view-catalogo">
       <div class="stats" id="repStats"></div>
       <div class="rep-view-row">
         <div class="segmented rep-view-toggle" aria-label="Vista del inventario">
@@ -147,6 +149,87 @@
       <div class="pagination" id="repMovPagination"></div>
     </section>
 
+    <section class="tab-panel" data-panel="solicitudes" id="view-solicitudes" hidden>
+      <div class="rep-solicitudes-grid">
+        <aside class="card rep-low-stock-card">
+          <div class="dict-toolbar">
+            <div>
+              <h2 class="modal-title">Alertas de Stock Mínimo Esencial</h2>
+              <p class="panel-intro">Componentes bajo umbral normativo (Sección 3.2.7)</p>
+            </div>
+            <span class="badge b-warn" id="repLowStockCount">0 críticos</span>
+          </div>
+          <div id="repLowStockList" class="rep-low-stock-list"></div>
+        </aside>
+        <div class="card">
+          <div class="dict-toolbar">
+            <h2 class="modal-title">Solicitudes de Reposición</h2>
+            <button class="btn primary" type="button" id="newRepRequestBtn"><span class="ic material-symbols-rounded" aria-hidden="true">add_shopping_cart</span>Nueva solicitud</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data rep-table">
+              <thead>
+                <tr>
+                  <th>Código Solicitud</th>
+                  <th>Repuesto / N° Parte</th>
+                  <th>Cantidad solicitada</th>
+                  <th>Prioridad</th>
+                  <th>Estado</th>
+                  <th>Acción rápida</th>
+                </tr>
+              </thead>
+              <tbody id="repSolicitudesBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" data-panel="consumo" id="view-consumo" hidden>
+      <div class="rep-consumo-banner" id="repConsumoBanner" hidden>
+        <span class="material-symbols-rounded" aria-hidden="true">info</span>
+        <span>Vista de demostración · Los consumos mostrados son ejemplos. Cuando el módulo de Órdenes de Trabajo esté activo, esta vista se alimentará automáticamente de las salidas reales del kárdex.</span>
+      </div>
+      <div class="dict-toolbar">
+        <div>
+          <h2 class="modal-title">Consumo de Repuestos por Orden de Servicio y Equipo</h2>
+          <p class="panel-intro">Trazabilidad de salidas asociadas a OT/OS y equipos biomédicos.</p>
+        </div>
+        <button class="btn primary" type="button" id="repConsumeBtn"><span class="ic material-symbols-rounded" aria-hidden="true">trending_down</span>Registrar consumo</button>
+      </div>
+      <div class="filters">
+        <div class="search">
+          <span class="ic material-symbols-rounded" aria-hidden="true">search</span>
+          <input class="input" id="repConsumoSearch" type="search" placeholder="Buscar OT, repuesto, equipo o técnico…" autocomplete="off">
+        </div>
+        <div class="filters-controls">
+          <select class="select filter-select" id="repConsumoEquipFilter" aria-label="Filtrar por equipo">
+            <option value="">Todos los equipos</option>
+          </select>
+          <button class="btn" type="button" id="repConsumoExportBtn"><span class="ic material-symbols-rounded" aria-hidden="true">download</span>Exportar consumo</button>
+        </div>
+      </div>
+      <div class="stats" id="repConsumoStats"></div>
+      <div class="card">
+        <div class="table-wrap">
+          <table class="data rep-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Orden / PM</th>
+                <th>Repuesto (N° Parte)</th>
+                <th>Equipo Destino</th>
+                <th>Cantidad</th>
+                <th>Costo estimado</th>
+                <th>Técnico UGEM / Observación</th>
+              </tr>
+            </thead>
+            <tbody id="repConsumoBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <section class="tab-panel" data-panel="resguardo" id="view-resguardo" hidden>
       <div class="dict-toolbar">
         <p class="panel-intro" style="margin:0;flex:1">Historial de envío, asignación y retorno de repuestos entre UGEM e instituciones.</p>
@@ -251,6 +334,51 @@
         <button class="btn danger" id="confirmOk">Eliminar</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- Solicitud de reposición -->
+<div class="overlay" id="repRequestOverlay" aria-hidden="true">
+  <div class="modal rep-request-modal" role="dialog" aria-modal="true" aria-labelledby="repRequestTitle">
+    <div class="modal-head">
+      <div>
+        <h2 class="modal-title" id="repRequestTitle">Nueva solicitud de reposición</h2>
+        <div class="modal-sub">Flujo UGEM → Administración y Finanzas</div>
+      </div>
+      <button class="icon-btn" id="repRequestClose" type="button" aria-label="Cerrar"><span class="ic material-symbols-rounded" aria-hidden="true">close</span></button>
+    </div>
+    <form id="repRequestForm">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field full">
+            <label for="repRequestRepuesto">Repuesto <span class="req">*</span></label>
+            <select class="select" id="repRequestRepuesto" required></select>
+          </div>
+          <div class="field">
+            <label for="repRequestCantidad">Cantidad solicitada <span class="req">*</span></label>
+            <input class="input" type="number" id="repRequestCantidad" min="1" step="1" required>
+          </div>
+          <div class="field">
+            <label for="repRequestPrioridad">Prioridad <span class="req">*</span></label>
+            <select class="select" id="repRequestPrioridad" required>
+              <option value="Normal">Normal</option>
+              <option value="Urgente · Apoyo Vital">Urgente · Apoyo Vital</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label for="repRequestObservacion">Observación</label>
+            <textarea class="input" id="repRequestObservacion" rows="3" maxlength="300" placeholder="Justificación de la reposición"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <div></div>
+        <div class="modal-foot-actions">
+          <button class="btn" id="repRequestCancel" type="button">Cancelar</button>
+          <button class="btn primary" type="submit">Crear solicitud</button>
+        </div>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -366,6 +494,7 @@
 <script src="assets/pagination.js"></script>
 <script src="assets/repuestos/data.js"></script>
 <script src="assets/repuestos/seed.js"></script>
+<script src="assets/data/repuestos-consumo-ejemplo.js"></script>
 <script src="assets/repuestos/app.js"></script>
 <script src="assets/repuestos/docs.js"></script>
 <script src="assets/repuestos/form.js"></script>

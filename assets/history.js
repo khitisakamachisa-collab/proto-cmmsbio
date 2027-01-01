@@ -36,6 +36,18 @@ function historyNowStamp() {
 
 const CHANGELOG = [
   {
+    version: "0.6.7",
+    date: "2026-12-31",
+    title: "Repuestos: Stock Mínimo y Solicitudes + Consumo por OS/Equipo",
+    changes: [
+      "Tipo: Funcionalidad operativa y trazabilidad.",
+      "Repuestos incorpora alertas dinámicas de stock mínimo, solicitudes UGEM → Administración y Finanzas y flujo Pendiente → En compra / OC → Recibido.",
+      "Se agrega la vista Consumo por OS / Equipo con KPIs, filtros, exportación CSV, registro de salidas y 9 consumos seed vinculados a los equipos biomédicos.",
+      "Las solicitudes y los consumos asociados a OT generan eventos en la bitácora local con trazabilidad y iconografía Material Symbols Rounded.",
+      "Se mantienen el cálculo de cantidad sugerida hasta el doble del mínimo, el fallback demostrativo y la sincronización en tiempo real con stock y movimientos."
+    ]
+  },
+  {
     version: "0.6.6",
     date: "2026-12-31",
     title: "Estándar global de acciones y separación de calibraciones de equipos",
@@ -498,6 +510,12 @@ let historyFilter = "todos";
 /* ---------- Persistencia ---------- */
 function histSeed() {
   return [
+    {
+      id: historyUuid(), type: "system", at: "2026-12-31T22:47:11",
+      title: "Repuestos: Stock Mínimo y Solicitudes + Consumo por OS/Equipo v0.6.7",
+      detail: "Versión 0.6.7 · Nuevas pestañas para alertas de stock mínimo, flujo de solicitudes UGEM→Administración y trazabilidad de consumo por OT/Equipo. Persistencia local de solicitudes, estado operativo, exportación CSV y datos de ejemplo de consumo.",
+      icon: "inventory"
+    },
     {
       id: historyUuid(), type: "system", at: "2026-12-31T21:17:37",
       title: "Acciones globales v0.6.6 e historial de equipos filtrado",
@@ -1093,6 +1111,7 @@ function renderUsageRules() {
       '<div class="guide-card span-2">' +
         '<h3>Patrones de módulos CRUD</h3>' +
         '<p><b>Actualización v0.6.5:</b> Equipos conserva el cálculo GE Fennigkoh-Smith como herramienta normativa del Anexo 12 y enlaza Ver Historial a la Hoja de Vida. Historial consolida eventos reales locales con datos de ejemplo y mantiene el esquema 1:1 del diccionario HistorialEvento.</p>' +
+        '<p><b>Actualización v0.6.7:</b> Repuestos incorpora alertas de Stock Mínimo, solicitudes persistidas UGEM→Administración y consumo trazable por OS/Equipo. Las vistas leen el kárdex local y usan ejemplos únicamente cuando no existen salidas reales asociadas.</p>' +
         '<h4>A. Estructura estándar</h4>' +
         '<ol class="usage-list"><li>Título de página y botón help de ayuda contextual: drawer rápido o página dedicada.</li><li>Cuatro tarjetas KPI con métricas de la entidad.</li><li>Filtros y buscador.</li><li>Acciones globales: Nuevo, Importar y Exportar.</li><li>Tabla con columnas de datos y Acciones.</li><li>Paginación al pie de la tabla.</li></ol>' +
         '<h4>B. Orden de acciones por fila</h4>' +

@@ -116,6 +116,16 @@ a.nav-item.active, a.nav-item.active:visited { color: var(--on-primary-tint); }
 .mov-flow .ic { width: 14px; height: 14px; font-size: 14px; color: var(--muted-2); }
 
 /* ---------- Extensiones específicas de tarjetas y galería ---------- */
+.tab-badge { min-width:18px; height:18px; margin-left:4px; border-radius:9px; display:inline-flex; align-items:center; justify-content:center; background:#b42318; color:#fff; font-size:11px; font-weight:700; }
+.rep-solicitudes-grid { display:grid; grid-template-columns:minmax(280px,.72fr) minmax(520px,1.28fr); gap:14px; }
+.rep-low-stock-list { display:flex; flex-direction:column; gap:8px; padding:12px; }
+.rep-low-stock-item { border:1px solid var(--border); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px; }
+.rep-low-stock-meta { display:flex; gap:14px; color:var(--muted); font-size:12px; }
+.rep-low-stock-meta b { color:var(--text); }
+.rep-low-stock-foot { display:flex; align-items:center; justify-content:flex-end; gap:7px; flex-wrap:wrap; }
+.rep-request-modal { max-width:620px; width:min(620px,94vw); }
+.rep-consumo-banner { display:flex; align-items:center; gap:8px; margin-bottom:12px; padding:9px 12px; border:1px solid var(--border); border-radius:8px; background:var(--surface-soft); color:var(--muted); font-size:12.5px; }
+@media (max-width:1050px) { .rep-solicitudes-grid { grid-template-columns:1fr; } }
 .rep-card-stock { display:grid; grid-template-columns:72px 1fr; align-items:center; gap:10px; padding:9px 0; border-top:1px solid var(--border-contrast); }
 .rep-card-stock b { font-size:20px; }
 .rep-card-stock span { display:block; font-size:10.5px; color:var(--muted); }

@@ -243,6 +243,15 @@ function repOnStockSubmit(e) {
   repCloseStock();
   repRefreshDetailIfOpen(record.id_repuesto);
 
+  if (res.tipo === "Salida" && (otId || eqId)) {
+    repLogAudit(
+      "Modificar",
+      "Consumo registrado: " + record.nombre + " · " + Math.abs(res.delta) + " · OT " + (otId || "Sin OS") + " · Equipo " + (eqId || "Sin equipo"),
+      "Salida de stock asociada a " + (otId || "OS no registrada") + " y " + (eqId || "Equipo no registrado") + ".",
+      "trending_down"
+    );
+  }
+
   const minStock = Number(record.stock_minimo) || 0;
   if (after < minStock) {
     if (typeof repLogAudit === "function") {

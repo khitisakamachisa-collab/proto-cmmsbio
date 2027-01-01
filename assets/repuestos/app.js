@@ -6,6 +6,7 @@
 
 const REP_LS_KEY = "cmms_biomedico_repuestos_v1";
 const REP_MOV_KEY = "cmms_biomedico_repuestos_movimientos_v1";
+const REP_SOLICITUDES_KEY = "cmms_biomedico_repuestos_solicitudes_v1";
 const REP_SIDEBAR_KEY = "cmms_biomedico_sidebar_v1";
 const REP_FX_RATE = 6.96; /* Referencia USD → BOB usada solo para el resumen del MVP */
 
@@ -60,6 +61,8 @@ let repPager = null;
 let repMovPager = null;
 let repViewMode = "tabla";
 let repQuickFilter = "todos";
+let repSolicitudes = [];
+let repConsumoFilters = { q:"", equipo:"" };
 
 /* ---------- Utilidades ---------- */
 function esc(value) {
@@ -291,12 +294,177 @@ function repLoad() {
     });
     if (migrated) repSaveMovs();
   }
+  try {
+    const rawSolicitudes = localStorage.getItem(REP_SOLICITUDES_KEY);
+    const parsedSolicitudes = rawSolicitudes ? JSON.parse(rawSolicitudes) : [];
+    repSolicitudes = Array.isArray(parsedSolicitudes) ? parsedSolicitudes : [];
+  } catch (e) {
+    repSolicitudes = [];
+  }
 }
 function repSave() {
   try { localStorage.setItem(REP_LS_KEY, JSON.stringify(repuestos)); } catch (e) { /* modo solo lectura */ }
 }
 function repSaveMovs() {
   try { localStorage.setItem(REP_MOV_KEY, JSON.stringify(movimientos)); } catch (e) { /* modo solo lectura */ }
+}
+function repSaveSolicitudes() {
+  try { localStorage.setItem(REP_SOLICITUDES_KEY, JSON.stringify(repSolicitudes)); } catch (e) { /* modo solo lectura */ }
+}
+function repLowStockItems() {
+  return repuestos.filter(function (r) {
+    return Number(r.stock_actual) <= Number(r.stock_minimo);
+  });
+}
+function renderSolicitudesView() {
+  const low = repLowStockItems();
+  const badge = document.getElementById("repLowStockBadge");
+  if (badge) {
+    badge.textContent = String(low.length);
+    badge.hidden = low.length === 0;
+  }
+  const count = document.getElementById("repLowStockCount");
+  if (count) count.textContent = low.length + (low.length === 1 ? " crítico" : " críticos");
+  const list = document.getElementById("repLowStockList");
+  if (list) {
+    list.innerHTML = low.length ? low.map(function (r) {
+      const suggested = Math.max(1, (Number(r.stock_minimo) || 0) * 2 - (Number(r.stock_actual) || 0));
+      const active = repSolicitudes.find(function (s) {
+        return s.id_repuesto === r.id_repuesto && s.estado !== "Recibido";
+      });
+      return '<article class="rep-low-stock-item">' +
+        '<div><div class="eq-name">' + esc(r.nombre || "Repuesto") + '</div>' +
+        '<div class="eq-sub mono">' + esc(r.codigo_interno || "—") + ' · N° Parte ' + esc(r.numero_parte || "No registrado") + '</div></div>' +
+        '<div class="rep-low-stock-meta"><span><b>' + esc(r.stock_actual) + '</b> actual</span><span><b>' + esc(r.stock_minimo) + '</b> mínimo</span></div>' +
+        '<div class="rep-low-stock-foot">' +
+        (isTrue(r.apoyo_vital) ? '<span class="badge b-warn">Apoyo Vital</span>' : '<span class="badge b-gray">Stock normal</span>') +
+        (active ? '<span class="cell-muted">Solicitud ' + esc(active.estado) + '</span>' : "") +
+        '<button class="btn" type="button" data-rep-request="' + esc(r.id_repuesto) + '" data-rep-suggested="' + suggested + '">Solicitar (' + suggested + ')</button>' +
+        '</div></article>';
+    }).join("") : '<div class="empty"><span class="ic material-symbols-rounded">check_circle</span><h3>Sin alertas de stock mínimo pendiente</h3></div>';
+  }
+  const body = document.getElementById("repSolicitudesBody");
+  if (body) {
+    body.innerHTML = repSolicitudes.length ? repSolicitudes.slice().sort(function (a, b) {
+      return String(b.fecha_solicitud).localeCompare(String(a.fecha_solicitud));
+    }).map(function (s) {
+      let action = "";
+      if (s.estado === "Pendiente") action = '<button class="btn" type="button" data-rep-sol-state="' + esc(s.id_solicitud) + '" data-next="En compra / OC">En compra / OC</button>';
+      else if (s.estado === "En compra / OC") action = '<button class="btn" type="button" data-rep-sol-state="' + esc(s.id_solicitud) + '" data-next="Recibido">Recibido</button>';
+      else action = '<span class="badge b-ok">Completado</span>';
+      const priorityClass = s.prioridad.indexOf("Urgente") >= 0 ? "b-warn" : "b-gray";
+      const stateClass = s.estado === "Recibido" ? "b-ok" : (s.estado === "En compra / OC" ? "b-blue" : "b-warn");
+      return '<tr>' +
+        '<td class="mono"><b>' + esc(s.id_solicitud) + '</b></td>' +
+        '<td><div class="eq-name">' + esc(s.nombre_repuesto) + '</div><div class="eq-sub mono">' + esc(s.codigo_repuesto) + '</div></td>' +
+        '<td class="mono">' + esc(s.cantidad_solicitada) + '</td>' +
+        '<td><span class="badge ' + priorityClass + '">' + esc(s.prioridad) + '</span></td>' +
+        '<td><span class="badge ' + stateClass + '">' + esc(s.estado) + '</span></td>' +
+        '<td>' + action + '</td></tr>';
+    }).join("") : '<tr><td colspan="6"><div class="empty"><h3>Sin solicitudes registradas</h3></div></td></tr>';
+  }
+}
+function repConsumoRows() {
+  const reales = movimientos.filter(function (m) {
+    const tipo = String(m.tipo_movimiento || m.tipo || "").toLowerCase();
+    const ot = m.id_orden_trabajo || m.ot || m.orden || "";
+    const equipo = m.id_equipo || m.equipo_codigo || m.codigo_equipo || "";
+    return tipo === "salida" && (String(ot).trim() || String(equipo).trim());
+  }).map(function (m) {
+    const repuesto = repuestos.find(function (r) { return r.id_repuesto === (m.id_repuesto || m.repuesto_id); });
+    const equipoCode = m.id_equipo || m.equipo_codigo || m.codigo_equipo || "";
+    let equipoName = m.equipo_nombre || m.nombre_equipo || "";
+    if (!equipoName) {
+      try {
+        const equipos = JSON.parse(localStorage.getItem("cmms_biomedico_equipos_v1") || "[]");
+        const equipo = Array.isArray(equipos) ? equipos.find(function (e) { return e.codigo_interno === equipoCode; }) : null;
+        equipoName = equipo ? (equipo.nombre_equipo || "") : "";
+      } catch (e) { equipoName = ""; }
+    }
+    const costoMaster = Number(repuesto && repuesto.costo_unitario);
+    const costoMovimiento = Number(m.costo_unitario);
+    return {
+      fecha:m.fecha_movimiento || m.at || "",
+      orden:m.id_orden_trabajo || m.ot || m.orden || "Sin OS",
+      repuesto:repuesto ? (repuesto.nombre || "") : (m.nombre || "Repuesto"),
+      numero_parte:repuesto ? (repuesto.codigo_interno || repuesto.numero_parte || "") : (m.codigo_interno || ""),
+      equipo_codigo:equipoCode,
+      equipo_nombre:equipoName,
+      cantidad:Math.abs(Number(m.cantidad) || 0),
+      costo_unitario:Number.isFinite(costoMovimiento) && costoMovimiento > 0 ? costoMovimiento : (Number.isFinite(costoMaster) ? costoMaster : 0),
+      tecnico:m.tecnico || m.nombre_tecnico_responsable || repUserName(m.id_usuario || m.by),
+      observacion:m.observacion || m.motivo || ""
+    };
+  });
+  if (reales.length) return { rows:reales, real:true };
+  return { rows:Array.isArray(window.REPUESTOS_CONSUMO_EJEMPLO) ? window.REPUESTOS_CONSUMO_EJEMPLO : [], real:false };
+}
+function repExportConsumo() {
+  const rows = window.__REP_CONSUMO_CURRENT_ROWS || repConsumoRows().rows;
+  const csv = [
+    ["Fecha","Orden / PM","Repuesto","N° Parte","Equipo","Código equipo","Cantidad","Costo unitario","Costo estimado","Técnico","Observación"],
+    ].concat(rows.map(function (r) {
+    const cantidad = Number(r.cantidad) || 0;
+    const costo = Number(r.costo_unitario) || 0;
+    return [r.fecha,r.orden,r.repuesto,r.numero_parte,r.equipo_nombre,r.equipo_codigo,cantidad,costo,cantidad*costo,r.tecnico,r.observacion];
+  }));
+  const text = csv.map(function (row) {
+    return row.map(function (value) { return '"' + String(value == null ? "" : value).replace(/"/g,'""') + '"'; }).join(",");
+  }).join("\n");
+  const blob = new Blob(["\ufeff"+text], { type:"text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "consumo-repuestos-por-ot.csv";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  repLogAudit("Exportar", "Exportación de consumo por OT/Equipo", "Exportación CSV de " + rows.length + " consumos.", "download");
+}
+function renderConsumoView() {
+  const result = repConsumoRows();
+  const q = repConsumoFilters.q.toLowerCase();
+  const rows = result.rows.filter(function (r) {
+    if (repConsumoFilters.equipo && r.equipo_codigo !== repConsumoFilters.equipo) return false;
+    if (!q) return true;
+    return [r.fecha,r.orden,r.repuesto,r.numero_parte,r.equipo_codigo,r.equipo_nombre,r.tecnico,r.observacion].join(" ").toLowerCase().indexOf(q) >= 0;
+  }).sort(function (a, b) { return String(b.fecha).localeCompare(String(a.fecha)); });
+  const banner = document.getElementById("repConsumoBanner");
+  if (banner) banner.hidden = result.real;
+  const filter = document.getElementById("repConsumoEquipFilter");
+  if (filter) {
+    const selected = filter.value;
+    const codes = [];
+    result.rows.forEach(function (r) { if (r.equipo_codigo && codes.indexOf(r.equipo_codigo) < 0) codes.push(r.equipo_codigo); });
+    filter.innerHTML = '<option value="">Todos los equipos</option>' + codes.map(function (code) {
+      const row = result.rows.find(function (r) { return r.equipo_codigo === code; });
+      return '<option value="' + esc(code) + '"' + (selected === code ? " selected" : "") + '>' + esc(code) + (row && row.equipo_nombre ? " · " + esc(row.equipo_nombre) : "") + '</option>';
+    }).join("");
+  }
+  const units = rows.reduce(function (sum, r) { return sum + (Number(r.cantidad) || 0); }, 0);
+  const cost = rows.reduce(function (sum, r) { return sum + (Number(r.cantidad) || 0) * (Number(r.costo_unitario) || 0); }, 0);
+  const stats = document.getElementById("repConsumoStats");
+  if (stats) stats.innerHTML =
+    '<article class="stat"><div class="stat-label">Salidas por OT registradas</div><div class="stat-value">' + rows.length + '</div></article>' +
+    '<article class="stat"><div class="stat-label">Unidades consumidas</div><div class="stat-value">' + units + '</div></article>' +
+    '<article class="stat"><div class="stat-label">Costo acumulado</div><div class="stat-value">' + esc(repMoney(cost, "BOB")) + '</div></article>';
+  const body = document.getElementById("repConsumoBody");
+  if (body) {
+    body.innerHTML = rows.length ? rows.map(function (r) {
+      const estimated = (Number(r.cantidad) || 0) * (Number(r.costo_unitario) || 0);
+      return '<tr>' +
+        '<td class="mono">' + esc(fmtDateTime(r.fecha)) + '</td>' +
+        '<td><div class="eq-name mono">' + esc(r.orden) + '</div><div class="eq-sub">PM / OS</div></td>' +
+        '<td><div class="eq-name">' + esc(r.repuesto) + '</div><div class="eq-sub mono">' + esc(r.numero_parte || "—") + '</div></td>' +
+        '<td><div class="eq-name">' + esc(r.equipo_nombre || "Equipo") + '</div><div class="eq-sub mono">' + esc(r.equipo_codigo || "—") + '</div></td>' +
+        '<td class="mono">' + esc(r.cantidad) + '</td>' +
+        '<td class="mono">' + esc(repMoney(estimated, "BOB")) + '</td>' +
+        '<td><div class="eq-name">' + esc(r.tecnico || "Sin asignar") + '</div><div class="eq-sub">' + esc(r.observacion || "—") + '</div></td>' +
+        '</tr>';
+    }).join("") : '<tr><td colspan="7"><div class="empty"><h3>Sin consumos registrados</h3></div></td></tr>';
+  }
+  window.__REP_CONSUMO_CURRENT_ROWS = rows;
 }
 function repLogAudit(type, title, detail, icon) {
   try {
@@ -702,6 +870,8 @@ function repRenderAll() {
   repRenderDictionary();
   repRenderMovs();
   if (typeof repRenderCustody === "function") repRenderCustody();
+  renderSolicitudesView();
+  renderConsumoView();
 }
 
 /* ---------- Overlays ---------- */
@@ -742,18 +912,78 @@ function repAskConfirm(opts) {
 }
 
 function repRequestPurchase(id) {
-  const record = repuestos.find(function (r) { return r.id_repuesto === id; });
-  if (!record) return;
-  repAskConfirm({
-    title: "Solicitar compra",
-    message: "Crear solicitud de reposición para <strong>" + esc(record.nombre) + "</strong> (" + esc(record.codigo_interno) +
-      "). Cantidad sugerida: <strong>" + esc(Math.max((Number(record.stock_minimo) || 0) - (Number(record.stock_actual) || 0), 1)) + " unidad(es)</strong>.",
-    confirmLabel: "Registrar solicitud",
-    tone: "primary",
-    onConfirm: function () {
-      repToast("Solicitud de compra registrada en el flujo local del prototipo.");
-    }
-  });
+  repOpenRequestModal(id);
+}
+
+function repOpenRequestModal(id, suggested) {
+  const select = document.getElementById("repRequestRepuesto");
+  if (select) {
+    select.innerHTML = '<option value="">Seleccionar repuesto</option>' + repuestos.map(function (r) {
+      return '<option value="' + esc(r.id_repuesto) + '"' + (id === r.id_repuesto ? " selected" : "") + '>' +
+        esc(r.codigo_interno || "—") + " · " + esc(r.nombre || "Repuesto") + '</option>';
+    }).join("");
+  }
+  let record = repuestos.find(function (r) { return r.id_repuesto === id; });
+  if (record) {
+    const qty = suggested != null ? Number(suggested) : Math.max(1, (Number(record.stock_minimo) || 0) * 2 - (Number(record.stock_actual) || 0));
+    document.getElementById("repRequestCantidad").value = String(qty);
+    document.getElementById("repRequestPrioridad").value = isTrue(record.apoyo_vital) ? "Urgente · Apoyo Vital" : "Normal";
+  } else {
+    document.getElementById("repRequestCantidad").value = "1";
+  }
+  document.getElementById("repRequestObservacion").value = "";
+  repOpenOverlay("repRequestOverlay");
+}
+
+function repCreateSolicitude(e) {
+  if (e) e.preventDefault();
+  const idRepuesto = document.getElementById("repRequestRepuesto").value;
+  const record = repuestos.find(function (r) { return r.id_repuesto === idRepuesto; });
+  if (!record) { repToast("Selecciona un repuesto."); return; }
+  const cantidad = parseInt(document.getElementById("repRequestCantidad").value, 10);
+  if (!Number.isFinite(cantidad) || cantidad < 1) { repToast("Ingresa una cantidad válida."); return; }
+  let number = 1;
+  if (repSolicitudes.length) {
+    const numbers = repSolicitudes.map(function (s) {
+      const match = String(s.id_solicitud || "").match(/(\d+)$/);
+      return match ? parseInt(match[1], 10) : 0;
+    });
+    number = Math.max.apply(null, numbers) + 1;
+  }
+  const stamp = nowStamp();
+  const solicitud = {
+    id_solicitud:"SOL-" + String(number).padStart(3, "0"),
+    id_repuesto:record.id_repuesto,
+    codigo_repuesto:record.codigo_interno || "",
+    nombre_repuesto:record.nombre || "",
+    cantidad_solicitada:cantidad,
+    prioridad:document.getElementById("repRequestPrioridad").value,
+    estado:"Pendiente",
+    fecha_solicitud:stamp,
+    fecha_actualizacion:stamp,
+    creado_por:REP_ADMIN_ID,
+    observacion:document.getElementById("repRequestObservacion").value.trim()
+  };
+  repSolicitudes.unshift(solicitud);
+  repSaveSolicitudes();
+  repLogAudit("Crear", "Solicitud de reposición creada: " + solicitud.id_solicitud + " · " + solicitud.nombre_repuesto + " · " + cantidad,
+    "Solicitud registrada desde el módulo de Repuestos.", "add_shopping_cart");
+  repCloseOverlay("repRequestOverlay");
+  renderSolicitudesView();
+  repToast("Solicitud " + solicitud.id_solicitud + " creada");
+}
+
+function repUpdateSolicitude(id, nextState) {
+  const solicitud = repSolicitudes.find(function (s) { return s.id_solicitud === id; });
+  if (!solicitud) return;
+  const previous = solicitud.estado;
+  solicitud.estado = nextState;
+  solicitud.fecha_actualizacion = nowStamp();
+  repSaveSolicitudes();
+  repLogAudit("Modificar", "Solicitud " + solicitud.id_solicitud + ": " + previous + " → " + nextState,
+    solicitud.nombre_repuesto + " · " + solicitud.cantidad_solicitada + " unidades.", "update");
+  renderSolicitudesView();
+  repToast("Solicitud actualizada a " + nextState);
 }
 
 /* ---------- Navegación ---------- */
@@ -763,6 +993,8 @@ function repSwitchView(view) {
     window.CMMS_SHELL.applyTab("repuestos", view);
   }
   if (view === "movimientos") repRenderMovs();
+  if (view === "solicitudes") renderSolicitudesView();
+  if (view === "consumo") renderConsumoView();
   if (view === "resguardo" && typeof repRenderCustody === "function") repRenderCustody();
   if (view === "diccionario") repRenderDictionary();
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -951,6 +1183,50 @@ function repBindEvents() {
     repRenderMovs();
   });
 
+  const lowStockList = document.getElementById("repLowStockList");
+  if (lowStockList) lowStockList.addEventListener("click", function (e) {
+    const button = e.target.closest("[data-rep-request]");
+    if (!button) return;
+    repOpenRequestModal(button.dataset.repRequest, Number(button.dataset.repSuggested));
+  });
+  const solicitudesBody = document.getElementById("repSolicitudesBody");
+  if (solicitudesBody) solicitudesBody.addEventListener("click", function (e) {
+    const button = e.target.closest("[data-rep-sol-state]");
+    if (!button) return;
+    repUpdateSolicitude(button.dataset.repSolState, button.dataset.next);
+  });
+  const newRequest = document.getElementById("newRepRequestBtn");
+  if (newRequest) newRequest.addEventListener("click", function () { repOpenRequestModal(""); });
+  const requestForm = document.getElementById("repRequestForm");
+  if (requestForm) requestForm.addEventListener("submit", repCreateSolicitude);
+  ["repRequestClose", "repRequestCancel"].forEach(function (id) {
+    const button = document.getElementById(id);
+    if (button) button.addEventListener("click", function () { repCloseOverlay("repRequestOverlay"); });
+  });
+  const requestOverlay = document.getElementById("repRequestOverlay");
+  if (requestOverlay) requestOverlay.addEventListener("click", function (e) {
+    if (e.target === requestOverlay) repCloseOverlay("repRequestOverlay");
+  });
+
+  const consumoSearch = document.getElementById("repConsumoSearch");
+  if (consumoSearch) consumoSearch.addEventListener("input", function (e) {
+    repConsumoFilters.q = e.target.value;
+    renderConsumoView();
+  });
+  const consumoEquip = document.getElementById("repConsumoEquipFilter");
+  if (consumoEquip) consumoEquip.addEventListener("change", function (e) {
+    repConsumoFilters.equipo = e.target.value;
+    renderConsumoView();
+  });
+  const consumoBtn = document.getElementById("repConsumeBtn");
+  if (consumoBtn) consumoBtn.addEventListener("click", function () {
+    const record = repuestos[0];
+    if (!record) { repToast("No hay repuestos disponibles."); return; }
+    repOpenConsume(record.id_repuesto);
+  });
+  const consumoExport = document.getElementById("repConsumoExportBtn");
+  if (consumoExport) consumoExport.addEventListener("click", repExportConsumo);
+
   const reset = document.getElementById("resetBtn");
   if (reset) reset.addEventListener("click", function () {
     repAskConfirm({
@@ -985,7 +1261,7 @@ function repBindEvents() {
     });
   });
 
-  ["formOverlay", "detailOverlay", "confirmOverlay", "stockOverlay"].forEach(function (id) {
+  ["formOverlay", "detailOverlay", "confirmOverlay", "stockOverlay", "repRequestOverlay"].forEach(function (id) {
     const el = document.getElementById(id);
     if (!el) return;
     el.addEventListener("click", function (e) {
@@ -1009,6 +1285,8 @@ function repBindEvents() {
       repCloseForm();
     } else if (document.getElementById("stockOverlay").classList.contains("open")) {
       repCloseStock();
+    } else if (document.getElementById("repRequestOverlay").classList.contains("open")) {
+      repCloseOverlay("repRequestOverlay");
     } else if (document.getElementById("detailOverlay").classList.contains("open")) {
       repCloseDetail();
     }
@@ -1028,7 +1306,7 @@ function repInit() {
   repFillSupplierSelect(document.getElementById("repFilterProveedor"));
   repBindEvents();
   repRenderAll();
-  repSwitchView("inventario");
+  repSwitchView("catalogo");
 }
 
 document.addEventListener("DOMContentLoaded", function () {
