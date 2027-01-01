@@ -253,6 +253,13 @@ a.btn:focus, a.help-btn:focus, .btn:focus, .help-btn:focus {
 .supplier-stat:hover, .supplier-stat.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .supplier-stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .supplier-stat .stat-value, .supplier-stat .stat-sub { display: block; }
+.supplier-cert-badge { margin-top:4px; }
+.supplier-card-state { display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
+.supplier-link-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
+.supplier-link-grid article { min-width:0; display:flex; flex-direction:column; align-items:flex-start; gap:3px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--surface-soft); }
+.supplier-link-grid article .material-symbols-rounded { color:var(--accent); font-size:20px; }
+.supplier-link-grid article b { font-size:20px; line-height:1; }
+.supplier-link-grid article small { color:var(--muted); font-size:10.5px; }
 .supplier-stat-icon.success { background: var(--ok-soft); color: var(--ok); }
 .supplier-stat-icon.warning { background: var(--warn-soft); color: var(--warn); }
 .supplier-stat-icon.blue { background: var(--blue-soft); color: var(--blue); }

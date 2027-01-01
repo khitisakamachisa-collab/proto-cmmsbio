@@ -87,6 +87,12 @@
     var today=new Date(),todayUtc=Date.UTC(today.getFullYear(),today.getMonth(),today.getDate());
     return Math.round((target-todayUtc)/86400000);
   }
+  function certificationBadge(s){
+    var days=certificationDays(s);
+    if(days!==null&&days<0)return '<span class="badge b-danger"><i></i>Cert. vencida</span>';
+    if(days!==null&&days<=60)return '<span class="badge b-warn"><i></i>'+esc(days===0?"Vence hoy":"Vence en "+days+"d")+'</span>';
+    return "";
+  }
   function isAccreditedCalibrationLab(s){return(s.ofrece_calibracion===true||s.ofrece_calibracion==="true")&&String(s.acreditacion_lab_calibracion||"").trim()!=="";}
   function renderSupplierStats(){
     var total=suppliers.length,active=suppliers.filter(function(s){return s.estado_proveedor==="Activo";}).length,expiring=suppliers.filter(function(s){var days=certificationDays(s);return days!==null&&days>=0&&days<=90;}).length,labs=suppliers.filter(isAccreditedCalibrationLab).length,pct=total?Math.round(active*100/total):0;
@@ -144,7 +150,7 @@
     var visible=pageRows(rows,"suppliers");
     document.getElementById("suppliersTableBody").innerHTML=visible.length?visible.map(function(s){
       var cls=s.estado_proveedor==="Activo"?"b-ok":s.estado_proveedor==="Suspendido"?"b-danger":"b-warn",docCount=supplierDocuments(s.id_proveedor).length;
-      return "<tr><td><b>"+esc(s.codigo_interno)+"</b></td><td><div class='eq-name'>"+esc(s.razon_social)+"</div><div class='eq-sub'>"+esc(s.nombre_comercial||"")+"</div></td><td>"+esc(s.tipo_proveedor)+"</td><td>"+esc(s.ciudad||"—")+"</td><td>"+esc(s.contacto_principal_telefono||s.telefono_empresa||"—")+"</td><td>"+esc(s.email_empresa||s.contacto_principal_email||"—")+"</td><td><span class='badge "+cls+"'>"+esc(s.estado_proveedor)+"</span></td><td>"+esc(s.tiempo_respuesta_horas||"—")+(s.tiempo_respuesta_horas&&s.tiempo_respuesta_horas>72?" <span class='badge b-warn'>Norma</span>":"")+"</td>"+
+      return "<tr><td><b>"+esc(s.codigo_interno)+"</b></td><td><div class='eq-name'>"+esc(s.razon_social)+"</div><div class='eq-sub'>"+esc(s.nombre_comercial||"")+"</div></td><td>"+esc(s.tipo_proveedor)+"</td><td>"+esc(s.ciudad||"—")+"</td><td>"+esc(s.contacto_principal_telefono||s.telefono_empresa||"—")+"</td><td>"+esc(s.email_empresa||s.contacto_principal_email||"—")+"</td><td><span class='badge "+cls+"'>"+esc(s.estado_proveedor)+"</span>"+(certificationBadge(s)?'<div class="supplier-cert-badge">'+certificationBadge(s)+"</div>":"")+"</td><td>"+esc(s.tiempo_respuesta_horas||"—")+(s.tiempo_respuesta_horas&&s.tiempo_respuesta_horas>72?" <span class='badge b-warn'>Norma</span>":"")+"</td>"+
       "<td><button class=\"supplier-contact-count\" type=\"button\" data-contacts=\"" + esc(s.id_proveedor) + "\" aria-label=\"Ver " + supplierContacts(s.id_proveedor).length + " contactos\"><span class=\"ic material-symbols-rounded\">group</span>" + supplierContacts(s.id_proveedor).length + "</button></td>" +
       "<td class=\"td-actions\">"+supplierActionStack(s,docCount,"")+"</td></tr>";
     }).join(""):'<tr><td colspan="10"><div class="empty"><span class="ic material-symbols-rounded">apartment</span><h3>No hay proveedores</h3></div></td></tr>';
@@ -152,7 +158,7 @@
       cardGrid.innerHTML=visible.length?visible.map(function(s){
         var cls=s.estado_proveedor==="Activo"?"b-ok":s.estado_proveedor==="Suspendido"?"b-danger":"b-warn",docCount=supplierDocuments(s.id_proveedor).length,contactCount=supplierContacts(s.id_proveedor).length;
         return "<article class='rep-card'>"+
-          "<div class='rep-card-head'><div><span class='rep-card-pn'>"+esc(s.codigo_interno)+"</span><h3>"+esc(s.razon_social)+"</h3></div><span class='badge "+cls+"'>"+esc(s.estado_proveedor)+"</span></div>"+
+          "<div class='rep-card-head'><div><span class='rep-card-pn'>"+esc(s.codigo_interno)+"</span><h3>"+esc(s.razon_social)+"</h3></div><div class='supplier-card-state'><span class='badge "+cls+"'>"+esc(s.estado_proveedor)+"</span>"+(certificationBadge(s)?'<div class="supplier-cert-badge">'+certificationBadge(s)+"</div>":"")+"</div></div>"+
           "<dl class='rep-card-meta'>"+
             "<div><dt>Tipo / ciudad</dt><dd>"+esc(s.tipo_proveedor||"—")+" · "+esc(s.ciudad||"—")+"</dd></div>"+
             "<div><dt>Contacto</dt><dd>"+esc(s.contacto_principal_telefono||s.telefono_empresa||"—")+" · "+esc(s.email_empresa||s.contacto_principal_email||"—")+"</dd></div>"+
@@ -212,12 +218,53 @@
       return "<section class='detail-group'><h4>"+esc(group[0])+"</h4><dl>"+rows+"</dl></section>";
     }).join("");
   }
+  function supplierActiveLinkCounts(s){
+    function loadArray(key){
+      try{var value=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(value)?value:[];}catch(e){return[];}
+    }
+    var names=[s.razon_social,s.nombre_comercial].filter(Boolean).map(function(v){return String(v).trim().toLowerCase();});
+    var equipos=loadArray("cmms_biomedico_equipos_v1").filter(function(e){
+      var providerValues=[e.proveedor_id,e.proveedor,e.fabricante,e.nombre_fabricante,e.marca].map(function(v){return String(v==null?"":v).trim().toLowerCase();});
+      return providerValues.indexOf(String(s.id_proveedor).toLowerCase())>=0||providerValues.some(function(v){return names.indexOf(v)>=0});
+    }).length;
+    var repuestos=loadArray("cmms_biomedico_repuestos_v1").filter(function(r){
+      var providerValues=[r.proveedor_id,r.proveedor_id_alternativo,r.proveedor,r.fabricante].map(function(v){return String(v==null?"":v).trim().toLowerCase();});
+      return providerValues.indexOf(String(s.id_proveedor).toLowerCase())>=0||providerValues.some(function(v){return names.indexOf(v)>=0});
+    }).length;
+    var herramientas=loadArray("cmms_biomedico_herramientas_v1");
+    var calibraciones=loadArray("cmms_biomedico_calibraciones_v1");
+    var toolCal=0;
+    herramientas.forEach(function(t){
+      var values=[t.laboratorio_calibracion_id,t.proveedor_id,t.laboratorio_calibracion,t.fabricante,t.marca].map(function(v){return String(v==null?"":v).trim().toLowerCase();});
+      if(values.indexOf(String(s.id_proveedor).toLowerCase())>=0||values.some(function(v){return names.indexOf(v)>=0}))toolCal++;
+    });
+    calibraciones.forEach(function(c){
+      var values=[c.id_laboratorio,c.id_proveedor,c.laboratorio,c.nombre_laboratorio,c.proveedor].map(function(v){return String(v==null?"":v).trim().toLowerCase();});
+      if(values.indexOf(String(s.id_proveedor).toLowerCase())>=0||values.some(function(v){return names.indexOf(v)>=0}))toolCal++;
+    });
+    var contratos=contracts.filter(function(c){return c.proveedor_id===s.id_proveedor||String(c.proveedor_id||"")===String(s.id_proveedor);}).length;
+    return {equipos:equipos,repuestos:repuestos,herramientasCalibraciones:toolCal,contratos:contratos};
+  }
+
+  function supplierActiveLinks(s){
+    var counts=supplierActiveLinkCounts(s);
+    var counters=[
+      ["Equipos vinculados",counts.equipos,"handyman"],
+      ["Repuestos en catálogo",counts.repuestos,"inventory_2"],
+      ["Herramientas / Calibraciones",counts.herramientasCalibraciones,"verified"],
+      ["Contratos asociados",counts.contratos,"description"]
+    ];
+    return '<section class="detail-group supplier-link-summary"><h4>Vinculación Activa en el Sistema</h4><div class="supplier-link-grid">'+counters.map(function(item){
+      return '<article><span class="material-symbols-rounded" aria-hidden="true">'+item[2]+'</span><b>'+item[1]+'</b><small>'+esc(item[0])+'</small></article>';
+    }).join("")+'</div></section>';
+  }
+
   function openSupplierDetail(id){
     var supplier=suppliers.find(function(s){return s.id_proveedor===id;});if(!supplier)return;
     supplierDetailId=id;
     document.getElementById("supplierDetailTitle").textContent=supplier.nombre_comercial||supplier.razon_social||"Proveedor";
     document.getElementById("supplierDetailSub").textContent=(supplier.codigo_interno||"Sin código")+" · "+(supplier.estado_proveedor||"");
-    document.getElementById("supplierDetailBody").innerHTML=supplierDetailGroups(supplier);
+    document.getElementById("supplierDetailBody").innerHTML=supplierActiveLinks(supplier)+supplierDetailGroups(supplier);
     setDrawer("supplierDetailDrawerOverlay",true);
   }
   function closeSupplierDetail(){setDrawer("supplierDetailDrawerOverlay",false);supplierDetailId=null;}
@@ -249,7 +296,7 @@
   }
   function openEvaluation(){document.getElementById("evalDate").value=new Date().toISOString().slice(0,10);document.getElementById("evalObservations").value="";document.getElementById("evaluationSupplier").innerHTML=suppliers.map(function(s){return'<option value="'+esc(s.id_proveedor)+'">'+esc(s.razon_social)+"</option>";}).join("");var ov=document.getElementById("evaluationOverlay");ov.classList.add("open");ov.setAttribute("aria-hidden","false");syncBodyScroll();}
   function closeEvaluation(){var ov=document.getElementById("evaluationOverlay");ov.classList.remove("open");ov.setAttribute("aria-hidden","true");syncBodyScroll();}
-  function saveEvaluation(){var vals=["evalQuality","evalTime","evalPrice","evalSupport"].map(function(id){return Number(document.getElementById(id).value)||0;});if(vals.some(function(v){return v<1||v>5;})){toast("Todos los criterios deben estar entre 1 y 5");return;}var cal=(vals[0]*0.4)+(vals[1]*0.3)+(vals[2]*0.2)+(vals[3]*0.1);evaluations.push({id_evaluacion:uuid(),proveedor_id:document.getElementById("evaluationSupplier").value,fecha:document.getElementById("evalDate").value,calificacion:cal,evaluador:"Administrador",observaciones:document.getElementById("evalObservations").value.trim()});var s=suppliers.find(function(x){return x.id_proveedor===document.getElementById("evaluationSupplier").value;});if(s){s.calificacion_proveedor=cal;s.fecha_ultima_evaluacion=document.getElementById("evalDate").value;}saveAll();closeEvaluation();renderSuppliers();renderEvaluations();toast("Evaluación registrada");}
+  function saveEvaluation(){var vals=["evalQuality","evalTime","evalPrice","evalSupport"].map(function(id){return Number(document.getElementById(id).value)||0;});if(vals.some(function(v){return v<1||v>5;})){toast("Todos los criterios deben estar entre 1 y 5");return;}var cal=(vals[0]*0.4)+(vals[1]*0.3)+(vals[2]*0.2)+(vals[3]*0.1);evaluations.push({id_evaluacion:uuid(),proveedor_id:document.getElementById("evaluationSupplier").value,fecha:document.getElementById("evalDate").value,calificacion:cal,evaluador:"Administrador",observaciones:document.getElementById("evalObservations").value.trim()});var s=suppliers.find(function(x){return x.id_proveedor===document.getElementById("evaluationSupplier").value;});var markedCritical=false;if(s){s.calificacion_proveedor=cal;s.fecha_ultima_evaluacion=document.getElementById("evalDate").value;if(cal<2.5&&window.confirm("La calificación promedio ("+cal.toFixed(2)+") está en nivel Crítico (< 2.5). ¿Deseas pasar al proveedor a estado 'En_evaluacion'?")){s.estado_proveedor="En_evaluacion";markedCritical=true;}}saveAll();closeEvaluation();renderSuppliers();renderEvaluations();toast(markedCritical?"Proveedor marcado En evaluación por desempeño crítico":"Evaluación registrada");}
   function openEvaluationSettings(){document.getElementById("acceptableThreshold").value=thresholds.acceptable;document.getElementById("optimalThreshold").value=thresholds.optimal;var ov=document.getElementById("evaluationSettingsOverlay");ov.classList.add("open");ov.setAttribute("aria-hidden","false");syncBodyScroll();}
   function closeEvaluationSettings(){var ov=document.getElementById("evaluationSettingsOverlay");ov.classList.remove("open");ov.setAttribute("aria-hidden","true");syncBodyScroll();}
   function saveEvaluationSettings(){var acceptable=Number(document.getElementById("acceptableThreshold").value),optimal=Number(document.getElementById("optimalThreshold").value);if(!Number.isFinite(acceptable)||!Number.isFinite(optimal)||acceptable<1||optimal>5||acceptable>=optimal){toast("El límite Aceptable debe ser menor que el límite Óptimo, entre 1 y 5");return;}var updated={acceptable:acceptable,optimal:optimal};try{localStorage.setItem(THRESHOLD_KEY,JSON.stringify(updated));}catch(e){toast("No se pudieron guardar los límites en este navegador");return;}thresholds=updated;closeEvaluationSettings();renderThresholdLegend();renderEvaluations();toast("Límites del semáforo actualizados");}
@@ -511,7 +558,7 @@
     function handleSupplierAction(e){
       var d=e.target.closest("[data-sdetail]"),ed=e.target.closest("[data-sedit]"),docs=e.target.closest("[data-sdocs]"),dis=e.target.closest("[data-sdisable]"),co=e.target.closest("[data-scontracts]"),contactsBtn=e.target.closest("[data-contacts]");
       if(contactsBtn)return openContacts(contactsBtn.getAttribute("data-contacts"));
-      if(d)return openSupplierDetail(d.getAttribute("data-sdetail"));if(ed)return openSupplier(ed.getAttribute("data-sedit"));if(docs)return openSupplierDocuments(docs.getAttribute("data-sdocs"));if(dis){var s=suppliers.find(function(x){return x.id_proveedor===dis.getAttribute("data-sdisable");});if(s){s.estado_proveedor="Inactivo";saveAll();renderSuppliers();toast("Proveedor desactivado");}}if(co){document.querySelector('[data-tab="contratos"]').click();document.getElementById("contractSupplierFilter").value=co.getAttribute("data-scontracts");renderContracts();}
+      if(d)return openSupplierDetail(d.getAttribute("data-sdetail"));if(ed)return openSupplier(ed.getAttribute("data-sedit"));if(docs)return openSupplierDocuments(docs.getAttribute("data-sdocs"));if(dis){var s=suppliers.find(function(x){return x.id_proveedor===dis.getAttribute("data-sdisable");});if(s){var links=supplierActiveLinkCounts(s);var total=links.equipos+links.repuestos+links.herramientasCalibraciones+links.contratos;if(total>0&&!window.confirm("Este proveedor tiene vínculos activos ("+links.equipos+" equipos, "+links.repuestos+" repuestos, "+links.herramientasCalibraciones+" calibraciones, "+links.contratos+" contratos). ¿Confirmas desactivarlo?"))return;s.estado_proveedor="Inactivo";saveAll();renderSuppliers();toast("Proveedor desactivado");}}if(co){document.querySelector('[data-tab="contratos"]').click();document.getElementById("contractSupplierFilter").value=co.getAttribute("data-scontracts");renderContracts();}
     }
     document.getElementById("suppliersTableBody").addEventListener("click",handleSupplierAction);
     var suppliersCardGrid=document.getElementById("suppliersCardGrid");

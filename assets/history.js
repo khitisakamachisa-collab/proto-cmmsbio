@@ -36,6 +36,18 @@ function historyNowStamp() {
 
 const CHANGELOG = [
   {
+    version: "0.6.9",
+    date: "2027-01-01",
+    title: "Proveedores: Vencimiento, evaluación crítica y Vinculación Activa",
+    changes: [
+      "Tipo: Micro-ajustes operativos.",
+      "Listado de proveedores muestra badge rojo por certificación vencida y badge ámbar dentro de los próximos 60 días.",
+      "La evaluación crítica con promedio menor a 2.5 permite marcar automáticamente al proveedor En_evaluacion tras confirmación.",
+      "El detalle incluye Vinculación Activa con equipos, repuestos, herramientas/calibraciones y contratos asociados.",
+      "La desactivación advierte sobre vínculos activos y exige confirmación del usuario."
+    ]
+  },
+  {
     version: "0.6.8",
     date: "2026-12-31",
     title: "Herramientas: Disponibles ahora y alertas de préstamo vencido",
@@ -522,6 +534,12 @@ let historyFilter = "todos";
 /* ---------- Persistencia ---------- */
 function histSeed() {
   return [
+    {
+      id: historyUuid(), type: "system", at: "2027-01-01T04:18:24",
+      title: "Proveedores: Badges de vencimiento y Vinculación Activa v0.6.9",
+      detail: "Versión 0.6.9 · Proveedores incorpora alertas de certificación, confirmación de estado En_evaluacion ante desempeño crítico menor a 2.5 y resumen de vinculación activa en detalle.",
+      icon: "apartment"
+    },
     {
       id: historyUuid(), type: "system", at: "2026-12-31T23:47:44",
       title: "Herramientas: Disponibles ahora y préstamos vencidos v0.6.8",
