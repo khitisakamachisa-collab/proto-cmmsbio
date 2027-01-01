@@ -36,6 +36,19 @@ function historyNowStamp() {
 
 const CHANGELOG = [
   {
+    version: "0.6.6",
+    date: "2026-12-31",
+    title: "Estándar global de acciones y separación de calibraciones de equipos",
+    changes: [
+      "Tipo: Corrección visual y técnica.",
+      "Equipos consolida Historial (`history`) al final de la fila superior de acciones específicas, junto a Documentos, Fotos y Etiqueta QR.",
+      "La fila inferior de Acciones conserva únicamente los 3 botones CRUD universales: Ver detalle (`visibility`), Editar (`edit`) y Eliminar (`delete`).",
+      "Historial.html filtra calibraciones de herramientas y acepta solo registros explícitamente vinculados a equipos por ambito, id_equipo o código existente en el catálogo de Equipos.",
+      "AGENTS.md documenta la estructura obligatoria de `.row-actions-stack` con dos `.action-line`.",
+      "Se eliminó el archivo temporal `.github.txt.kate-swp` y se ignorarán archivos temporales `*.kate-swp`."
+    ]
+  },
+  {
     version: "0.6.5",
     date: "2026-12-30",
     title: "Equipos: Criticidad (Anexo 12) e Historial (Hoja de Vida Anexo 7)",
@@ -485,6 +498,12 @@ let historyFilter = "todos";
 /* ---------- Persistencia ---------- */
 function histSeed() {
   return [
+    {
+      id: historyUuid(), type: "system", at: "2026-12-31T21:17:37",
+      title: "Acciones globales v0.6.6 e historial de equipos filtrado",
+      detail: "Versión 0.6.6 · Equipos mueve Historial (`history`) a la fila superior de acciones específicas y deja la fila inferior con solo Ver, Editar y Eliminar. Historial normaliza calibraciones únicamente cuando están vinculadas a equipos mediante ambito equipo, id_equipo o código registrado; las calibraciones exclusivas de herramientas quedan excluidas.",
+      icon: "history"
+    },
     {
       id: historyUuid(), type: "system", at: "2026-12-30T22:48:30",
       title: "Criticidad Anexo 12 e Historial Hoja de Vida v0.6.5",
@@ -1077,7 +1096,7 @@ function renderUsageRules() {
         '<h4>A. Estructura estándar</h4>' +
         '<ol class="usage-list"><li>Título de página y botón help de ayuda contextual: drawer rápido o página dedicada.</li><li>Cuatro tarjetas KPI con métricas de la entidad.</li><li>Filtros y buscador.</li><li>Acciones globales: Nuevo, Importar y Exportar.</li><li>Tabla con columnas de datos y Acciones.</li><li>Paginación al pie de la tabla.</li></ol>' +
         '<h4>B. Orden de acciones por fila</h4>' +
-        '<ol class="usage-list"><li>Ver: abre siempre el drawer derecho sin perder el contexto de la tabla.</li><li>Editar o registrar: abre un modal o formulario enfocado.</li><li>Documentos: clip con contador solo cuando hay archivos; abre GestorDocumentos.</li><li>Eliminar o dar de baja: solicita confirmación centrada y exige respaldo documental (p. ej., Estado C, Hoja de Vida, Anexo 7).</li></ol>' +
+        '<ol class="usage-list"><li>La fila superior contiene acciones específicas/contextuales del módulo en una pila `.row-actions-stack` con máximo 4 iconos según aplique.</li><li>La fila inferior es universal y fija: Ver detalle (`visibility`) · Editar (`edit`) · Eliminar (`delete`) en este orden.</li><li>Ver: abre siempre el drawer derecho sin perder el contexto de la tabla.</li><li>Editar o registrar: abre un modal o formulario enfocado.</li><li>Documentos: clip con contador solo cuando hay archivos; abre GestorDocumentos.</li><li>Eliminar o dar de baja: solicita confirmación centrada y exige respaldo documental (p. ej., Estado C, Hoja de Vida, Anexo 7).</li></ol>' +
         '<h4>C. Identificación visual de activos físicos</h4>' +
         '<ul class="usage-list"><li>Código QR o de barras opcional.</li><li>Fotografía principal.</li><li>Etiqueta de placa opcional.</li><li>En <b>Ver Detalle</b> estos medios no se muestran ni duplican: usan Documentos, Fotos o QR/Identificación en Acciones.</li></ul>' +
         '<h4>D. Regla de paginación</h4>' +

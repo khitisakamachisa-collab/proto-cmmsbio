@@ -69,11 +69,31 @@
     });
   }
   function normalizarCalibraciones() {
-    return loadArray("cmms_biomedico_calibraciones_v1").map(function (r, i) {
+    var equipos = loadArray("cmms_biomedico_equipos_v1");
+    var equipoIds = {};
+    var equipoCodigos = {};
+    equipos.forEach(function (equipo) {
+      if (equipo.id_equipo != null) equipoIds[String(equipo.id_equipo)] = true;
+      ["codigo_interno","equipo_codigo","codigo_equipo","codigo"].forEach(function (key) {
+        if (equipo[key]) equipoCodigos[String(equipo[key])] = true;
+      });
+    });
+    return loadArray("cmms_biomedico_calibraciones_v1").filter(function (r) {
+      var ambito = String(r.ambito || "").toLowerCase();
+      if (ambito && ambito !== "equipo") return false;
+
+      var idEquipo = r.id_equipo != null ? String(r.id_equipo) : "";
+      var codigoEquipo = r.codigo_interno || r.equipo_codigo || r.codigo_equipo || "";
+      var vinculacionPorAmbito = ambito === "equipo";
+      var vinculacionPorId = idEquipo && equipoIds[idEquipo];
+      var vinculacionPorCodigo = codigoEquipo && equipoCodigos[String(codigoEquipo)];
+
+      return vinculacionPorAmbito || vinculacionPorId || vinculacionPorCodigo;
+    }).map(function (r, i) {
       return {
         id_evento:r.id_calibracion || r.id || ("cal-real-"+i),
-        codigo_interno:r.codigo_interno || r.codigo_herramienta || r.codigo || "",
-        nombre_equipo:r.nombre_herramienta || r.nombre_equipo || "",
+        codigo_interno:r.codigo_interno || r.equipo_codigo || r.codigo_equipo || r.codigo || "",
+        nombre_equipo:r.nombre_equipo || r.equipo_nombre || "",
         tipo_evento:"Calibración",
         subtipo:r.tipo_calibracion || r.norma_aplicada || "Calibración",
         fecha:r.fecha_emision || r.fecha || r.creado_en || "",

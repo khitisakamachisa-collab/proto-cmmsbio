@@ -320,12 +320,12 @@ function renderTable() {
         '<button class="icon-btn doc-action" type="button" data-action="docs" data-id="' + id + '" title="Documentos (' + docCount + ')" aria-label="Documentos: ' + docCount + '"><span class="ic material-symbols-rounded" aria-hidden="true">attach_file</span>' + (docCount ? '<span class="doc-badge">' + docCount + "</span>" : "") + "</button>" +
         '<button class="icon-btn doc-action" type="button" data-action="photos" data-id="' + id + '" title="Fotos (' + photoCount + ')" aria-label="Fotos: ' + photoCount + '"><span class="ic material-symbols-rounded" aria-hidden="true">photo_camera</span>' + (photoCount ? '<span class="doc-badge">' + photoCount + "</span>" : "") + "</button>" +
         '<button class="icon-btn" type="button" data-action="qr" data-id="' + id + '" title="Etiqueta QR" aria-label="Etiqueta QR"><span class="ic material-symbols-rounded" aria-hidden="true">qr_code_2</span></button>' +
+        '<a class="icon-btn" href="Historial.html?equipo=' + encodeURIComponent(e.codigo_interno || "") + '" title="Ver historial" aria-label="Ver historial"><span class="ic material-symbols-rounded" aria-hidden="true">history</span></a>' +
       '</div>' +
       '<div class="action-line">' +
         '<button class="icon-btn" type="button" data-action="view" data-id="' + id + '" title="Ver detalle" aria-label="Ver detalle">' + ICONS.eye + '</button>' +
         '<button class="icon-btn" type="button" data-action="edit" data-id="' + id + '" title="Editar" aria-label="Editar">' + ICONS.pencil + '</button>' +
         '<button class="icon-btn danger" type="button" data-action="delete" data-id="' + id + '" title="Eliminar" aria-label="Eliminar">' + ICONS.trash + '</button>' +
-        '<a class="icon-btn" href="Historial.html?equipo=' + encodeURIComponent(e.codigo_interno || "") + '" title="Ver historial" aria-label="Ver historial"><span class="ic material-symbols-rounded" aria-hidden="true">history</span></a>' +
       '</div></div>';
   }
 
