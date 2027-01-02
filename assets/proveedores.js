@@ -15,6 +15,47 @@
   var pagers={suppliers:null,evaluations:null,contracts:null};
   var quickFilter="all";
   var supplierViewMode="tabla";
+  var supplierDictionaryFilter="todos";
+  var supplierDictionaryRows=[
+    ["id_proveedor","UUID","Sí","PK","Identificador único del proveedor","UUID generado","Operación"],
+    ["codigo_interno","VARCHAR(20)","Sí","UNIQUE","Código comercial interno","PRO-NNN","Operación"],
+    ["tipo_proveedor","ENUM","Sí","","Tipo de proveedor","Fabricante · Importador · Distribuidor · Servicio_técnico · Laboratorio_calibracion · Proveedor_repuestos · Proveedor_herramientas · Multi_servicio","Operación"],
+    ["razon_social","VARCHAR","Sí","","Razón social legal","Texto","Operación"],
+    ["nombre_comercial","VARCHAR","No","","Nombre comercial","Texto","Operación"],
+    ["nit","VARCHAR","No","","Número de identificación tributaria","Texto","Operación"],
+    ["pais_origen","VARCHAR","No","","País de origen","Texto","Operación"],
+    ["ciudad","VARCHAR","No","","Ciudad de operación","Texto","Operación"],
+    ["departamento","VARCHAR","No","","Departamento de operación","Texto","Operación"],
+    ["direccion","VARCHAR","No","","Dirección física","Texto","Operación"],
+    ["registro_agemed","VARCHAR","No","","Registro autorizado ante AGEMED","Texto · vigente recomendado","Operación"],
+    ["actividad_autorizada_agemed","VARCHAR","No","","Alcance autorizado AGEMED","Texto","Operación"],
+    ["certificacion_iso_13485","BOOLEAN","No","","Certificación ISO 13485","Sí / No","Operación"],
+    ["certificacion_iso_9001","BOOLEAN","No","","Certificación ISO 9001","Sí / No","Operación"],
+    ["acreditacion_lab_calibracion","VARCHAR","No","","Acreditación de laboratorio","Código IBMETRO u otro acreditado","Operación"],
+    ["alcance_acreditacion","VARCHAR","No","","Equipos cubiertos por acreditación","Texto","Operación"],
+    ["fecha_vencimiento_certificaciones","DATE","No","","Vencimiento de certificaciones","Alerta ≤ 60d","Operación"],
+    ["ofrece_equipos_nuevos","BOOLEAN","No","","Oferta de equipos nuevos","Sí / No","Operación"],
+    ["ofrece_repuestos","BOOLEAN","No","","Oferta de repuestos","Sí / No","Operación"],
+    ["ofrece_herramientas","BOOLEAN","No","","Oferta de herramientas","Sí / No","Operación"],
+    ["ofrece_mantenimiento","BOOLEAN","No","","Oferta de mantenimiento","Sí / No","Operación"],
+    ["ofrece_calibracion","BOOLEAN","No","","Oferta de calibración","Sí / No","Operación"],
+    ["tiempo_respuesta_horas","INTEGER","No","","Tiempo máximo de respuesta","Horas","Operación"],
+    ["calificacion_proveedor","DECIMAL(3,2)","No","","Calificación consolidada","1.00–5.00","Operación"],
+    ["estado_proveedor","ENUM","Sí","","Estado de la relación comercial","Activo · Inactivo · En_evaluacion · Suspendido","Operación"],
+    ["creado_en","TIMESTAMP","No","Aud.","Fecha automática de creación","ISO local","Operación"],
+    ["actualizado_en","TIMESTAMP","No","Aud.","Fecha automática de actualización","ISO local","Operación"],
+    ["creado_por","UUID","No","Aud.","Usuario creador","UUID local","Operación"],
+    ["id_evaluacion","UUID","Sí","PK","Identificador de evaluación","UUID generado","EvaluacionProveedor"],
+    ["proveedor_id","UUID","Sí","FK","Proveedor evaluado","cmms_biomedico_proveedores_v1","EvaluacionProveedor"],
+    ["fecha_evaluacion","DATE","Sí","","Fecha de evaluación","AAAA-MM-DD","EvaluacionProveedor"],
+    ["calidad","INTEGER","Sí","","Calidad del servicio","1–5 · peso 40%","EvaluacionProveedor"],
+    ["tiempo_respuesta","INTEGER","Sí","","Tiempo de respuesta","1–5 · peso 30%","EvaluacionProveedor"],
+    ["precio","INTEGER","Sí","","Precio","1–5 · peso 20%","EvaluacionProveedor"],
+    ["soporte_tecnico","INTEGER","Sí","","Soporte técnico","1–5 · peso 10%","EvaluacionProveedor"],
+    ["calificacion_ponderada","DECIMAL(3,2)","Sí","","Promedio ponderado","< 2.5 dispara sugerencia En_evaluacion","EvaluacionProveedor"],
+    ["evaluador","VARCHAR","Sí","","Responsable de evaluación","Texto / UUID","EvaluacionProveedor"],
+    ["observaciones","TEXT","No","","Observaciones de desempeño","Texto","EvaluacionProveedor"]
+  ];
 
   function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
   function uuid(){return window.crypto&&crypto.randomUUID?crypto.randomUUID(): "PRO-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9);}
@@ -541,11 +582,41 @@
     if(!file||typeof XLSX==="undefined")return;var reader=new FileReader();reader.onload=function(e){try{var wb=XLSX.read(e.target.result,{type:"array"}),ws=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(ws,{defval:""});var count=0;rows.forEach(function(r){var s={};Object.keys(r).forEach(function(k){var key=k.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"");s[key]=r[k];});if(!s.razon_social&&!s.nombre_comercial)return;s.id_proveedor=s.id_proveedor||uuid();s.codigo_interno=s.codigo_interno||("PRO-"+String(suppliers.length+1).padStart(3,"0"));s.estado_proveedor=s.estado_proveedor||"Activo";["certificacion_iso_13485","certificacion_iso_9001","representante_marca_certificado","ofrece_equipos_nuevos","ofrece_repuestos","ofrece_herramientas","ofrece_mantenimiento","ofrece_calibracion"].forEach(function(k){if(typeof s[k]==="string")s[k]=["sí","si","true","1"].indexOf(s[k].toLowerCase())>=0;});s.creado_en=s.creado_en||now();s.actualizado_en=now();s.creado_por=s.creado_por||"00000000-0000-4000-8000-000000000001";var idx=suppliers.findIndex(function(x){return x.codigo_interno===s.codigo_interno||x.nit&&s.nit&&x.nit===s.nit;});if(idx>=0)suppliers[idx]=Object.assign(suppliers[idx],s);else suppliers.push(s);count++;});saveAll();fillFilters();renderSuppliers();toast(count+" proveedores importados");}catch(e){toast("No se pudo importar el archivo");}};reader.readAsArrayBuffer(file);
   }
 
+  function supplierDictionaryGroup(row){
+    var phase=row[6];
+    if(phase==="EvaluacionProveedor")return "EvaluacionProveedor";
+    var field=row[0];
+    if(field==="creado_en"||field==="actualizado_en"||field==="creado_por")return "Auditoría";
+    if(["registro_agemed","actividad_autorizada_agemed","certificacion_iso_13485","certificacion_iso_9001","acreditacion_lab_calibracion","alcance_acreditacion","fecha_vencimiento_certificaciones"].indexOf(field)>=0)return "Certificaciones";
+    if(["ofrece_equipos_nuevos","ofrece_repuestos","ofrece_herramientas","ofrece_mantenimiento","ofrece_calibracion","tiempo_respuesta_horas","calificacion_proveedor","estado_proveedor"].indexOf(field)>=0)return "Alcance";
+    return "Identificación";
+  }
+  function renderSupplierDictionary(){
+    var groups=[
+      {key:"todos",label:"Todos",count:supplierDictionaryRows.length},
+      {key:"Identificación",label:"Proveedor · Identificación",count:supplierDictionaryRows.filter(function(r){return supplierDictionaryGroup(r)==="Identificación";}).length},
+      {key:"Certificaciones",label:"Proveedor · Certificaciones y AGEMED",count:supplierDictionaryRows.filter(function(r){return supplierDictionaryGroup(r)==="Certificaciones";}).length},
+      {key:"Alcance",label:"Proveedor · Alcance y Desempeño",count:supplierDictionaryRows.filter(function(r){return supplierDictionaryGroup(r)==="Alcance";}).length},
+      {key:"EvaluacionProveedor",label:"EvaluacionProveedor",count:supplierDictionaryRows.filter(function(r){return supplierDictionaryGroup(r)==="EvaluacionProveedor";}).length},
+      {key:"Auditoría",label:"Auditoría",count:supplierDictionaryRows.filter(function(r){return supplierDictionaryGroup(r)==="Auditoría";}).length}
+    ];
+    document.getElementById("supplierDictGroups").innerHTML=groups.map(function(g){
+      return '<button class="gchip '+(supplierDictionaryFilter===g.key?"active":"")+'" type="button" data-supplier-dict-group="'+g.key+'">'+g.label+" <span>"+g.count+"</span></button>";
+    }).join("");
+    var rows=supplierDictionaryFilter==="todos"?supplierDictionaryRows:supplierDictionaryRows.filter(function(r){return supplierDictionaryGroup(r)===""+supplierDictionaryFilter;});
+    document.getElementById("supplierDictionaryBody").innerHTML=rows.map(function(r){
+      return "<tr><td><b>"+esc(r[0])+"</b></td><td>"+esc(r[1])+"</td><td>"+esc(r[2])+"</td><td>"+esc(r[3])+"</td><td>"+esc(r[4])+"</td><td>"+esc(r[5])+"</td><td>"+esc(r[6])+"</td></tr>";
+    }).join("");
+  }
+
   document.addEventListener("DOMContentLoaded",function(){
     pagers.suppliers=window.CMMS_Pagination.create("suppliersPagination",renderSuppliers);
     pagers.evaluations=window.CMMS_Pagination.create("evaluationsPagination",renderEvaluations);
     pagers.contracts=window.CMMS_Pagination.create("contractsPagination",renderContracts);
     loadThresholds();load();fillFilters();renderThresholdLegend();renderSuppliers();renderEvaluations();renderContracts();
+    renderSupplierDictionary();
+    document.getElementById("supplierDictGroups").addEventListener("click",function(e){var b=e.target.closest("[data-supplier-dict-group]");if(!b)return;supplierDictionaryFilter=b.getAttribute("data-supplier-dict-group");renderSupplierDictionary();});
+    var developer=false;["cmms_biomedico_cuenta","cmms_biomedico_rol","cmms_biomedico_modo","cmms_biomedico_role"].forEach(function(k){try{if(/desarrollador|developer/i.test(localStorage.getItem(k)||""))developer=true;}catch(e){}});document.getElementById("supplierDeveloperPanel").hidden=!developer;
     ["supplierSearch","supplierTypeFilter","supplierCityFilter","supplierStateFilter","supplierDateFrom","supplierDateTo"].forEach(function(id){var el=document.getElementById(id);el.addEventListener(el.tagName==="SELECT"||el.type==="date"?"change":"input",function(){quickFilter="all";pagers.suppliers.reset();renderSuppliers();});});
     document.getElementById("supplierStats").addEventListener("click",function(e){var button=e.target.closest("[data-supplier-quick]");if(button)applySupplierQuickFilter(button.getAttribute("data-supplier-quick"));});
     ["evaluationSearch","evaluationStateFilter","evaluationDateFrom","evaluationDateTo"].forEach(function(id){var el=document.getElementById(id);el.addEventListener(el.tagName==="SELECT"||el.type==="date"?"change":"input",function(){pagers.evaluations.reset();renderEvaluations();});});

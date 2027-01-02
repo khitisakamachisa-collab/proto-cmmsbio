@@ -133,7 +133,10 @@
             <section class="form-section" data-contract-section-panel="sla"><h3>Cobertura y SLA</h3><div class="form-grid">
               <div class="field"><label for="contractResponse">SLA respuesta (horas)</label><input class="input" id="contractResponse" type="number" min="0" step="1" required></div>
               <div class="field"><label for="contractUptime">SLA uptime (%)</label><input class="input" id="contractUptime" type="number" min="0" max="100" step="0.1" required></div>
-              <div class="field full"><label>Equipos biomédicos cubiertos</label><div class="contract-equipment-grid" id="contractEquipmentGrid"></div></div>
+              <div class="field full"><label>Equipos biomédicos cubiertos</label>
+                <div class="contract-equipment-summary" id="contractEquipmentSummary">Ningún equipo seleccionado</div>
+                <button class="btn" id="openContractEquipmentPickerBtn" type="button"><span class="ic material-symbols-rounded" aria-hidden="true">playlist_add_check</span>Seleccionar Equipos</button>
+              </div>
             </div></section>
             <section class="form-section" data-contract-section-panel="auditoria"><h3>Auditoría</h3><div class="form-grid">
               <div class="field"><label>Creado en</label><input class="input" id="contractCreatedAt" readonly></div>
@@ -154,6 +157,21 @@
     <div class="drawer-body" id="contractDetailBody"></div>
     <div class="drawer-foot"><button class="btn" type="button" data-close-contract-detail>Cerrar</button></div>
   </aside>
+</div>
+
+<div class="overlay contract-picker-overlay" id="contractEquipmentPickerOverlay" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="contractEquipmentPickerTitle">
+    <div class="modal-head"><div><h2 class="modal-title" id="contractEquipmentPickerTitle">Seleccionar Equipos Cubiertos</h2><div class="modal-sub">Busca por código interno, nombre, marca o servicio</div></div><button class="icon-btn" type="button" data-close-contract-equipment-picker aria-label="Cerrar"><span class="material-symbols-rounded">close</span></button></div>
+    <div class="modal-body" style="overflow:hidden">
+      <div class="contract-picker-tools">
+        <div class="search"><span class="ic material-symbols-rounded" aria-hidden="true">search</span><input class="input" id="contractEquipmentSearch" type="search" placeholder="Buscar equipo…"></div>
+        <div class="group-chips" aria-label="Filtro de equipos"><button class="gchip active" type="button" data-equipment-picker-chip="todos">Todos</button><button class="gchip" type="button" data-equipment-picker-chip="seleccionados">Solo seleccionados (<span id="pickerSelectedCountChip">0</span>)</button></div>
+        <div class="contract-picker-buttons"><button class="btn" id="selectVisibleEquipmentsBtn" type="button">Seleccionar visibles</button><button class="btn" id="clearEquipmentSelectionBtn" type="button">Limpiar selección</button></div>
+      </div>
+      <div class="contract-equipment-picker-list" id="contractEquipmentPickerList"></div>
+    </div>
+    <div class="modal-foot"><div class="result-count" id="contractEquipmentPickerCounter">0 equipos seleccionados</div><div class="modal-foot-actions"><button class="btn" type="button" data-close-contract-equipment-picker>Cancelar</button><button class="btn primary" id="applyContractEquipmentSelection" type="button">Aplicar selección</button></div></div>
+  </div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

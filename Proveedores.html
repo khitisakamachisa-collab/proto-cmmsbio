@@ -30,6 +30,7 @@
       <button class="tab active" type="button" data-tab="listado" role="tab" aria-selected="true"><span class="ic material-symbols-rounded" aria-hidden="true">apartment</span>Listado de Proveedores</button>
       <button class="tab" type="button" data-tab="evaluacion" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">star</span>Evaluación de Desempeño</button>
       <button class="tab" type="button" data-tab="contratos" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">description</span>Contratos Asociados</button>
+      <button class="tab" type="button" data-tab="diccionario" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">menu_book</span>Diccionario de Datos</button>
     </div>
 
     <section class="tab-panel" data-panel="listado">
@@ -88,6 +89,19 @@
       </div>
       <div class="card"><div class="table-wrap"><table class="data suppliers-table"><thead><tr><th>N° Contrato</th><th>Tipo</th><th>Proveedor</th><th>Fecha Inicio</th><th>Fecha Fin</th><th>Estado</th><th>Monto (Bs)</th><th class="th-actions">Acciones</th></tr></thead><tbody id="contractsTableBody"></tbody></table></div></div>
       <div class="pagination" id="contractsPagination"></div>
+    </section>
+
+    <section class="tab-panel" data-panel="diccionario" hidden>
+      <div class="dict-toolbar" id="supplierDictChips">
+        <div class="group-chips" id="supplierDictGroups"></div>
+      </div>
+      <div class="card"><div class="table-wrap"><table class="data"><thead><tr><th>Campo</th><th>Tipo</th><th>Obligatorio</th><th>Clave</th><th>Descripción</th><th>Valores / regla</th><th>Fase</th></tr></thead><tbody id="supplierDictionaryBody"></tbody></table></div></div>
+      <div class="guide-card span-2" id="supplierDeveloperPanel" style="margin-top:12px" hidden>
+        <h3>Modo Desarrollador · Proveedores</h3>
+        <p><b>Bitácora local:</b> cambios y auditoría permanecen en los registros <code>creado_en</code>, <code>actualizado_en</code> y <code>creado_por</code>.</p>
+        <p><b>Lógica técnica:</b> proveedores usan <code>cmms_biomedico_proveedores_v1</code>, evaluaciones <code>cmms_biomedico_evaluaciones_proveedores_v1</code>, contactos <code>cmms_biomedico_contactos_proveedores_v1</code>, documentos <code>cmms_biomedico_documentos_proveedores_v1</code> y contratos <code>cmms_biomedico_contratos_v1</code>.</p>
+        <p><b>Notas futuras:</b> migrar evaluaciones y contactos a entidades relacionales normalizadas y formalizar inmutabilidad de documentos y auditoría.</p>
+      </div>
     </section>
   </main>
 </div>

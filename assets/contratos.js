@@ -9,6 +9,9 @@
   var contracts = [], suppliers = [], equipments = [], documents = [];
   var thresholds = { critical: 30, alert: 60 };
   var viewMode = "tabla", quickChip = "todos", editingId = null;
+  var draftSelectedEquipments = [];
+  var pickerWorkingSet = [];
+  var equipmentPickerChip = "todos";
 
   function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   function uuid() { return window.crypto && crypto.randomUUID ? crypto.randomUUID() : "CTR-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8); }
@@ -201,10 +204,47 @@
 
   function fillSuppliers() { document.getElementById("contractSupplier").innerHTML='<option value="">Seleccionar proveedor</option>'+suppliers.map(function(s){return '<option value="'+esc(s.id_proveedor)+'">'+esc(s.razon_social||s.nombre_comercial||"Proveedor")+"</option>";}).join(""); }
   function fillEquipment(selected) {
-    document.getElementById("contractEquipmentGrid").innerHTML=equipments.length?equipments.map(function(e){
-      var id=e.id_equipo||e.codigo_interno,checked=selected.indexOf(id)>=0;
-      return '<label><input type="checkbox" value="'+esc(id)+'" '+(checked?"checked":"")+'> <span>'+esc((e.codigo_interno||"Sin código")+" · "+(e.nombre_equipo||"Equipo"))+"</span></label>";
-    }).join(""):'<p class="cell-muted">No hay equipos registrados.</p>';
+    draftSelectedEquipments=Array.isArray(selected)?selected.slice():[];
+    renderEquipmentSummary();
+  }
+  function renderEquipmentSummary(){
+    var ids=draftSelectedEquipments;
+    var summary=document.getElementById("contractEquipmentSummary");
+    if(!ids.length){summary.textContent="Ningún equipo seleccionado";return;}
+    var chips=ids.slice(0,3).map(function(id){
+      var e=equipments.find(function(x){return x.id_equipo===id||x.codigo_interno===id;});
+      return '<span class="chip">'+esc(e&&e.codigo_interno?e.codigo_interno:String(id))+"</span>";
+    }).join("");
+    summary.innerHTML='<b>'+ids.length+' equipo'+(ids.length===1?"":"s")+' seleccionado'+(ids.length===1?"":"s")+"</b> "+chips+(ids.length>3?' <span class="chip">+'+(ids.length-3)+" más</span>":"");
+  }
+  function openEquipmentPicker(){
+    pickerWorkingSet=draftSelectedEquipments.slice();
+    equipmentPickerChip="todos";
+    document.getElementById("contractEquipmentSearch").value="";
+    document.querySelectorAll("[data-equipment-picker-chip]").forEach(function(b){b.classList.toggle("active",b.getAttribute("data-equipment-picker-chip")==="todos");});
+    renderEquipmentPicker();
+    document.getElementById("contractEquipmentPickerOverlay").classList.add("open");
+    document.getElementById("contractEquipmentPickerOverlay").setAttribute("aria-hidden","false");
+  }
+  function closeEquipmentPicker(){
+    document.getElementById("contractEquipmentPickerOverlay").classList.remove("open");
+    document.getElementById("contractEquipmentPickerOverlay").setAttribute("aria-hidden","true");
+  }
+  function equipmentId(e){return e.id_equipo||e.codigo_interno||"";}
+  function renderEquipmentPicker(){
+    var q=(document.getElementById("contractEquipmentSearch").value||"").trim().toLowerCase();
+    var rows=equipments.filter(function(e){
+      var hay=[e.codigo_interno,e.nombre_equipo,e.marca,e.modelo,e.area_servicio,e.servicio].join(" ").toLowerCase();
+      if(q&&!hay.includes(q))return false;
+      if(equipmentPickerChip==="seleccionados")return pickerWorkingSet.indexOf(equipmentId(e))>=0;
+      return true;
+    });
+    document.getElementById("pickerSelectedCountChip").textContent=pickerWorkingSet.length;
+    document.getElementById("contractEquipmentPickerCounter").textContent=pickerWorkingSet.length+" equipo"+(pickerWorkingSet.length===1?"":"s")+" seleccionado"+(pickerWorkingSet.length===1?"":"s");
+    document.getElementById("contractEquipmentPickerList").innerHTML=rows.length?rows.map(function(e){
+      var id=equipmentId(e),checked=pickerWorkingSet.indexOf(id)>=0;
+      return '<label class="contract-equipment-picker-item"><input type="checkbox" value="'+esc(id)+'" '+(checked?"checked":"")+'> <b class="mono">'+esc(e.codigo_interno||"Sin código")+'</b><span><b>'+esc(e.nombre_equipo||"Equipo")+'</b><br><small class="cell-muted">'+esc((e.marca||"")+((e.marca&&e.modelo)?" / ":"")+(e.modelo||""))+'</small></span><span class="cell-muted">'+esc(e.area_servicio||e.servicio||"—")+"</span></label>";
+    }).join(""):'<div class="empty"><span class="ic material-symbols-rounded">search_off</span><h3>No se encontraron equipos</h3></div>';
   }
   function openForm(id) {
     var c=id?contracts.find(function(x){return (x.id_contrato||x.numero_contrato)===id;}):null;
@@ -236,7 +276,7 @@
     if(!number||!obj||!start||!end){toast("Complete número, objeto y vigencia");return;}
     if(end<start){toast("La fecha final debe ser posterior al inicio");return;}
     if(contracts.some(function(c){return(c.id_contrato||c.numero_contrato)!==editingId&&c.numero_contrato===number;})){toast("El número de contrato ya existe");return;}
-    var selected=Array.prototype.map.call(document.querySelectorAll("#contractEquipmentGrid input:checked"),function(x){return x.value;});
+    var selected=draftSelectedEquipments.slice();
     var stamp=now(), c=editingId?contracts.find(function(x){return(x.id_contrato||x.numero_contrato)===editingId;}):null;
     if(!c){c={id_contrato:uuid(),creado_en:stamp,creado_por:"00000000-0000-4000-8000-000000000001"};contracts.push(c);}
     c.numero_contrato=number;c.id_contrato=c.id_contrato||number;c.tipo=document.getElementById("contractType").value;c.objeto=obj;c.modalidad=document.getElementById("contractMode").value;c.proveedor_id=document.getElementById("contractSupplier").value;c.fecha_inicio=start;c.fecha_fin=end;c.monto=Math.max(0,Number(document.getElementById("contractAmount").value)||0);c.estado=document.getElementById("contractState").value;c.sla_respuesta_horas=Math.max(0,Number(document.getElementById("contractResponse").value)||0);c.sla_uptime_pct=Math.max(0,Math.min(100,Number(document.getElementById("contractUptime").value)||0));c.equipos_ids=selected;c.actualizado_en=stamp;
@@ -323,6 +363,34 @@
     document.getElementById("contractFormClose").addEventListener("click",closeForm);document.getElementById("contractFormCancel").addEventListener("click",closeForm);
     document.getElementById("contractFormOverlay").addEventListener("click",function(e){if(e.target===this)closeForm();});
     document.getElementById("contractFormSave").addEventListener("click",saveForm);
+    document.getElementById("openContractEquipmentPickerBtn").addEventListener("click",openEquipmentPicker);
+    document.querySelectorAll("[data-close-contract-equipment-picker]").forEach(function(b){b.addEventListener("click",closeEquipmentPicker);});
+    document.getElementById("contractEquipmentPickerOverlay").addEventListener("click",function(e){if(e.target===this)closeEquipmentPicker();});
+    document.getElementById("contractEquipmentSearch").addEventListener("input",renderEquipmentPicker);
+    document.querySelectorAll("[data-equipment-picker-chip]").forEach(function(b){b.addEventListener("click",function(){
+      equipmentPickerChip=b.getAttribute("data-equipment-picker-chip");
+      document.querySelectorAll("[data-equipment-picker-chip]").forEach(function(x){x.classList.toggle("active",x===b);});
+      renderEquipmentPicker();
+    });});
+    document.getElementById("contractEquipmentPickerList").addEventListener("change",function(e){
+      var input=e.target.closest('input[type="checkbox"][value]');if(!input)return;
+      var id=input.value,index=pickerWorkingSet.indexOf(id);
+      if(input.checked&&index<0)pickerWorkingSet.push(id);
+      if(!input.checked&&index>=0)pickerWorkingSet.splice(index,1);
+      renderEquipmentPicker();
+    });
+    document.getElementById("selectVisibleEquipmentsBtn").addEventListener("click",function(){
+      var q=(document.getElementById("contractEquipmentSearch").value||"").trim().toLower(),visible=equipments.filter(function(e){
+        var hay=[e.codigo_interno,e.nombre_equipo,e.marca,e.modelo,e.area_servicio,e.servicio].join(" ").toLowerCase();
+        return(!q||hay.includes(q))&&(equipmentPickerChip==="todos"||pickerWorkingSet.indexOf(equipmentId(e))>=0);
+      });
+      visible.forEach(function(e){var id=equipmentId(e);if(pickerWorkingSet.indexOf(id)<0)pickerWorkingSet.push(id);});
+      renderEquipmentPicker();
+    });
+    document.getElementById("clearEquipmentSelectionBtn").addEventListener("click",function(){pickerWorkingSet=[];renderEquipmentPicker();});
+    document.getElementById("applyContractEquipmentSelection").addEventListener("click",function(){
+      draftSelectedEquipments=pickerWorkingSet.slice();renderEquipmentSummary();closeEquipmentPicker();
+    });
     document.getElementById("contractFormGroups").addEventListener("click",function(e){var b=e.target.closest("[data-contract-section]");if(!b)return;document.querySelectorAll("[data-contract-section]").forEach(function(x){x.classList.toggle("active",x===b);});var panel=document.querySelector('[data-contract-section-panel="'+b.getAttribute("data-contract-section")+'"]');if(panel)panel.scrollIntoView({block:"start",behavior:"smooth"});});
     document.querySelectorAll("[data-close-contract-detail]").forEach(function(b){b.addEventListener("click",closeDetail);});
     document.getElementById("contractDetailOverlay").addEventListener("click",function(e){if(e.target===this||e.target.closest("[data-close-contract-detail]"))closeDetail();});
@@ -343,6 +411,6 @@
     document.getElementById("contractImportFile").addEventListener("change",function(e){importFile(e.target.files[0]);e.target.value="";});
     var roleKeys=["cmms_biomedico_cuenta","cmms_biomedico_rol","cmms_biomedico_modo","cmms_biomedico_role"],developer=false;
     roleKeys.forEach(function(k){try{if(/desarrollador|developer/i.test(localStorage.getItem(k)||""))developer=true;}catch(e){}});document.getElementById("contractDeveloperPanel").hidden=!developer;
-    document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(document.getElementById("contractFormOverlay").classList.contains("open"))closeForm();else if(document.getElementById("contractDetailOverlay").classList.contains("open"))closeDetail();else if(document.getElementById("contractThresholdOverlay").classList.contains("open"))closeThreshold();}});
+    document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(document.getElementById("contractEquipmentPickerOverlay").classList.contains("open"))closeEquipmentPicker();else if(document.getElementById("contractFormOverlay").classList.contains("open"))closeForm();else if(document.getElementById("contractDetailOverlay").classList.contains("open"))closeDetail();else if(document.getElementById("contractThresholdOverlay").classList.contains("open"))closeThreshold();}});
   });
 })();
