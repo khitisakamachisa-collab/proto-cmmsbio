@@ -115,15 +115,15 @@
               <div class="field full"><label for="otDiagnosis">Diagnóstico</label><textarea class="input" id="otDiagnosis" rows="3"></textarea></div>
               <div class="field full"><label for="otWork">Trabajo realizado</label><textarea class="input" id="otWork" rows="3"></textarea></div>
               <div class="field full"><label for="otSpareSearch">Repuestos consumidos</label><input class="input" id="otSpareSearch" type="search" placeholder="Buscar repuesto"><div class="ot-resource-list" id="otSpareList"></div></div>
-              <div class="field full"><label>Herramientas asignadas</label><div class="ot-resource-list" id="otToolList"></div></div>
+              <div class="field full"><div class="field-label">Herramientas asignadas</div><div class="ot-resource-list" id="otToolList"></div></div>
             </div></section>
             <section class="form-section" data-ot-panel="cierre"><h3>Cierre y Auditoría</h3><div class="form-grid">
               <div class="field"><label for="otDownTime">Tiempo fuera de servicio (min)</label><input class="input" id="otDownTime" type="number" min="0" value="0"></div>
               <div class="field"><label for="otCloseDate">Fecha de cierre</label><input class="input" id="otCloseDate" type="datetime-local" readonly></div>
               <div class="field full"><label for="otObservations">Observaciones</label><textarea class="input" id="otObservations" rows="3"></textarea></div>
-              <div class="field"><label>Creado en</label><input class="input" id="otCreatedAt" readonly></div>
-              <div class="field"><label>Actualizado en</label><input class="input" id="otUpdatedAt" readonly></div>
-              <div class="field full"><label>Creado por</label><input class="input" id="otCreatedBy" readonly></div>
+              <div class="field"><label for="otCreatedAt">Creado en</label><input class="input" id="otCreatedAt" readonly></div>
+              <div class="field"><label for="otUpdatedAt">Actualizado en</label><input class="input" id="otUpdatedAt" readonly></div>
+              <div class="field full"><label for="otCreatedBy">Creado por</label><input class="input" id="otCreatedBy" readonly></div>
             </div></section>
           </form>
         </div>
@@ -145,6 +145,7 @@
 <script src="assets/shell.js"></script>
 <script src="assets/rutas.js"></script>
 <script src="assets/gestor-documentos.js"></script>
+<script src="assets/seed.js"></script>
 <script src="assets/ordenes.js"></script>
 </body>
 </html>

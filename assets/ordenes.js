@@ -49,6 +49,12 @@
 
   function load(){
     equipments=loadArray("cmms_biomedico_equipos_v1");
+    if(!equipments.length&&typeof seedData==="function"){
+      equipments=seedData();
+      if(equipments.length){
+        try{localStorage.setItem("cmms_biomedico_equipos_v1",JSON.stringify(equipments));}catch(e){}
+      }
+    }
     users=loadArray("cmms_biomedico_usuarios_v1");
     contracts=loadArray("cmms_biomedico_contratos_v1");
     suppliers=loadArray("cmms_biomedico_proveedores_v1");
@@ -178,7 +184,9 @@
   }
 
   function fillSelects(){
-    document.getElementById("otEquipment").innerHTML='<option value="">Seleccionar equipo</option>'+equipments.map(function(e){return '<option value="'+esc(e.id_equipo||e.codigo_interno)+'">'+esc((e.codigo_interno||"Sin código")+" · "+(e.nombre_equipo||"Equipo"))+"</option>";}).join("");
+    document.getElementById("otEquipment").innerHTML=equipments.length
+      ?'<option value="">Seleccionar equipo</option>'+equipments.map(function(e){return '<option value="'+esc(e.id_equipo||e.codigo_interno)+'">'+esc((e.codigo_interno||"Sin código")+" · "+(e.nombre_equipo||"Equipo"))+"</option>";}).join("")
+      :'<option value="">No hay equipos registrados — ve a Equipos</option>';
     document.getElementById("otTechnician").innerHTML='<option value="">Sin asignar</option>'+users.map(function(u){return '<option value="'+esc(u.id_usuario)+'">'+esc(u.nombre_completo||u.id_usuario)+"</option>";}).join("");
     document.getElementById("otRequester").innerHTML='<option value="">Sin solicitante</option>'+users.map(function(u){return '<option value="'+esc(u.id_usuario)+'">'+esc(u.nombre_completo||u.id_usuario)+"</option>";}).join("");
     document.getElementById("otContract").innerHTML='<option value="">Sin contrato</option>'+contracts.map(function(c){return '<option value="'+esc(c.id_contrato||c.numero_contrato)+'">'+esc(c.numero_contrato||c.id_contrato)+"</option>";}).join("");
@@ -275,6 +283,9 @@
     return "";
   }
   function saveForm(){
+    var equipment=document.getElementById("otEquipment").value.trim(),failure=document.getElementById("otFailure").value.trim();
+    if(!equipment){toast("Seleccione un equipo antes de guardar la orden");return;}
+    if(!failure){toast("Ingrese la descripción o falla antes de guardar la orden");return;}
     var state=document.getElementById("otState").value,work=document.getElementById("otWork").value.trim(),down=Number(document.getElementById("otDownTime").value);
     if(state==="Cerrada"&&(!work||down<0)){toast("Al cerrar, complete trabajo realizado y tiempo fuera de servicio");return;}
     var expired=expiredTools();
