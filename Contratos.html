@@ -33,38 +33,135 @@
     </div>
 
     <section class="tab-panel" data-panel="vigentes">
-      <div class="card construction">
-        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
-        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Contratos Vigentes</span>
-        <h2>Contratos Vigentes</h2>
-        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
-        <p style="margin-top:10px">El módulo <b>Contratos</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
+      <div class="stats" id="contractStats"></div>
+      <section class="contract-radar" aria-label="Radar de vigencias y renovación">
+        <div class="contract-radar-head">
+          <div><div class="eyebrow">Radar de vigencias y renovación</div><div class="contract-radar-legend">
+            <span class="chip"><i class="status-dot b-danger"></i>Crítico ≤ <b id="criticalLegend">30d</b></span>
+            <span class="chip"><i class="status-dot b-warn"></i>Alerta ≤ <b id="alertLegend">60d</b></span>
+            <span class="chip"><i class="status-dot b-blue"></i>Estable &gt; <b id="stableLegend">60d</b></span>
+          </div></div>
+          <button class="icon-btn" id="contractThresholdBtn" type="button" title="Configurar umbrales" aria-label="Configurar umbrales"><span class="material-symbols-rounded" aria-hidden="true">settings</span></button>
+        </div>
+        <div class="contract-radar-grid" id="contractRadar"></div>
+      </section>
+      <div class="rep-view-row">
+        <div class="segmented rep-view-toggle" aria-label="Vista de contratos">
+          <button class="segment active" type="button" data-contract-view-mode="tabla" aria-pressed="true"><span class="ic material-symbols-rounded" aria-hidden="true">table_rows</span>Tabla</button>
+          <button class="segment" type="button" data-contract-view-mode="tarjetas" aria-pressed="false"><span class="ic material-symbols-rounded" aria-hidden="true">grid_view</span>Tarjetas</button>
+        </div>
+        <div class="rep-action-buttons">
+          <button class="btn" id="importContractBtn" type="button"><span class="ic material-symbols-rounded" aria-hidden="true">upload</span>Importar</button>
+          <input id="contractImportFile" type="file" accept=".csv,.json" hidden>
+          <button class="btn" id="exportContractBtn" type="button"><span class="ic material-symbols-rounded" aria-hidden="true">download</span>Exportar</button>
+          <button class="btn primary" id="newContractBtn" type="button"><span class="ic material-symbols-rounded" aria-hidden="true">add</span>Nuevo Contrato</button>
+        </div>
       </div>
+      <div class="filters">
+        <div class="search"><span class="ic material-symbols-rounded" aria-hidden="true">search</span><input class="input" id="contractSearch" type="search" placeholder="Buscar código, objeto, proveedor o equipo…" autocomplete="off"></div>
+        <div class="group-chips" id="contractChips" aria-label="Filtros rápidos">
+          <button class="gchip active" type="button" data-contract-chip="todos">Todos</button>
+          <button class="gchip" type="button" data-contract-chip="riesgo">Todo Riesgo</button>
+          <button class="gchip" type="button" data-contract-chip="preventivo">Preventivo + Calibración</button>
+          <button class="gchip" type="button" data-contract-chip="demanda">Por demanda</button>
+          <button class="gchip" type="button" data-contract-chip="por-vencer">Por vencer</button>
+        </div>
+        <div class="result-count" id="contractResultCount"></div>
+      </div>
+      <div class="card" id="contractsTableCard">
+        <div class="table-wrap"><table class="data contracts-table"><thead><tr><th>Código</th><th>Objeto y Proveedor</th><th>Modalidad</th><th>Equipos</th><th>Vigencia</th><th>Monto Anual</th><th class="th-actions">Acciones</th></tr></thead><tbody id="contractsTableBody"></tbody></table></div>
+      </div>
+      <div class="rep-card-grid" id="contractsCardGrid" hidden></div>
     </section>
 
     <section class="tab-panel" data-panel="historial" hidden>
-      <div class="card construction">
-        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
-        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Historial de Contratos</span>
-        <h2>Historial de Contratos</h2>
-        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
-        <p style="margin-top:10px">El módulo <b>Contratos</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
-      </div>
+      <div class="card"><div class="table-wrap"><table class="data"><thead><tr><th>Código</th><th>Proveedor y Objeto</th><th>Periodo</th><th>Estado Final</th><th>SLA Logrado</th><th class="th-actions">Acciones</th></tr></thead><tbody id="contractHistoryBody"></tbody></table></div></div>
     </section>
 
     <section class="tab-panel" data-panel="diccionario" hidden>
-      <div class="card construction">
-        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
-        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Diccionario de Datos</span>
-        <h2>Diccionario de Datos</h2>
-        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
-        <p style="margin-top:10px">El módulo <b>Contratos</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
+      <div class="dict-toolbar" id="contractDictChips">
+        <div class="group-chips" id="contractDictGroups"></div>
+      </div>
+      <div class="card"><div class="table-wrap"><table class="data"><thead><tr><th>Campo</th><th>Tipo</th><th>Obligatorio</th><th>Clave</th><th>Descripción</th><th>Valores / regla</th><th>Fase</th></tr></thead><tbody id="contractDictionaryBody"></tbody></table></div></div>
+      <div class="guide-card span-2" id="contractDeveloperPanel" style="margin-top:12px" hidden>
+        <h3>Modo Desarrollador · Contratos</h3>
+        <p><b>Bitácora local:</b> cambios y auditoría permanecen en los registros <code>creado_en</code>, <code>actualizado_en</code> y <code>creado_por</code>.</p>
+        <p><b>Lógica técnica:</b> sincronización con <code>cmms_biomedico_contratos_v1</code>, documentos en <code>cmms_biomedico_documentos_contratos_v1</code>, proveedores y equipos biomédicos mediante claves locales.</p>
+        <p><b>Notas futuras:</b> migrar la relación equipos–contratos a tabla pivote M:N, sustituir almacenamiento local por API y formalizar inmutabilidad de documentos.</p>
       </div>
     </section>
   </main>
 </div>
 
+<div class="overlay" id="contractThresholdOverlay" aria-hidden="true">
+  <div class="modal small" role="dialog" aria-modal="true" aria-labelledby="contractThresholdTitle">
+    <div class="modal-head"><div><h2 class="modal-title" id="contractThresholdTitle">Umbrales de vigencia</h2><div class="modal-sub">Días restantes para clasificar cada contrato.</div></div><button class="icon-btn" type="button" data-close-contract-threshold aria-label="Cerrar"><span class="material-symbols-rounded">close</span></button></div>
+    <div class="modal-body" style="overflow-y:auto;padding:18px 22px"><form id="contractThresholdForm" class="form-grid">
+      <div class="field"><label for="contractCriticalDays">Crítico ≤ días</label><input class="input" id="contractCriticalDays" type="number" min="1" max="365" required></div>
+      <div class="field"><label for="contractAlertDays">Alerta ≤ días</label><input class="input" id="contractAlertDays" type="number" min="1" max="365" required></div>
+    </form></div>
+    <div class="modal-foot"><div></div><div class="modal-foot-actions"><button class="btn" type="button" data-close-contract-threshold>Cancelar</button><button class="btn primary" id="saveContractThreshold" type="button">Guardar</button></div></div>
+  </div>
+</div>
+
+<div class="overlay" id="contractFormOverlay" aria-hidden="true">
+  <div class="modal modal-form" role="dialog" aria-modal="true" aria-labelledby="contractFormTitle">
+    <div class="modal-head"><div><h2 class="modal-title" id="contractFormTitle">Nuevo Contrato</h2><div class="modal-sub">Datos comerciales, vigencia, SLA y cobertura de equipos</div></div><button class="icon-btn" type="button" id="contractFormClose" aria-label="Cerrar"><span class="material-symbols-rounded">close</span></button></div>
+    <div class="modal-body">
+      <div class="form-layout">
+        <nav class="form-groups" id="contractFormGroups" aria-label="Secciones del contrato">
+          <button class="form-group-btn active" type="button" data-contract-section="identificacion">Identificación</button>
+          <button class="form-group-btn" type="button" data-contract-section="vigencia">Vigencia y costo</button>
+          <button class="form-group-btn" type="button" data-contract-section="sla">Cobertura y SLA</button>
+          <button class="form-group-btn" type="button" data-contract-section="auditoria">Auditoría</button>
+        </nav>
+        <div class="form-scroll" id="contractFormScroll">
+          <form id="contractForm">
+            <section class="form-section" data-contract-section-panel="identificacion"><h3>Identificación</h3><div class="form-grid">
+              <div class="field"><label for="contractNumber">Número de contrato</label><input class="input" id="contractNumber" required></div>
+              <div class="field"><label for="contractType">Tipo compatible</label><select class="select" id="contractType"><option>Mantenimiento externo</option><option>Calibración metrológica</option><option>Servicio técnico</option><option>Gestión integral</option></select></div>
+              <div class="field full"><label for="contractObject">Objeto</label><textarea class="input" id="contractObject" rows="3" required></textarea></div>
+              <div class="field"><label for="contractSupplier">Proveedor</label><select class="select" id="contractSupplier"></select></div>
+              <div class="field"><label for="contractMode">Modalidad</label><select class="select" id="contractMode"><option>Todo Riesgo</option><option>Preventivo + Calibración</option><option>Por Demanda</option></select></div>
+            </div></section>
+            <section class="form-section" data-contract-section-panel="vigencia"><h3>Vigencia y costo</h3><div class="form-grid">
+              <div class="field"><label for="contractStart">Fecha de inicio</label><input class="input" id="contractStart" type="date" required></div>
+              <div class="field"><label for="contractEnd">Fecha de fin</label><input class="input" id="contractEnd" type="date" required></div>
+              <div class="field"><label for="contractAmount">Monto anual (Bs.)</label><input class="input" id="contractAmount" type="number" min="0" step="0.01" required></div>
+              <div class="field"><label for="contractState">Estado</label><select class="select" id="contractState"><option>Vigente</option><option>Renovado</option><option>Finalizado</option><option>Cancelado</option></select></div>
+            </div></section>
+            <section class="form-section" data-contract-section-panel="sla"><h3>Cobertura y SLA</h3><div class="form-grid">
+              <div class="field"><label for="contractResponse">SLA respuesta (horas)</label><input class="input" id="contractResponse" type="number" min="0" step="1" required></div>
+              <div class="field"><label for="contractUptime">SLA uptime (%)</label><input class="input" id="contractUptime" type="number" min="0" max="100" step="0.1" required></div>
+              <div class="field full"><label>Equipos biomédicos cubiertos</label><div class="contract-equipment-grid" id="contractEquipmentGrid"></div></div>
+            </div></section>
+            <section class="form-section" data-contract-section-panel="auditoria"><h3>Auditoría</h3><div class="form-grid">
+              <div class="field"><label>Creado en</label><input class="input" id="contractCreatedAt" readonly></div>
+              <div class="field"><label>Actualizado en</label><input class="input" id="contractUpdatedAt" readonly></div>
+              <div class="field full"><label>Creado por</label><input class="input" id="contractCreatedBy" readonly></div>
+            </div></section>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot"><div></div><div class="modal-foot-actions"><button class="btn" id="contractFormCancel" type="button">Cerrar</button><button class="btn primary" id="contractFormSave" type="button"><span class="ic material-symbols-rounded">save</span>Guardar</button></div></div>
+  </div>
+</div>
+
+<div class="overlay drawer-overlay" id="contractDetailOverlay" aria-hidden="true">
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="contractDetailTitle">
+    <div class="drawer-head"><div class="drawer-head-row"><div><div class="eyebrow">Detalle contractual</div><h2 id="contractDetailTitle">Contrato</h2><p class="drawer-sub" id="contractDetailSub"></p></div><button class="icon-btn" type="button" data-close-contract-detail aria-label="Cerrar"><span class="material-symbols-rounded">close</span></button></div></div>
+    <div class="drawer-body" id="contractDetailBody"></div>
+    <div class="drawer-foot"><button class="btn" type="button" data-close-contract-detail>Cerrar</button></div>
+  </aside>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/vendor/xlsx.full.min.js"></script>
 <script src="assets/shell.js"></script>
+<script src="assets/rutas.js"></script>
+<script src="assets/gestor-documentos.js"></script>
+<script src="assets/pagination.js"></script>
+<script src="assets/contratos.js"></script>
 </body>
 </html>

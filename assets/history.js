@@ -36,6 +36,17 @@ function historyNowStamp() {
 
 const CHANGELOG = [
   {
+    version: "0.7.0",
+    date: "2027-01-01",
+    title: "Contratos: Módulo completo con Radar de Vigencias, vista dual y enlace Proveedores-Equipos",
+    changes: [
+      "Tipo: Funcionalidad operativa y trazabilidad.",
+      "Contratos incorpora 3 pestañas, 4 KPIs, Radar de Vigencias configurable, filtros, vista dual Tabla/Tarjetas y drawer de lectura pura.",
+      "Se sincronizan cmms_biomedico_contratos_v1, cmms_biomedico_documentos_contratos_v1, cmms_biomedico_proveedores_v1 y cmms_biomedico_equipos_v1.",
+      "Altas y ediciones usan modal completo de 1024 px, enlaces M:N con equipos, gestión documental dedicada, renovación e historial por baja lógica."
+    ]
+  },
+  {
     version: "0.6.9",
     date: "2027-01-01",
     title: "Proveedores: Vencimiento, evaluación crítica y Vinculación Activa",
@@ -534,6 +545,12 @@ let historyFilter = "todos";
 /* ---------- Persistencia ---------- */
 function histSeed() {
   return [
+    {
+      id: historyUuid(), type: "system", at: "2027-01-01T20:01:24",
+      title: "Contratos: Módulo completo y Radar de Vigencias v0.7.0",
+      detail: "Versión 0.7.0 · Contratos incorpora 3 pestañas, 4 KPIs, Radar configurable, vista Tabla/Tarjetas, drawer de lectura pura, gestión documental y enlace con Proveedores/Equipos.",
+      icon: "gavel"
+    },
     {
       id: historyUuid(), type: "system", at: "2027-01-01T04:18:24",
       title: "Proveedores: Badges de vencimiento y Vinculación Activa v0.6.9",
@@ -1210,6 +1227,7 @@ function renderUsageRules() {
         '<p>La gestión documental se alinea con la <b>Norma Nacional RM 0129/2026, Anexos 1 al 15</b>. Mantener separación de responsabilidades entre <b>UGEM</b> (gestión técnica de equipos médicos), <b>Servicios Médicos</b> (operación asistencial) y <b>Administración y Finanzas</b> (gestión administrativa y presupuestaria).</p>' +
         '<p>Todo módulo CRUD/operativo debe incluir una pestaña <b>Diccionario de Datos</b> agrupada con chips, tabla estándar de 7 columnas y Panel Técnico visible solo para Desarrollador. Los formularios Nuevo/Editar, el detalle y Excel/CSV deben compartir exactamente el mismo conjunto de campos y validaciones. En ninguna página activa se muestran bloques de Identificación Visual ni Archivos adjuntos en Ver Detalle, ni se permiten cargas de fotos, QR, etiquetas o documentos en Nuevo/Editar. Esos medios se gestionan exclusivamente desde Acciones. Los títulos <code>.form-section h3</code> de Nuevo/Editar llevan el mismo adorno vertical <code>::before</code> que <code>.detail-group h4</code>, sin aplicarlo a las categorías laterales. Las ayudas dedicadas se centralizan en <code>ayuda/</code>.</p>' +
         '<p>Herramientas separa Inventario y Calibración, Requerimientos Normativos, Cumplimiento Normativo (Anexo 1) e Historial de Préstamos. Cada unidad física conserva N° de Serie, ubicación, costo, vida útil y desgaste; el cumplimiento KPI y la tabla usan el mismo conteo 1×1 con las Tablas 8 y 9. Resguardo registra etapa, estado físico, nota, fotos, acta y alertas de empeoramiento al retorno. v0.6.8 agrega Disponibles ahora y seguimiento visible de préstamos vencidos o devueltos con retraso.</p>' +
+        '<p>Contratos v0.7.0 usa 3 pestañas, 4 KPI, Radar de Vigencias configurable, vista Tabla/Tarjetas y drawer de lectura pura. La entidad comparte <code>cmms_biomedico_contratos_v1</code> con Proveedores, documentos en <code>cmms_biomedico_documentos_contratos_v1</code> y cobertura M:N con equipos; Nuevo/Editar comparten exactamente los campos del Diccionario y el ancho estándar de 1024 px.</p>' +
         '<p>Repuestos v0.5.9 usa vista Tabla/Tarjetas, acciones de compra, consumo, resguardo, documentos, fotos y QR en dos filas, y conserva el historial de entregas/devoluciones. Crear y Editar comparten el modal de 1024 px; Ver usa drawer sin menú lateral.</p>' +
         '<p>Desarrollo y Bitácora están separados: Desarrollo.html es interno y exclusivo de Desarrollador (visible por defecto cuando no hay rol explícito en <code>localStorage</code>); Bitacora.html conserva la auditoría clínica-normativa, Cuidado Diario Anexo 11 y Registro de Uso/Tecnovigilancia Anexo 15.</p>' +
         '<p>Todo componente visual compartido (Fila 3 <code>.rep-view-row</code>, selector <code>Tabla | Tarjetas</code>, <code>.rep-card-grid</code>, <code>.rep-card-actions</code> y acciones en 2 filas <code>.row-actions-stack</code>) debe definirse en <code>assets/styles.css</code>, nunca únicamente en la hoja CSS de un módulo.</p>' +
