@@ -145,7 +145,7 @@
       var rows=orders.filter(function(o){return o.estado===state;});
       return '<section class="ot-kanban-column"><div class="ot-kanban-head"><h3>'+labels[state]+" </h3><span class=\"badge b-gray\">"+rows.length+"</span></div>"+(rows.length?rows.map(function(o){
         return '<article class="ot-kanban-card"><b class="mono">'+esc(o.numero_orden)+"</b><div>"+esc(o.nombre_equipo||equipmentName(o.codigo_interno))+"</div><div>"+esc(o.tipo)+" · "+esc(o.prioridad)+"</div><div class=\"cell-muted\">"+esc(o.tecnico_responsable||"Sin asignar")+"</div><div class=\"ot-kanban-actions\"><button class=\"icon-btn\" type=\"button\" data-ot-view=\""+esc(o.id_orden)+"\" title=\"Ver detalle\" aria-label=\"Ver detalle\"><span class=\"ic material-symbols-rounded\">visibility</span></button><button class=\"icon-btn\" type=\"button\" data-ot-advance=\""+esc(o.id_orden)+"\" title=\"Mover al siguiente estado\" aria-label=\"Mover al siguiente estado\"><span class=\"ic material-symbols-rounded\">"+(state==="Por_validar"?"check_circle":"arrow_forward")+"</span></button></div></article>";
-      }).join(""):'<div class="empty" style="padding:20px 8px"><p>Sin órdenes</p></div>');
+      }).join(""):'<div class="empty" style="padding:20px 8px"><p>Sin órdenes</p></div>')+'</section>';
     }).join("");
   }
   function renderHistory(){
@@ -349,7 +349,18 @@
   }
   function importFile(file){
     if(!file)return;var reader=new FileReader();reader.onload=function(e){try{
-      var rows=/\.json$/i.test(file.name)?JSON.parse(String(e.target.result)):((function(){var lines=String(e.target.result).split(/\r?\n/).filter(Boolean),h=lines.shift().split(",");return lines.map(function(line){var v=line.split(","),r={};h.forEach(function(k,i){r[k]=v[i]?v[i].replace(/^"|"$/g,"").replace(/""/g,'"'):"";});return r;});})();
+      var rows;
+      if(/\.json$/i.test(file.name)){
+        rows=JSON.parse(String(e.target.result));
+      }else{
+        var lines=String(e.target.result).split(/\r?\n/).filter(Boolean);
+        var headers=lines.shift().split(",");
+        rows=lines.map(function(line){
+          var values=line.split(","),row={};
+          headers.forEach(function(key,index){row[key]=values[index]?values[index].replace(/^"|"$/g,"").replace(/""/g,'"'): "";});
+          return row;
+        });
+      }
       var count=0;(Array.isArray(rows)?rows:[]).forEach(function(r){if(!r.numero_orden&&!r.id_orden)return;if(r.repuestos_consumidos&&typeof r.repuestos_consumidos==="string")try{r.repuestos_consumidos=JSON.parse(r.repuestos_consumidos);}catch(e){r.repuestos_consumidos=[];}if(r.herramientas_ids&&typeof r.herramientas_ids==="string")try{r.herramientas_ids=JSON.parse(r.herramientas_ids);}catch(e){r.herramientas_ids=[];}var o=normalize(r),idx=orders.findIndex(function(x){return x.id_orden===o.id_orden||x.numero_orden===o.numero_orden;});if(idx>=0)orders[idx]=Object.assign(orders[idx],o);else orders.push(o);count++;});save();render();toast(count+" órdenes importadas");
     }catch(e){toast("No se pudo importar el archivo");}};reader.readAsText(file);
   }
@@ -374,8 +385,8 @@
     document.getElementById("otToolList").addEventListener("change",function(e){var box=e.target.closest('input[type="checkbox"]');if(!box)return;var id=box.value,index=draftTools.indexOf(id);if(box.checked&&index<0)draftTools.push(id);if(!box.checked&&index>=0)draftTools.splice(index,1);});
     document.querySelectorAll("[data-close-ot-detail]").forEach(function(b){b.addEventListener("click",closeDetail);});document.getElementById("otDetailOverlay").addEventListener("click",function(e){if(e.target===this)closeDetail();});
     function handle(e){
-      var view=e.target.closest("[data-ot-view]"),edit=e.target.closest("[data-ot-edit]"),docs=e.target.closest("[data-ot-docs]"),advance=e.target.closest("[data-ot-advance]"),del=e.target.closest("[data-ot-delete]");
-      if(view)return openDetail(view.getAttribute("data-ot-view"));if(edit)return openForm(edit.getAttribute("data-ot-edit"));if(docs)return openDocuments(docs.getAttribute("data-ot-docs"));if(advance)return advance(advance.getAttribute("data-ot-advance"));if(del)return deleteOrder(del.getAttribute("data-ot-delete"));
+      var view=e.target.closest("[data-ot-view]"),edit=e.target.closest("[data-ot-edit]"),docs=e.target.closest("[data-ot-docs]"),advBtn=e.target.closest("[data-ot-advance]"),del=e.target.closest("[data-ot-delete]");
+      if(view)return openDetail(view.getAttribute("data-ot-view"));if(edit)return openForm(edit.getAttribute("data-ot-edit"));if(docs)return openDocuments(docs.getAttribute("data-ot-docs"));if(advBtn)return advance(advBtn.getAttribute("data-ot-advance"));if(del)return deleteOrder(del.getAttribute("data-ot-delete"));
     }
     document.getElementById("otTableBody").addEventListener("click",handle);document.getElementById("otCardGrid").addEventListener("click",handle);document.getElementById("otKanban").addEventListener("click",handle);document.getElementById("otHistoryBody").addEventListener("click",handle);
     document.getElementById("otDictGroups").addEventListener("click",function(e){var b=e.target.closest("[data-ot-dict]");if(!b)return;document.getElementById("otDictGroups").setAttribute("data-filter",b.getAttribute("data-ot-dict"));renderDictionary();});
