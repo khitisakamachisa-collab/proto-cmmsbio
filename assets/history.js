@@ -36,6 +36,17 @@ function historyNowStamp() {
 
 const CHANGELOG = [
   {
+    version: "0.7.2",
+    date: "2027-01-01",
+    title: "Órdenes de Trabajo: Módulo completo (Tabla, Kanban, Cierre, Kárdex de Repuestos, Calibración de Herramientas e Historial)",
+    changes: [
+      "Tipo: Funcionalidad operativa y trazabilidad.",
+      "Órdenes incorpora 4 pestañas, 4 KPIs, vista Tabla/Tarjetas, Tablero Kanban, cierre técnico y drawer de lectura pura.",
+      "El consumo valida stock, registra movimientos reales, actualiza el kárdex y alerta sobre stock mínimo.",
+      "Se valida calibración de herramientas, se recomienda prioridad de apoyo vital y las OTs cerradas aparecen en Historial Anexo 7."
+    ]
+  },
+  {
     version: "0.7.1",
     date: "2027-01-01",
     title: "Proveedores y Contratos: Diccionario de Datos en Proveedores y Selector Modal de Equipos en Contratos",
@@ -556,6 +567,12 @@ let historyFilter = "todos";
 /* ---------- Persistencia ---------- */
 function histSeed() {
   return [
+    {
+      id: historyUuid(), type: "system", at: "2027-01-01T23:50:34",
+      title: "Órdenes de Trabajo: módulo completo y Kanban v0.7.2",
+      detail: "Versión 0.7.2 · Órdenes incorpora flujo activo, Kanban, cierre, kárdex de repuestos, validación de herramientas, apoyo vital y enlace con Historial.",
+      icon: "assignment"
+    },
     {
       id: historyUuid(), type: "system", at: "2027-01-01T21:19:53",
       title: "Proveedores y Contratos: Diccionario y selector modal v0.7.1",
@@ -1246,6 +1263,7 @@ function renderUsageRules() {
         '<p>Herramientas separa Inventario y Calibración, Requerimientos Normativos, Cumplimiento Normativo (Anexo 1) e Historial de Préstamos. Cada unidad física conserva N° de Serie, ubicación, costo, vida útil y desgaste; el cumplimiento KPI y la tabla usan el mismo conteo 1×1 con las Tablas 8 y 9. Resguardo registra etapa, estado físico, nota, fotos, acta y alertas de empeoramiento al retorno. v0.6.8 agrega Disponibles ahora y seguimiento visible de préstamos vencidos o devueltos con retraso.</p>' +
         '<p>Contratos v0.7.0 usa 3 pestañas, 4 KPI, Radar de Vigencias configurable, vista Tabla/Tarjetas y drawer de lectura pura. La entidad comparte <code>cmms_biomedico_contratos_v1</code> con Proveedores, documentos en <code>cmms_biomedico_documentos_contratos_v1</code> y cobertura M:N con equipos; Nuevo/Editar comparten exactamente los campos del Diccionario y el ancho estándar de 1024 px.</p>' +
         '<p>Proveedores v0.7.1 incorpora la cuarta pestaña Diccionario de Datos para <code>Proveedor</code> y <code>EvaluacionProveedor</code>. Contratos v0.7.1 usa un resumen compacto y selector modal múltiple con buscador, filtro seleccionados y selección visible para equipos cubiertos, sin saturar el formulario.</p>' +
+        '<p>Órdenes v0.7.2 incorpora flujo activo y Kanban, cierre con trazabilidad, consumo real de repuestos, validación de calibración de herramientas y alerta Anexo 13 para apoyo vital. Las OTs cerradas se normalizan automáticamente en Historial.</p>' +
         '<p>Repuestos v0.5.9 usa vista Tabla/Tarjetas, acciones de compra, consumo, resguardo, documentos, fotos y QR en dos filas, y conserva el historial de entregas/devoluciones. Crear y Editar comparten el modal de 1024 px; Ver usa drawer sin menú lateral.</p>' +
         '<p>Desarrollo y Bitácora están separados: Desarrollo.html es interno y exclusivo de Desarrollador (visible por defecto cuando no hay rol explícito en <code>localStorage</code>); Bitacora.html conserva la auditoría clínica-normativa, Cuidado Diario Anexo 11 y Registro de Uso/Tecnovigilancia Anexo 15.</p>' +
         '<p>Todo componente visual compartido (Fila 3 <code>.rep-view-row</code>, selector <code>Tabla | Tarjetas</code>, <code>.rep-card-grid</code>, <code>.rep-card-actions</code> y acciones en 2 filas <code>.row-actions-stack</code>) debe definirse en <code>assets/styles.css</code>, nunca únicamente en la hoja CSS de un módulo.</p>' +

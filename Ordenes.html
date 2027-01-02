@@ -27,55 +27,124 @@
     </header>
 
     <div class="tabs" data-tabs role="tablist" aria-label="Secciones de Órdenes de Trabajo">
-      <button class="tab active" type="button" data-tab="abiertas" role="tab" aria-selected="true"><span class="ic material-symbols-rounded" aria-hidden="true">pending_actions</span>Órdenes Abiertas</button>
-      <button class="tab" type="button" data-tab="cerradas" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">task_alt</span>Órdenes Cerradas</button>
-      <button class="tab" type="button" data-tab="tecnicos" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">engineering</span>Asignación de Técnicos</button>
+      <button class="tab active" type="button" data-tab="activas" role="tab" aria-selected="true"><span class="ic material-symbols-rounded" aria-hidden="true">list_alt</span>Órdenes Activas</button>
+      <button class="tab" type="button" data-tab="kanban" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">view_kanban</span>Tablero Kanban</button>
+      <button class="tab" type="button" data-tab="cerradas" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">task_alt</span>Historial y Cierre</button>
       <button class="tab" type="button" data-tab="diccionario" role="tab" aria-selected="false"><span class="ic material-symbols-rounded" aria-hidden="true">menu_book</span>Diccionario de Datos</button>
     </div>
 
-    <section class="tab-panel" data-panel="abiertas">
-      <div class="card construction">
-        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
-        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Órdenes Abiertas</span>
-        <h2>Órdenes Abiertas</h2>
-        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
-        <p style="margin-top:10px">El módulo <b>Órdenes de Trabajo</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
+    <section class="tab-panel" data-panel="activas">
+      <div class="stats" id="otStats"></div>
+      <div class="rep-view-row">
+        <div class="segmented rep-view-toggle" aria-label="Vista de órdenes">
+          <button class="segment active" type="button" data-ot-view="tabla" aria-pressed="true"><span class="ic material-symbols-rounded" aria-hidden="true">table_rows</span>Tabla</button>
+          <button class="segment" type="button" data-ot-view="tarjetas" aria-pressed="false"><span class="ic material-symbols-rounded" aria-hidden="true">grid_view</span>Tarjetas</button>
+        </div>
+        <div class="rep-action-buttons">
+          <button class="btn" id="importOtBtn" type="button"><span class="ic material-symbols-rounded" aria-hidden="true">upload</span>Importar</button>
+          <input id="otImportFile" type="file" accept=".csv,.json" hidden>
+          <button class="btn" id="exportOtBtn" type="button"><span class="ic material-symbols-rounded" aria-hidden="true">download</span>Exportar</button>
+          <button class="btn primary" id="newOtBtn" type="button"><span class="ic material-symbols-rounded" aria-hidden="true">add</span>Nueva Orden</button>
+        </div>
       </div>
+      <div class="filters">
+        <div class="search"><span class="ic material-symbols-rounded" aria-hidden="true">search</span><input class="input" id="otSearch" type="search" placeholder="Buscar código OT, equipo, técnico o falla…"></div>
+        <div class="group-chips" id="otChips">
+          <button class="gchip active" type="button" data-ot-chip="todas">Todas</button>
+          <button class="gchip" type="button" data-ot-chip="urgentes">Urgentes</button>
+          <button class="gchip" type="button" data-ot-chip="correctivo">Correctivo</button>
+          <button class="gchip" type="button" data-ot-chip="preventivo">Preventivo</button>
+          <button class="gchip" type="button" data-ot-chip="por-validar">Por validar</button>
+        </div>
+        <select class="select filter-select" id="otStateFilter" aria-label="Filtrar por estado"><option value="">Todos los estados</option><option>Abierta</option><option>En_diagnostico</option><option>En_ejecucion</option><option>Por_validar</option></select>
+        <select class="select filter-select" id="otPriorityFilter" aria-label="Filtrar por prioridad"><option value="">Todas las prioridades</option><option>Urgente</option><option>Alta</option><option>Media</option><option>Baja</option></select>
+        <button class="link-btn" id="clearOtFilters" type="button">Limpiar</button>
+      </div>
+      <div class="card" id="otTableCard"><div class="table-wrap"><table class="data"><thead><tr><th>Código OT</th><th>Equipo y Servicio</th><th>Tipo</th><th>Prioridad</th><th>Responsable</th><th>Estado</th><th class="th-actions">Acciones</th></tr></thead><tbody id="otTableBody"></tbody></table></div></div>
+      <div class="rep-card-grid" id="otCardGrid" hidden></div>
+    </section>
+
+    <section class="tab-panel" data-panel="kanban" hidden>
+      <div class="ot-kanban" id="otKanban"></div>
     </section>
 
     <section class="tab-panel" data-panel="cerradas" hidden>
-      <div class="card construction">
-        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
-        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Órdenes Cerradas</span>
-        <h2>Órdenes Cerradas</h2>
-        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
-        <p style="margin-top:10px">El módulo <b>Órdenes de Trabajo</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
-      </div>
-    </section>
-
-    <section class="tab-panel" data-panel="tecnicos" hidden>
-      <div class="card construction">
-        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
-        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Asignación de Técnicos</span>
-        <h2>Asignación de Técnicos</h2>
-        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
-        <p style="margin-top:10px">El módulo <b>Órdenes de Trabajo</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
-      </div>
+      <div class="card"><div class="table-wrap"><table class="data"><thead><tr><th>Código OT</th><th>Equipo</th><th>Tipo</th><th>Responsable</th><th>Tiempo fuera de servicio</th><th>Fecha cierre</th><th>Estado</th><th class="th-actions">Acciones</th></tr></thead><tbody id="otHistoryBody"></tbody></table></div></div>
     </section>
 
     <section class="tab-panel" data-panel="diccionario" hidden>
-      <div class="card construction">
-        <div class="construction-icon"><span class="material-symbols-rounded" aria-hidden="true">construction</span></div>
-        <span class="construction-tag"><span class="material-symbols-rounded" aria-hidden="true">layers</span>Diccionario de Datos</span>
-        <h2>Diccionario de Datos</h2>
-        <p>🚧 Sección en construcción. Esta funcionalidad estará disponible en una próxima iteración del prototipo.</p>
-        <p style="margin-top:10px">El módulo <b>Órdenes de Trabajo</b> ya forma parte de la arquitectura de navegación. Su contenido se irá habilitando en las siguientes iteraciones, manteniendo el mismo lenguaje visual y la misma estructura de datos.</p>
+      <div class="dict-toolbar"><div class="group-chips" id="otDictGroups"></div></div>
+      <div class="card"><div class="table-wrap"><table class="data"><thead><tr><th>Campo</th><th>Tipo</th><th>Obligatorio</th><th>Clave</th><th>Descripción</th><th>Valores / regla</th><th>Fase</th></tr></thead><tbody id="otDictionaryBody"></tbody></table></div></div>
+      <div class="guide-card span-2" id="otDeveloperPanel" style="margin-top:12px" hidden>
+        <h3>Modo Desarrollador · Órdenes</h3>
+        <p><b>Lógica técnica:</b> persiste en <code>cmms_biomedico_ots_v1</code>, secuencia en <code>cmms_biomedico_ot_sequence_v1</code>, movimientos en <code>cmms_biomedico_repuestos_movimientos_v1</code> y documentos en <code>cmms_biomedico_documentos_ordenes_v1</code>.</p>
+        <p><b>Relaciones:</b> equipos, usuarios, contratos, proveedores, repuestos y herramientas. Los cierres alimentan <code>Historial.html</code> mediante normalización en <code>assets/historial.js</code>.</p>
       </div>
     </section>
   </main>
 </div>
 
+<div class="overlay" id="otFormOverlay" aria-hidden="true">
+  <div class="modal modal-form" role="dialog" aria-modal="true" aria-labelledby="otFormTitle">
+    <div class="modal-head"><div><h2 class="modal-title" id="otFormTitle">Nueva Orden</h2><div class="modal-sub">Falla, asignación, recursos y cierre técnico</div></div><button class="icon-btn" id="otFormClose" type="button" aria-label="Cerrar"><span class="material-symbols-rounded">close</span></button></div>
+    <div class="modal-body">
+      <div class="form-layout">
+        <nav class="form-groups" id="otFormGroups" aria-label="Secciones de la OT">
+          <button class="form-group-btn active" type="button" data-ot-section="identificacion">Identificación y Equipo</button>
+          <button class="form-group-btn" type="button" data-ot-section="asignacion">Asignación y Contrato</button>
+          <button class="form-group-btn" type="button" data-ot-section="ejecucion">Ejecución y Recursos</button>
+          <button class="form-group-btn" type="button" data-ot-section="cierre">Cierre y Auditoría</button>
+        </nav>
+        <div class="form-scroll">
+          <form id="otForm">
+            <section class="form-section" data-ot-panel="identificacion"><h3>Identificación y Equipo</h3><div class="form-grid">
+              <div class="field"><label for="otNumber">Código OT</label><input class="input" id="otNumber" readonly></div>
+              <div class="field"><label for="otType">Tipo</label><select class="select" id="otType"><option>Correctivo</option><option>Preventivo</option><option>Calibración</option></select></div>
+              <div class="field full"><label for="otEquipment">Equipo</label><select class="select" id="otEquipment"></select><div id="otVitalBadge" style="margin-top:7px"></div></div>
+              <div class="field"><label for="otPriority">Prioridad</label><select class="select" id="otPriority"><option>Urgente</option><option>Alta</option><option selected>Media</option><option>Baja</option></select></div>
+              <div class="field"><label for="otState">Estado</label><select class="select" id="otState"><option>Abierta</option><option>En_diagnostico</option><option>En_ejecucion</option><option>Por_validar</option><option>Cerrada</option><option>Cancelada</option></select></div>
+              <div class="field full"><label for="otFailure">Descripción / falla</label><textarea class="input" id="otFailure" rows="3"></textarea></div>
+            </div></section>
+            <section class="form-section" data-ot-panel="asignacion"><h3>Asignación y Contrato</h3><div class="form-grid">
+              <div class="field"><label for="otTechnician">Técnico responsable</label><select class="select" id="otTechnician"></select></div>
+              <div class="field"><label for="otRequester">Solicitante</label><select class="select" id="otRequester"></select></div>
+              <div class="field"><label for="otContract">Contrato externo</label><select class="select" id="otContract"></select></div>
+              <div class="field"><label for="otProvider">Proveedor externo</label><select class="select" id="otProvider"></select></div>
+            </div></section>
+            <section class="form-section" data-ot-panel="ejecucion"><h3>Ejecución y Recursos</h3><div class="form-grid">
+              <div class="field full"><label for="otDiagnosis">Diagnóstico</label><textarea class="input" id="otDiagnosis" rows="3"></textarea></div>
+              <div class="field full"><label for="otWork">Trabajo realizado</label><textarea class="input" id="otWork" rows="3"></textarea></div>
+              <div class="field full"><label for="otSpareSearch">Repuestos consumidos</label><input class="input" id="otSpareSearch" type="search" placeholder="Buscar repuesto"><div class="ot-resource-list" id="otSpareList"></div></div>
+              <div class="field full"><label>Herramientas asignadas</label><div class="ot-resource-list" id="otToolList"></div></div>
+            </div></section>
+            <section class="form-section" data-ot-panel="cierre"><h3>Cierre y Auditoría</h3><div class="form-grid">
+              <div class="field"><label for="otDownTime">Tiempo fuera de servicio (min)</label><input class="input" id="otDownTime" type="number" min="0" value="0"></div>
+              <div class="field"><label for="otCloseDate">Fecha de cierre</label><input class="input" id="otCloseDate" type="datetime-local" readonly></div>
+              <div class="field full"><label for="otObservations">Observaciones</label><textarea class="input" id="otObservations" rows="3"></textarea></div>
+              <div class="field"><label>Creado en</label><input class="input" id="otCreatedAt" readonly></div>
+              <div class="field"><label>Actualizado en</label><input class="input" id="otUpdatedAt" readonly></div>
+              <div class="field full"><label>Creado por</label><input class="input" id="otCreatedBy" readonly></div>
+            </div></section>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot"><div></div><div class="modal-foot-actions"><button class="btn" id="otFormCancel" type="button">Cerrar</button><button class="btn primary" id="otFormSave" type="button"><span class="ic material-symbols-rounded">save</span>Guardar</button></div></div>
+  </div>
+</div>
+
+<div class="overlay drawer-overlay" id="otDetailOverlay" aria-hidden="true">
+  <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="otDetailTitle">
+    <div class="drawer-head"><div class="drawer-head-row"><div><div class="eyebrow">Detalle de la orden</div><h2 id="otDetailTitle">Orden</h2><p class="drawer-sub" id="otDetailSub"></p></div><button class="icon-btn" type="button" data-close-ot-detail aria-label="Cerrar"><span class="material-symbols-rounded">close</span></button></div></div>
+    <div class="drawer-body" id="otDetailBody"></div>
+    <div class="drawer-foot"><button class="btn" type="button" data-close-ot-detail>Cerrar</button></div>
+  </aside>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="assets/shell.js"></script>
+<script src="assets/rutas.js"></script>
+<script src="assets/gestor-documentos.js"></script>
+<script src="assets/ordenes.js"></script>
 </body>
 </html>

@@ -322,6 +322,42 @@ a.btn:focus, a.help-btn:focus, .btn:focus, .help-btn:focus {
 .contract-equipment-picker-item:last-child { border-bottom: 0; }
 .contract-equipment-picker-item:hover { background: var(--bg-surface-low); }
 .contract-equipment-picker-item input { margin: 0; }
+.ot-kanban {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(220px, 1fr));
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+.ot-kanban-column {
+  min-width: 220px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-surface-low);
+  padding: 10px;
+}
+.ot-kanban-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.ot-kanban-head h3 { margin: 0; font-size: 12.5px; }
+.ot-kanban-card {
+  display: flex; flex-direction: column; gap: 7px;
+  margin-bottom: 8px; padding: 10px;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface); box-shadow: var(--shadow);
+}
+.ot-kanban-card:last-child { margin-bottom: 0; }
+.ot-kanban-card b { font-size: 12.5px; }
+.ot-kanban-actions { display: flex; justify-content: flex-end; gap: 4px; }
+.ot-resource-list {
+  max-height: 180px; overflow-y: auto; margin-top: 7px;
+  border: 1px solid var(--border); border-radius: 8px;
+}
+.ot-resource-row {
+  display: grid; grid-template-columns: 24px 1fr auto;
+  align-items: center; gap: 7px; padding: 8px;
+  border-bottom: 1px solid var(--border-contrast); font-size: 11.5px;
+}
+.ot-resource-row:last-child { border-bottom: 0; }
+.ot-resource-row input[type="number"] { width: 70px; }
 
 /* ---------- Filters ---------- */
 .filters { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
